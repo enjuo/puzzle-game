@@ -5,17 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>選情告急！全民連鎖大決戰</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Inter:wght@500;700;900&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-
     html, body {
       margin: 0;
       padding: 0;
@@ -25,6 +16,13 @@
       background-color: #2b0707;
       color: #fff8e7;
       overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    img {
+      -webkit-user-drag: none;
+      user-drag: none;
     }
 
     /* 最底層無縫循環左移全景背景 */
@@ -207,7 +205,7 @@
   </div>
 
   <!-- 前景主容器 -->
-  <audio id="bgmAudio" src="https://wwxa1.fortunecity.ws/midi_web/taiwan/BACKTOME.MID" loop preload="auto"></audio>
+  <audio id="bgmAudio" src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/Trailer.mp3" loop preload="auto"></audio>
   <div class="relative z-10 min-h-screen flex flex-col justify-between px-2 sm:px-4 py-2 sm:py-3 max-w-[1440px] mx-auto">
     <!-- 頂部綜藝街機標題與功能列 -->
     <header class="gold-panel rounded-2xl px-3 sm:px-5 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 mb-2 sm:mb-3">
@@ -272,7 +270,7 @@
               STAGE SELECT ・ 明星綜藝對決
             </span>
             <h2 class="text-lg sm:text-2xl font-black text-amber-100">
-              請選擇出戰角色與電腦 AI 難度
+              請選擇出戰角色
             </h2>
           </div>
         </div>
@@ -720,23 +718,6 @@
           sad: '「哎呀，這波攻勢有點猛！」'
         }
       },
-      tsai: {
-        id: 'tsai',
-        name: '小英總統',
-        title: '辣台派',
-        desc: '沉穩防禦反擊，穩健連鎖取勝！',
-        badgeColor: 'bg-emerald-500 text-slate-950',
-        sprites: {
-          normal: 'https://drive.google.com/file/d/1jTkyNvANelmLWRoUeXRPJp0XKG5x65Ct/view?usp=drive_link',
-          happy: 'https://drive.google.com/file/d/1ls5o6RdHzuop5NwsnZK92_nfHVV6UWrQ/view?usp=drive_link',
-          sad: 'https://drive.google.com/file/d/1xnAVReXZjK2UdGswqd9cOONOv6gRCNDZ/view?usp=drive_link'
-        },
-        quotes: {
-          normal: '「保持冷靜，仔細看清楚每一排的顏色。」',
-          happy: '「這就是台灣隊的連鎖實力！」',
-          sad: '「穩住陣腳，我們一定能反敗為勝！」'
-        }
-      },
       shen: {
         id: 'shen',
         name: '撲馬老師',
@@ -788,6 +769,23 @@
           sad: '「可惡，我不會就這樣倒下！」'
         }
       },
+      han: {
+        id: 'han',
+        name: '韓院長',
+        title: '高雄總仔',
+        desc: '金句連發，帶動全場連鎖發大財！',
+        badgeColor: 'bg-blue-500 text-slate-950',
+        sprites: {
+          normal: 'https://drive.google.com/file/d/1vPZlpBLmya3DEpka-QSj4mUkwwYQ-u7o/view?usp=drive_link',
+          happy: 'https://drive.google.com/file/d/1L26FD2C3bxkJ4y7whX3lVqutQXDynmNx/view?usp=drive_link',
+          sad: 'https://drive.google.com/file/d/1KngZLMPt3Wla2D8Yc-3BKfye9vLhYSF3/view?usp=drive_link'
+        },
+        quotes: {
+          normal: '「玉珠消進去，連鎖發大財！」',
+          happy: '「哇塞，這波連擊太精彩了！」',
+          sad: '「哎呀，對手這招有點狠喔！」'
+        }
+      },
       chen: {
         id: 'chen',
         name: '官田阿扁',
@@ -805,21 +803,39 @@
           sad: '「阿扁加油，撐住這一波！」'
         }
       },
-      han: {
-        id: 'han',
-        name: '韓院長',
-        title: '高雄總仔',
-        desc: '金句連發，帶動全場連鎖發大財！',
-        badgeColor: 'bg-blue-500 text-slate-950',
+      tsai: {
+        id: 'tsai',
+        name: '小英總統',
+        title: '辣台派',
+        desc: '沉穩防禦反擊，穩健連鎖取勝！',
+        badgeColor: 'bg-emerald-500 text-slate-950',
         sprites: {
-          normal: 'https://drive.google.com/file/d/1vPZlpBLmya3DEpka-QSj4mUkwwYQ-u7o/view?usp=drive_link',
-          happy: 'https://drive.google.com/file/d/1L26FD2C3bxkJ4y7whX3lVqutQXDynmNx/view?usp=drive_link',
-          sad: 'https://drive.google.com/file/d/1KngZLMPt3Wla2D8Yc-3BKfye9vLhYSF3/view?usp=drive_link'
+          normal: 'https://drive.google.com/file/d/1jTkyNvANelmLWRoUeXRPJp0XKG5x65Ct/view?usp=drive_link',
+          happy: 'https://drive.google.com/file/d/1ls5o6RdHzuop5NwsnZK92_nfHVV6UWrQ/view?usp=drive_link',
+          sad: 'https://drive.google.com/file/d/1xnAVReXZjK2UdGswqd9cOONOv6gRCNDZ/view?usp=drive_link'
         },
         quotes: {
-          normal: '「玉珠消進去，連鎖發大財！」',
-          happy: '「哇塞，這波連擊太精彩了！」',
-          sad: '「哎呀，對手這招有點狠喔！」'
+          normal: '「保持冷靜，仔細看清楚每一排的顏色。」',
+          happy: '「這就是台灣隊的連鎖實力！」',
+          sad: '「穩住陣腳，我們一定能反敗為勝！」'
+        }
+      },
+      lee: {
+        id: 'lee',
+        name: '岩里政男',
+        title: '民主先生',
+        desc: '老謀深算，沉著應戰化解危機！',
+        badgeColor: 'bg-amber-600 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('李登輝待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('李登輝開心.png'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('李登輝傷心.png')
+        },
+        quotes: {
+          normal: '「民之所欲，長在我心！來決一勝負吧。」',
+          happy: '「很好！這就是連鎖的實力！」',
+          sad: '「哎呀，要有耐心，慢慢解開就好了。」'
         }
       }
     };
@@ -848,7 +864,7 @@
       const src = preloadedChiangVoices[type]?.src || CHIANG_VOICE_URLS[type];
       if (!src) return;
       const audioObj = new Audio(src);
-      applyVoiceVolume(audioObj, 1.0);
+      applyVoiceVolume(audioObj, 1.1);
       chiangVoicePlaying = true;
       const unlock = () => { chiangVoicePlaying = false; };
       audioObj.addEventListener('ended', unlock, { once: true });
@@ -884,7 +900,7 @@
       if (!soundEnabled || chainCount < 2 || shenVoicePlaying) return;
       const type = chainCount >= 5 ? 'third' : chainCount % 2 === 0 ? 'second' : 'first';
       const audioObj = new Audio(SHEN_VOICE_URLS[type]);
-      applyVoiceVolume(audioObj, 1.0);
+      applyVoiceVolume(audioObj, 1.1);
       shenVoicePlaying = true;
       const unlock = () => { shenVoicePlaying = false; };
       audioObj.addEventListener('ended', unlock, { once: true });
@@ -896,18 +912,22 @@
       first: VOICE_BASE_URL + encodeURIComponent('高加魚os-1.mp3'),
       second: VOICE_BASE_URL + encodeURIComponent('高加魚os-2.mp3'),
       third: VOICE_BASE_URL + encodeURIComponent('高加魚os-3.mp3'),
-      fourth: VOICE_BASE_URL + encodeURIComponent('高加魚os-4.mp3')
+      fourth: VOICE_BASE_URL + encodeURIComponent('高加魚os-4.mp3'),
+      fifth: VOICE_BASE_URL + encodeURIComponent('高加魚os-5.mp3'),
+      sixth: VOICE_BASE_URL + encodeURIComponent('高加魚os-6.mp3'),
+      seventh: VOICE_BASE_URL + encodeURIComponent('高加魚os-7.mp3'),
+      eighth: VOICE_BASE_URL + encodeURIComponent('高加魚os-8.mp3')
     };
     let kaoVoicePlaying = false;
     let kaoVoiceStep = 0;
     let kaoVoiceExpireTime = 0;
     function playKaoClearVoice(chainCount) {
       if (!soundEnabled || chainCount < 2 || kaoVoicePlaying) return;
-      const seq = ['first', 'second', 'third', 'fourth'];
+      const seq = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
       const now = Date.now();
       if (kaoVoiceStep > 0 && now > kaoVoiceExpireTime) kaoVoiceStep = 0;
       const type = seq[kaoVoiceStep];
-      kaoVoiceStep = Math.min(3, kaoVoiceStep + 1);
+      kaoVoiceStep = Math.min(seq.length - 1, kaoVoiceStep + 1);
       const audioObj = new Audio(KAO_VOICE_URLS[type]);
       applyVoiceVolume(audioObj, 1.0);
       kaoVoicePlaying = true;
@@ -1067,6 +1087,75 @@
     }
 
     // =========================================================================
+    // 3g. 韓院長（han）連鎖語音播放器（四段式・2 秒內接續推進）
+    // =========================================================================
+    const HAN_VOICE_BASE = 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/';
+    const HAN_VOICE_URLS = {
+      first: HAN_VOICE_BASE + encodeURIComponent('韓國魚os-1.mp3'),
+      second: HAN_VOICE_BASE + encodeURIComponent('韓國魚os-2.mp3'),
+      third: HAN_VOICE_BASE + encodeURIComponent('韓國魚os-3.mp3'),
+      fourth: HAN_VOICE_BASE + encodeURIComponent('韓國魚os-4.mp3')
+    };
+
+    const preloadedHanVoices = {
+      first: new Audio(HAN_VOICE_URLS.first),
+      second: new Audio(HAN_VOICE_URLS.second),
+      third: new Audio(HAN_VOICE_URLS.third),
+      fourth: new Audio(HAN_VOICE_URLS.fourth)
+    };
+    Object.values(preloadedHanVoices).forEach(audio => {
+      audio.preload = 'auto';
+      audio.volume = 1.0;
+    });
+
+    let hanVoicePlaying = false;
+    let hanVoiceStep = 0;
+    let hanVoiceExpireTime = 0;
+
+    function playHanClearVoice(chainCount, forceTestType = null) {
+      if (!soundEnabled) return;
+      if (!forceTestType && chainCount < 2) return;
+      if (hanVoicePlaying) return;
+
+      const sequence = ['first', 'second', 'third', 'fourth'];
+      let type = forceTestType;
+      if (!type) {
+        const now = Date.now();
+        if (hanVoiceStep > 0 && now > hanVoiceExpireTime) {
+          hanVoiceStep = 0;
+        }
+        type = sequence[hanVoiceStep];
+        hanVoiceStep = Math.min(3, hanVoiceStep + 1);
+      }
+
+      const baseAudio = preloadedHanVoices[type];
+      const sourceUrl = baseAudio?.src || HAN_VOICE_URLS[type];
+      if (!sourceUrl) return;
+
+      const audioObj = new Audio(sourceUrl);
+      applyVoiceVolume(audioObj, 0.6);
+
+      hanVoicePlaying = true;
+      const unlockVoice = () => {
+        hanVoicePlaying = false;
+        if (!forceTestType) {
+          hanVoiceExpireTime = Date.now() + 2000;
+        }
+      };
+      audioObj.addEventListener('ended', unlockVoice, { once: true });
+      audioObj.onerror = () => {
+        unlockVoice();
+        const statusEl = document.getElementById('voiceLoadStatus');
+        if (statusEl) statusEl.textContent = `⚠️ 韓院長語音載入失敗：${decodeURIComponent(sourceUrl.split('/').pop())}`;
+      };
+
+      const playPromise = audioObj.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => unlockVoice());
+      }
+    }
+
+    // =========================================================================
     // 4. 核心對戰棋盤類別（四向連通滿3即消 / 灰色封印玉 / 空間滿 >90% 判負）
     // =========================================================================
     class PuzzleBoard {
@@ -1078,26 +1167,26 @@
         this.charId = charId;
 
         this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        this.cellSize = 40;
         this.score = 0;
         this.hp = MAX_HP;
         this.shield = 0;
-        this.attackBonus = 0;
         this.defense = 0;
+        this.attackBonus = 0;
 
         this.chainCount = 0;
         this.pendingChainCheck = false;
+        this.chainBannerTimer = 0;
         this.mood = 'normal';
         this.moodTimer = 0;
         this.shakeTimer = 0;
         this.superFlash = 0;
-        this.chainBannerTimer = 0;
+        this.aiTimer = 0;
 
         this.cursor = { r: Math.floor(ROWS / 2), c: Math.floor(COLS / 2) };
         this.selectedCell = null;
         this.dragStart = null;
         this.particles = [];
-        this.aiTimer = 0;
-        this.cellSize = 40;
 
         this.initStartingBoard();
         if (!this.isAI) {
@@ -1538,6 +1627,7 @@
           else if (this.charId === 'kao' && typeof playKaoClearVoice === 'function') playKaoClearVoice(this.chainCount);
           else if (this.charId === 'chien' && typeof playChienClearVoice === 'function') playChienClearVoice(this.chainCount);
           else if (this.charId === 'chen' && typeof playChenClearVoice === 'function') playChenClearVoice(this.chainCount);
+          else if (this.charId === 'han' && typeof playHanClearVoice === 'function') playHanClearVoice(this.chainCount);
         }
 
         // 2 連鎖以上時，隨機將對手 1 顆正常玉珠變灰（上限 40%）
@@ -2292,17 +2382,51 @@
     // =========================================================================
     // 5. UI 渲染與角色立繪狀態同步
     // =========================================================================
+    const audioFadeTimers = new Map();
+
+    function fadeAudioVolume(audioEl, targetVolume, duration = 600, pauseOnZero = false) {
+      if (!audioEl) return;
+      if (audioFadeTimers.has(audioEl)) {
+        cancelAnimationFrame(audioFadeTimers.get(audioEl));
+        audioFadeTimers.delete(audioEl);
+      }
+
+      const startVolume = Math.max(0, Math.min(1, audioEl.volume || 0));
+      const endVolume = Math.max(0, Math.min(1, targetVolume));
+      if (duration <= 0 || Math.abs(endVolume - startVolume) < 0.005) {
+        audioEl.volume = endVolume;
+        if (pauseOnZero && endVolume <= 0) audioEl.pause();
+        return;
+      }
+
+      const startTime = performance.now();
+      const step = (now) => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        audioEl.volume = Math.max(0, Math.min(1, startVolume + (endVolume - startVolume) * progress));
+        if (progress < 1) {
+          audioFadeTimers.set(audioEl, requestAnimationFrame(step));
+        } else {
+          audioFadeTimers.delete(audioEl);
+          if (pauseOnZero && endVolume <= 0) {
+            audioEl.pause();
+          }
+        }
+      };
+      audioFadeTimers.set(audioEl, requestAnimationFrame(step));
+    }
+
     function renderCharacterGrid() {
       const gridEl = document.getElementById('characterGrid');
       gridEl.innerHTML = '';
 
       Object.values(CHARACTERS).forEach(char => {
-        const is1P = selected1PId === char.id;
-        const is2P = selected2PId === char.id;
+        const isLocked = Boolean(char.unselectable);
+        const is1P = !isLocked && selected1PId === char.id;
+        const is2P = !isLocked && selected2PId === char.id;
         const card = document.createElement('div');
         card.className = `char-card rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between gap-2 ${
-          is1P ? 'selected-1p' : ''
-        } ${is2P ? 'selected-2p' : ''}`;
+          isLocked ? 'opacity-80 grayscale-[25%]' : ''
+        } ${is1P ? 'selected-1p' : ''} ${is2P ? 'selected-2p' : ''}`;
 
         const driveId = window.extractDriveId(char.sprites.normal);
         const fallbackThumb = driveId
@@ -2314,29 +2438,32 @@
             <div class="flex items-center justify-between gap-1 mb-1.5">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${char.badgeColor} truncate">${char.title}</span>
               <div class="flex gap-1 shrink-0">
+                ${isLocked ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-950 border border-amber-400/70 text-amber-300">特別角色</span>' : ''}
                 ${is1P ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-sky-500 text-slate-950">1P</span>' : ''}
                 ${is2P ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500 text-slate-950">2P</span>' : ''}
               </div>
             </div>
-            <div class="w-full h-48 sm:h-52 rounded-xl overflow-hidden bg-black/50 border border-amber-500/30 flex items-center justify-center mb-2 cursor-pointer hover:border-amber-300 transition" data-avatar="${char.id}" title="點擊試聽 ${char.name} 隨機語音">
+            <div class="w-full h-48 sm:h-52 rounded-xl overflow-hidden bg-black/50 border border-amber-500/30 flex items-center justify-center mb-2 ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-300 transition'}" ${isLocked ? '' : `data-avatar="${char.id}" title="點擊試聽 ${char.name} 隨機語音"`}>
               <img
                 data-avatar-img="${char.id}"
                 src="${window.normalizeDriveImageUrl(char.sprites.normal)}"
                 onerror="this.onerror=null;this.src='${fallbackThumb}';"
                 alt="${char.name}"
-                class="w-full h-full object-contain ${char.id === 'chiang' ? 'origin-[50%_25%] scale-110' : ''}"
+                class="w-full h-full object-contain ${char.id === 'chiang' ? 'origin-[50%_25%] scale-110' : (char.id === 'lee' ? 'origin-top scale-110' : '')}"
               />
             </div>
             <h3 class="text-base sm:text-lg font-black text-amber-200 leading-tight">${char.name}</h3>
             <p class="text-[11px] text-amber-100/80 mt-0.5 leading-snug line-clamp-2">${char.desc}</p>
           </div>
           <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-amber-500/20">
-            <button type="button" data-pick="1P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">
-              選為 1P
-            </button>
-            <button type="button" data-pick="2P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
-              設為 2P
-            </button>
+            ${isLocked
+              ? '<div class="col-span-2 py-1.5 rounded-xl text-[11px] font-black bg-slate-900/80 border border-amber-500/30 text-amber-300/70 text-center cursor-not-allowed select-none">🔒 特別角色（不可選）</div>'
+              : `<button type="button" data-pick="1P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">
+                  選為 1P
+                </button>
+                <button type="button" data-pick="2P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+                  設為 2P
+                </button>`}
           </div>
         `;
         gridEl.appendChild(card);
@@ -2367,12 +2494,12 @@
           if (slot === '1P') {
             selected1PId = id;
             if (selected2PId === id) {
-              selected2PId = Object.keys(CHARACTERS).find(k => k !== id) || 'tsai';
+              selected2PId = Object.keys(CHARACTERS).find(k => k !== id && !CHARACTERS[k].unselectable) || 'tsai';
             }
           } else {
             selected2PId = id;
             if (selected1PId === id) {
-              selected1PId = Object.keys(CHARACTERS).find(k => k !== id) || 'chiang';
+              selected1PId = Object.keys(CHARACTERS).find(k => k !== id && !CHARACTERS[k].unselectable) || 'chiang';
             }
           }
           playRandomSelectVoiceThenStart(id, () => {});
@@ -2430,10 +2557,13 @@
       };
       imgEl.src = normalizedUrl;
 
-      // 萬安市長立繪以頭部為中心放大 5%
+      // 萬安市長立繪以頭部為中心放大 5%，岩里政男（李登輝）放大 10%
       if (charId === 'chiang') {
         imgEl.classList.add('origin-top', 'scale-105');
         imgEl.classList.remove('scale-95', 'scale-110');
+      } else if (charId === 'lee') {
+        imgEl.classList.add('origin-top', 'scale-110');
+        imgEl.classList.remove('scale-95', 'scale-105');
       } else {
         imgEl.classList.remove('origin-top', 'scale-95', 'scale-105', 'scale-110');
       }
@@ -2500,13 +2630,29 @@
     function playBGM() {
       const bgmEl = document.getElementById('bgmAudio');
       if (!bgmEl || bgmVolume <= 0) return;
-      bgmEl.volume = Math.min(1, 0.35 * bgmVolume);
-      bgmEl.play().catch(() => {});
+      const targetVol = Math.max(0, Math.min(1, 0.3 * bgmVolume));
+      if (bgmEl.paused) {
+        bgmEl.volume = 0;
+        bgmEl.play().then(() => {
+          fadeAudioVolume(bgmEl, targetVol, 600, false);
+        }).catch(() => {});
+      } else {
+        fadeAudioVolume(bgmEl, targetVol, 400, false);
+      }
     }
 
     function pauseBGM() {
       const bgmEl = document.getElementById('bgmAudio');
-      if (bgmEl) bgmEl.pause();
+      if (!bgmEl || bgmEl.paused) return;
+      fadeAudioVolume(bgmEl, 0, 500, true);
+    }
+
+    function playIntroBGM() {
+      playBGM();
+    }
+
+    function pauseIntroBGM() {
+      // 開場與對戰共用同一首 BGM，切換畫面時保持播放不中斷
     }
 
     function clearBattleTimers() {
@@ -2533,6 +2679,7 @@
       else if (charId === 'kao' && typeof KAO_VOICE_URLS !== 'undefined') voiceMap = KAO_VOICE_URLS;
       else if (charId === 'chien' && typeof CHIEN_VOICE_URLS !== 'undefined') voiceMap = CHIEN_VOICE_URLS;
       else if (charId === 'chen' && typeof CHEN_VOICE_URLS !== 'undefined') voiceMap = CHEN_VOICE_URLS;
+      else if (charId === 'han' && typeof HAN_VOICE_URLS !== 'undefined') voiceMap = HAN_VOICE_URLS;
 
       if (!voiceMap || !soundEnabled || voiceVolume <= 0) {
         done();
@@ -2542,7 +2689,8 @@
       const keys = Object.keys(voiceMap);
       const pickKey = keys[Math.floor(Math.random() * keys.length)];
       const audioObj = new Audio(voiceMap[pickKey]);
-      applyVoiceVolume(audioObj, 1.0);
+      const baseVol = (charId === 'chiang' || charId === 'shen') ? 1.1 : (charId === 'han' ? 0.6 : 1.0);
+      applyVoiceVolume(audioObj, baseVol);
       audioObj.addEventListener('ended', done, { once: true });
       audioObj.onerror = done;
 
@@ -2558,7 +2706,7 @@
       gameRunning = false;
       isPaused = false;
       lastWinnerSlot = winnerSlot;
-      pauseBGM();
+      // 角色獲勝畫面保持背景 BGM 播放不中斷
 
       const winnerId = winnerSlot === '1P' ? selected1PId : selected2PId;
       const winnerChar = CHARACTERS[winnerId];
@@ -2664,6 +2812,7 @@
 
     function enterBattleArena() {
       clearBattleTimers();
+      pauseIntroBGM();
       gameRunning = false;
       isPaused = false;
       battleElapsed = 0;
@@ -2727,6 +2876,7 @@
       gameRunning = false;
       isPaused = false;
       pauseBGM();
+      playIntroBGM();
       document.getElementById('battleScreen').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
@@ -2737,16 +2887,27 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      // 停用右鍵選單與圖片拖曳，防止直接複製圖檔
+      document.addEventListener('contextmenu', e => e.preventDefault());
+      document.addEventListener('dragstart', e => {
+        if (e.target && e.target.tagName === 'IMG') {
+          e.preventDefault();
+        }
+      });
+
       renderCharacterGrid();
 
       // 開場免責聲明：按任意鍵或點擊螢幕任意處進入選人介面
       const disclaimerOverlay = document.getElementById('disclaimerOverlay');
       let disclaimerDismissed = false;
+      // 出現免責聲明時立即嘗試播放開場背景音樂 Trailer.mp3（音量 0.5）
+      playIntroBGM();
       function dismissDisclaimer() {
         if (disclaimerDismissed) return;
         disclaimerDismissed = true;
         SoundEngine.init();
         SoundEngine.playSwap();
+        playIntroBGM();
         if (disclaimerOverlay) {
           disclaimerOverlay.classList.add('hidden');
         }
@@ -2783,9 +2944,9 @@
       if (btnPlayAgain) {
         btnPlayAgain.addEventListener('click', () => {
           if (lastWinnerSlot === '1P') {
-            // 1P 獲勝：挑選一位不與 1P 也不與當前 2P 重複的新對手
+            // 1P 獲勝：挑選一位不與 1P 也不與當前 2P 重複且可選擇的新對手
             const candidates = Object.keys(CHARACTERS).filter(
-              id => id !== selected1PId && id !== selected2PId
+              id => id !== selected1PId && id !== selected2PId && !CHARACTERS[id].unselectable
             );
             if (candidates.length > 0) {
               selected2PId = candidates[Math.floor(Math.random() * candidates.length)];
@@ -2836,11 +2997,11 @@
         if (btnMuteBgm) btnMuteBgm.textContent = bgmVolume <= 0 ? '🔇' : '🎵';
         const bgmEl = document.getElementById('bgmAudio');
         if (bgmEl) {
-          bgmEl.volume = Math.min(1, 0.35 * bgmVolume);
+          bgmEl.volume = Math.max(0, Math.min(1, 0.3 * bgmVolume));
         }
         if (bgmVolume > 0) {
           SoundEngine.init();
-          if (gameRunning && !isPaused) playBGM();
+          playBGM();
         } else {
           pauseBGM();
         }
