@@ -191,13 +191,13 @@
     <div id="globalBgTrack">
       <img
         id="bgImg1"
-        src="https://lh3.googleusercontent.com/d/1N15WfVB5RdfdnTSNZUn6qrxt8oyIhZf_"
+        src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/%E5%8F%B0%E5%8C%97%E5%BA%95%E5%9C%96.jpeg"
         onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1N15WfVB5RdfdnTSNZUn6qrxt8oyIhZf_&sz=w1920';"
         alt=""
       />
       <img
         id="bgImg2"
-        src="https://lh3.googleusercontent.com/d/1N15WfVB5RdfdnTSNZUn6qrxt8oyIhZf_"
+        src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/%E5%8F%B0%E5%8C%97%E5%BA%95%E5%9C%96.jpeg"
         onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1N15WfVB5RdfdnTSNZUn6qrxt8oyIhZf_&sz=w1920';"
         alt=""
       />
@@ -487,16 +487,25 @@
   </div>
 
   <!-- ==================== 覆蓋視窗 0：純屬娛樂／二創免責聲明 ==================== -->
-  <div id="disclaimerOverlay" class="fixed inset-0 z-[90] bg-black/92 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer">
-    <div class="gold-panel rounded-3xl p-6 sm:p-10 max-w-xl w-full text-center space-y-5 shadow-2xl">
-      <div class="text-4xl sm:text-5xl">⚠️</div>
-      <h2 class="arcade-title text-2xl sm:text-4xl font-black tracking-wider">
-        純屬娛樂／二創免責聲明
+  <div id="disclaimerOverlay" class="fixed inset-0 z-[90] bg-black/92 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 gap-5 sm:gap-6 cursor-pointer">
+    <!-- 大型遊戲主標題圖片 title.png -->
+    <div class="w-full max-w-4xl flex items-center justify-center px-2">
+      <img
+        src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/title.png"
+        alt="選情告急！全民連鎖大決戰"
+        class="w-full max-h-[52vh] object-contain scale-105 drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]"
+      />
+    </div>
+
+    <!-- 相對縮小的二創免責聲明區塊 -->
+    <div class="gold-panel rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 max-w-xl w-full text-center space-y-1.5 shadow-xl">
+      <h2 class="arcade-title text-sm sm:text-base font-black tracking-wider">
+        ⚠️ 純屬娛樂／二創免責聲明
       </h2>
-      <div class="bg-black/55 rounded-2xl p-4 sm:p-5 border border-amber-500/40 text-amber-100 text-sm sm:text-lg font-bold leading-relaxed">
+      <p class="text-amber-100/90 text-[11px] sm:text-xs font-bold leading-relaxed">
         本遊戲為非營利二次創作，純屬綜藝娛樂效果，無任何政治立場，不代表任何真實人物言論。
-      </div>
-      <p class="text-xs sm:text-sm font-black text-amber-300 animate-pulse tracking-widest pt-1">
+      </p>
+      <p class="text-[11px] sm:text-xs font-black text-amber-300 animate-pulse tracking-widest pt-1">
         —— 請按任意鍵或點擊螢幕任意處進入選角介面 ——
       </p>
     </div>
@@ -533,7 +542,9 @@
 
   <!-- ==================== 覆蓋視窗 3：勝負結算 ==================== -->
   <div id="gameOverOverlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="gold-panel rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center space-y-4">
+    <!-- 獲勝煙火特效畫布（全螢幕覆蓋、不擋點擊與排版） -->
+    <canvas id="fireworksCanvas" class="pointer-events-none fixed inset-0 w-full h-full z-0"></canvas>
+    <div class="relative z-10 gold-panel rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center space-y-4">
       <div id="winnerSpriteWrap" class="mx-auto w-60 h-60 sm:w-72 sm:h-72 rounded-2xl overflow-hidden border-4 border-amber-400 shadow-2xl bg-slate-950/90">
         <img id="winnerSpriteImg" src="" alt="勝利角色" class="w-full h-full object-cover object-[50%_20%]" />
       </div>
@@ -611,6 +622,11 @@
     let battleElapsed = 0;
     let countdownTimers = [];
     let lastWinnerSlot = '1P';
+    let fireworksAnimId = null;
+    let fireworksParticles = [];
+    let fireworksRockets = [];
+    let fireworksSpawnTimer = 0;
+    let fireworksLastTime = 0;
     let soundEnabled = true;
     let sfxVolume = 1.0;
     let voiceVolume = 1.0;
@@ -639,7 +655,30 @@
 
     function applyVoiceVolume(audioObj, base = 1.0) {
       if (!audioObj) return;
-      audioObj.volume = Math.max(0, Math.min(1, base * voiceVolume));
+      const desiredGain = Math.max(0, base * voiceVolume);
+
+      // 使用 Web Audio API GainNode，突破原生 audio.volume <= 1.0 的限制
+      try {
+        audioObj.crossOrigin = 'anonymous';
+        SoundEngine.init();
+        if (SoundEngine.ctx && SoundEngine.ctx.createMediaElementSource) {
+          if (!audioObj._voiceGainNode) {
+            const source = SoundEngine.ctx.createMediaElementSource(audioObj);
+            const gainNode = SoundEngine.ctx.createGain();
+            source.connect(gainNode);
+            gainNode.connect(SoundEngine.ctx.destination);
+            audioObj._voiceSourceNode = source;
+            audioObj._voiceGainNode = gainNode;
+          }
+          audioObj.volume = 1.0;
+          audioObj._voiceGainNode.gain.setValueAtTime(desiredGain, SoundEngine.ctx.currentTime);
+          return;
+        }
+      } catch (e) {
+        // 若瀏覽器或跨來源限制阻擋 Web Audio，退回原生音量調整
+      }
+
+      audioObj.volume = Math.max(0, Math.min(1, desiredGain));
     }
 
     // 簡易 Web Audio 音效引擎
@@ -735,6 +774,24 @@
           sad: '「注意防禦，別讓灰玉堆起來！」'
         }
       },
+      huang: {
+        id: 'huang',
+        name: '咆哮戰神',
+        title: '康乃爾法學',
+        desc: '太離譜了！聲量震撼全場的特別角色！',
+        badgeColor: 'bg-teal-500 text-slate-950',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('黃國昌待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('黃國昌待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('黃國昌待機.gif')
+        },
+        quotes: {
+          normal: '「太離譜了！真的太離譜了！」',
+          happy: '「這波連鎖，我完全可以接受！」',
+          sad: '「這簡直是荒腔走板！」'
+        }
+      },
       kao: {
         id: 'kao',
         name: '港湖女神',
@@ -750,6 +807,42 @@
           normal: '「來聽我唱一首連鎖之歌吧！」',
           happy: '「歐耶～連擊的感覺真好！」',
           sad: '「嗚嗚，怎麼一直丟灰玉過來啦！」'
+        }
+      },
+      miao: {
+        id: 'miao',
+        name: '大安阿苗',
+        title: '理性思辨',
+        desc: '邏輯滿點，用數據與論述拆解對手防線！',
+        badgeColor: 'bg-fuchsia-600 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('苗博雅待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('苗博雅待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('苗博雅待機.gif')
+        },
+        quotes: {
+          normal: '「讓我們把問題釐清，再來消除玉珠！」',
+          happy: '「很好，這波邏輯非常清晰！」',
+          sad: '「這波干擾有點多，但我們可以解決！」'
+        }
+      },
+      wangfei: {
+        id: 'wangfei',
+        name: '王妃天崩開局',
+        title: '天崩開局',
+        desc: '開局不利沒關係，看我如何絕地大反攻！',
+        badgeColor: 'bg-rose-700 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('王妃待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('王妃待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('王妃待機.gif')
+        },
+        quotes: {
+          normal: '「這簡直是天崩開局啊！」',
+          happy: '「太好了，終於逆轉局勢了！」',
+          sad: '「怎麼又是這麼難搞的盤面！」'
         }
       },
       chien: {
@@ -769,6 +862,24 @@
           sad: '「可惡，我不會就這樣倒下！」'
         }
       },
+      ko: {
+        id: 'ko',
+        name: '阿北',
+        title: '柯P',
+        desc: '科學理性務實，抓頭思考連鎖策略！',
+        badgeColor: 'bg-cyan-500 text-slate-950',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('柯文哲待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('柯文哲待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('柯文哲待機.gif')
+        },
+        quotes: {
+          normal: '「這就是科學理性務實的連鎖！」',
+          happy: '「嗡嗡嗡，這波效率很高！」',
+          sad: '「奇怪耶，怎麼又變灰了！」'
+        }
+      },
       han: {
         id: 'han',
         name: '韓院長',
@@ -786,21 +897,58 @@
           sad: '「哎呀，對手這招有點狠喔！」'
         }
       },
-      chen: {
-        id: 'chen',
-        name: '官田阿扁',
-        title: '台灣之子',
-        desc: '四段經典語音，老將出馬氣勢十足！',
-        badgeColor: 'bg-purple-500 text-slate-950',
+      su: {
+        id: 'su',
+        name: '電火球院長',
+        title: '衝衝衝',
+        desc: '衝衝衝！光頭閃耀全場，霸氣外露的特別角色！',
+        badgeColor: 'bg-emerald-700 text-white',
+        unselectable: true,
         sprites: {
-          normal: 'https://drive.google.com/file/d/1UWxMsz4xoNfssZaJZyoXhVRIdMH-sHMA/view?usp=drive_link',
-          happy: 'https://drive.google.com/file/d/1goWaLjWoYfygYr_89MYcOFr8lCHZtJ-_/view?usp=drive_link',
-          sad: 'https://drive.google.com/file/d/1SG7rFFnWQ6olq9XBEMj7fwZaIjrcz-Yx/view?usp=drive_link'
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('蘇貞昌待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('蘇貞昌待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('蘇貞昌待機.gif')
         },
         quotes: {
-          normal: '「有夢最美，連鎖相隨！」',
-          happy: '「台灣之子就是這麼強！」',
-          sad: '「阿扁加油，撐住這一波！」'
+          normal: '「衝衝衝！準備好接招了嗎！」',
+          happy: '「非常好！就是這個氣勢！」',
+          sad: '「哎呀，這波要檢討改進！」'
+        }
+      },
+      gou: {
+        id: 'gou',
+        name: '郭董',
+        title: '霸氣總裁',
+        desc: '財力雄厚，氣勢驚人的特別角色！',
+        badgeColor: 'bg-amber-500 text-slate-950',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('郭台銘待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('郭台銘待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('郭台銘待機.gif')
+        },
+        quotes: {
+          normal: '「我出來，就是為了贏！」',
+          happy: '「很好，這就是效率！」',
+          sad: '「哎呀，這波失誤要檢討！」'
+        }
+      },
+      lai: {
+        id: 'lai',
+        name: '萬里賴神',
+        title: '賴桑',
+        desc: '穩健務實，氣定神閒的特別角色！',
+        badgeColor: 'bg-emerald-600 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('賴清德待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('賴清德待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('賴清德待機.gif')
+        },
+        quotes: {
+          normal: '「大家一起加油，贏得這場對決！」',
+          happy: '「非常好！穩健推進就對了！」',
+          sad: '「沒關係，我們調整好節奏再出發！」'
         }
       },
       tsai: {
@@ -820,6 +968,41 @@
           sad: '「穩住陣腳，我們一定能反敗為勝！」'
         }
       },
+      ma: {
+        id: 'ma',
+        name: '小馬哥',
+        title: '九哥',
+        desc: '謝謝指教，維持現狀靜觀其變！',
+        badgeColor: 'bg-sky-700 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('馬英九待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('馬英九待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('馬英九待機.gif')
+        },
+        quotes: {
+          normal: '「謝謝指教，我管定了！」',
+          happy: '「這波表現非常好！」',
+          sad: '「哎呀，這有點可惜。」'
+        }
+      },
+      chen: {
+        id: 'chen',
+        name: '官田阿扁',
+        title: '台灣之子',
+        desc: '四段經典語音，老將出馬氣勢十足！',
+        badgeColor: 'bg-purple-500 text-slate-950',
+        sprites: {
+          normal: 'https://drive.google.com/file/d/1UWxMsz4xoNfssZaJZyoXhVRIdMH-sHMA/view?usp=drive_link',
+          happy: 'https://drive.google.com/file/d/1goWaLjWoYfygYr_89MYcOFr8lCHZtJ-_/view?usp=drive_link',
+          sad: 'https://drive.google.com/file/d/1SG7rFFnWQ6olq9XBEMj7fwZaIjrcz-Yx/view?usp=drive_link'
+        },
+        quotes: {
+          normal: '「有夢最美，連鎖相隨！」',
+          happy: '「台灣之子就是這麼強！」',
+          sad: '「阿扁加油，撐住這一波！」'
+        }
+      },
       lee: {
         id: 'lee',
         name: '岩里政男',
@@ -836,6 +1019,60 @@
           normal: '「民之所欲，長在我心！來決一勝負吧。」',
           happy: '「很好！這就是連鎖的實力！」',
           sad: '「哎呀，要有耐心，慢慢解開就好了。」'
+        }
+      },
+      cks: {
+        id: 'cks',
+        name: '蔣委員長',
+        title: '先總統',
+        desc: '威風凜凜，氣勢如虹的特別角色！',
+        badgeColor: 'bg-stone-600 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('蔣介石待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('蔣介石待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('蔣介石待機.gif')
+        },
+        quotes: {
+          normal: '「娘希匹！準備好接招了嗎！」',
+          happy: '「好！這才是真正的勝利！」',
+          sad: '「可惡，絕不輕易退讓！」'
+        }
+      },
+      sun: {
+        id: 'sun',
+        name: '南洋小學生',
+        title: '國父',
+        desc: '天下為公！革命尚未成功，連鎖仍須努力！',
+        badgeColor: 'bg-blue-700 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('孫中山待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('孫中山待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('孫中山待機.gif')
+        },
+        quotes: {
+          normal: '「革命尚未成功，同志仍須努力！」',
+          happy: '「很好！這正是天下為公的精神！」',
+          sad: '「失敗為成功之母，再接再厲！」'
+        }
+      },
+      trump: {
+        id: 'trump',
+        name: '關稅帝君',
+        title: 'MAGA',
+        desc: 'Make Puzzle Great Again！關稅壁壘震撼全場！',
+        badgeColor: 'bg-red-700 text-white',
+        unselectable: true,
+        sprites: {
+          normal: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('川普待機.gif'),
+          happy: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('川普待機.gif'),
+          sad: 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/' + encodeURIComponent('川普待機.gif')
+        },
+        quotes: {
+          normal: '「沒有人比我更懂連鎖！」',
+          happy: '「太棒了！這是一場偉大的勝利！」',
+          sad: '「這一定是假新聞！」'
         }
       }
     };
@@ -864,7 +1101,7 @@
       const src = preloadedChiangVoices[type]?.src || CHIANG_VOICE_URLS[type];
       if (!src) return;
       const audioObj = new Audio(src);
-      applyVoiceVolume(audioObj, 1.1);
+      applyVoiceVolume(audioObj, 1.3);
       chiangVoicePlaying = true;
       const unlock = () => { chiangVoicePlaying = false; };
       audioObj.addEventListener('ended', unlock, { once: true });
@@ -2449,7 +2686,7 @@
                 src="${window.normalizeDriveImageUrl(char.sprites.normal)}"
                 onerror="this.onerror=null;this.src='${fallbackThumb}';"
                 alt="${char.name}"
-                class="w-full h-full object-contain ${char.id === 'chiang' ? 'origin-[50%_25%] scale-110' : (char.id === 'lee' ? 'origin-top scale-110' : '')}"
+                class="w-full h-full object-contain ${char.id === 'chiang' ? 'origin-[50%_25%] scale-110' : (char.id === 'lee' ? 'origin-top scale-110' : ((char.id === 'ma' || char.id === 'cks' || char.id === 'gou' || char.id === 'ko') ? 'origin-top scale-105' : (char.id === 'chen' ? 'origin-bottom scale-95' : '')))}"
               />
             </div>
             <h3 class="text-base sm:text-lg font-black text-amber-200 leading-tight">${char.name}</h3>
@@ -2484,13 +2721,13 @@
         });
       });
 
-      // 綁定卡片選角按鈕
-      gridEl.querySelectorAll('button[data-pick]').forEach(btn => {
+      // 綁定「選為 1P」與「設為 2P」按鈕事件
+      gridEl.querySelectorAll('[data-pick]').forEach(btn => {
         btn.addEventListener('click', () => {
           SoundEngine.init();
-          SoundEngine.playSwap();
           const slot = btn.getAttribute('data-pick');
           const id = btn.getAttribute('data-id');
+          if (!id || CHARACTERS[id]?.unselectable) return;
           if (slot === '1P') {
             selected1PId = id;
             if (selected2PId === id) {
@@ -2507,8 +2744,8 @@
         });
       });
 
-      // 補上暫放空白格（共 15 格，一排 5 格 x 3 排）
-      const TOTAL_SLOTS = 15;
+      // 補上暫放空白格（共 20 格，一排 5 格 x 4 排）
+      const TOTAL_SLOTS = 20;
       const existingCount = Object.keys(CHARACTERS).length;
       const emptySlots = Math.max(0, TOTAL_SLOTS - existingCount);
       for (let i = 0; i < emptySlots; i++) {
@@ -2557,15 +2794,18 @@
       };
       imgEl.src = normalizedUrl;
 
-      // 萬安市長立繪以頭部為中心放大 5%，岩里政男（李登輝）放大 10%
-      if (charId === 'chiang') {
+      // 萬安市長立繪以頭部為中心放大 5%，岩里政男（李登輝）放大 10%，小馬哥/蔣委員長/郭台銘/阿北放大 5%，官田阿扁以底部為基準縮小 5%
+      if (charId === 'chiang' || charId === 'ma' || charId === 'cks' || charId === 'gou' || charId === 'ko') {
         imgEl.classList.add('origin-top', 'scale-105');
-        imgEl.classList.remove('scale-95', 'scale-110');
+        imgEl.classList.remove('origin-bottom', 'scale-95', 'scale-110');
       } else if (charId === 'lee') {
         imgEl.classList.add('origin-top', 'scale-110');
-        imgEl.classList.remove('scale-95', 'scale-105');
+        imgEl.classList.remove('origin-bottom', 'scale-95', 'scale-105');
+      } else if (charId === 'chen') {
+        imgEl.classList.add('origin-bottom', 'scale-95');
+        imgEl.classList.remove('origin-top', 'scale-105', 'scale-110');
       } else {
-        imgEl.classList.remove('origin-top', 'scale-95', 'scale-105', 'scale-110');
+        imgEl.classList.remove('origin-top', 'origin-bottom', 'scale-95', 'scale-105', 'scale-110');
       }
 
       if (mood === 'happy') {
@@ -2689,7 +2929,7 @@
       const keys = Object.keys(voiceMap);
       const pickKey = keys[Math.floor(Math.random() * keys.length)];
       const audioObj = new Audio(voiceMap[pickKey]);
-      const baseVol = (charId === 'chiang' || charId === 'shen') ? 1.1 : (charId === 'han' ? 0.6 : 1.0);
+      const baseVol = charId === 'chiang' ? 1.3 : (charId === 'shen' ? 1.1 : (charId === 'han' ? 0.6 : 1.0));
       applyVoiceVolume(audioObj, baseVol);
       audioObj.addEventListener('ended', done, { once: true });
       audioObj.onerror = done;
@@ -2697,6 +2937,141 @@
       const playPromise = audioObj.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => done());
+      }
+    }
+
+    // 獲勝煙火特效（升空、爆炸散開、重力消散，雙方獲勝皆施放）
+    function startFireworks() {
+      const canvas = document.getElementById('fireworksCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      stopFireworks();
+
+      const resize = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      };
+      resize();
+      fireworksParticles = [];
+      fireworksRockets = [];
+      fireworksSpawnTimer = 0;
+      fireworksLastTime = performance.now();
+
+      const palette = ['#fde047', '#f59e0b', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#ffffff'];
+
+      const spawnRocket = () => {
+        const w = canvas.width || window.innerWidth;
+        const h = canvas.height || window.innerHeight;
+        const targetX = w * (0.12 + Math.random() * 0.76);
+        const targetY = h * (0.14 + Math.random() * 0.36);
+        fireworksRockets.push({
+          x: targetX + (Math.random() - 0.5) * 120,
+          y: h + 10,
+          vx: (targetX - (targetX)) * 0.01 + (Math.random() - 0.5) * 50,
+          vy: -(h * (0.75 + Math.random() * 0.25)),
+          targetY,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        });
+      };
+
+      const explode = (x, y, baseColor) => {
+        const count = 42 + Math.floor(Math.random() * 24);
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+          const speed = (75 + Math.random() * 190) * 1.5;
+          fireworksParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: (2 + Math.random() * 2.5) * 1.5,
+            color: Math.random() < 0.7 ? baseColor : palette[Math.floor(Math.random() * palette.length)],
+            life: 0.9 + Math.random() * 0.65,
+            maxLife: 1.55
+          });
+        }
+      };
+
+      // 開場立刻連放兩發煙火
+      spawnRocket();
+      spawnRocket();
+
+      const tick = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - fireworksLastTime) / 1000));
+        fireworksLastTime = now;
+
+        if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+          resize();
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        fireworksSpawnTimer -= dt;
+        if (fireworksSpawnTimer <= 0) {
+          spawnRocket();
+          fireworksSpawnTimer = 0.45 + Math.random() * 0.55;
+        }
+
+        // 更新與繪製升空煙火彈
+        for (let i = fireworksRockets.length - 1; i >= 0; i--) {
+          const r = fireworksRockets[i];
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          r.vy += 320 * dt;
+
+          ctx.save();
+          ctx.fillStyle = r.color;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (r.y <= r.targetY || r.vy >= -40) {
+            explode(r.x, r.y, r.color);
+            fireworksRockets.splice(i, 1);
+          }
+        }
+
+        // 更新與繪製爆炸火花粒子
+        for (let i = fireworksParticles.length - 1; i >= 0; i--) {
+          const p = fireworksParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.pow(0.45, dt);
+          p.vy = p.vy * Math.pow(0.55, dt) + 180 * dt;
+          p.life -= dt;
+
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (p.life <= 0) {
+            fireworksParticles.splice(i, 1);
+          }
+        }
+
+        fireworksAnimId = requestAnimationFrame(tick);
+      };
+
+      fireworksAnimId = requestAnimationFrame(tick);
+    }
+
+    function stopFireworks() {
+      if (fireworksAnimId !== null) {
+        cancelAnimationFrame(fireworksAnimId);
+        fireworksAnimId = null;
+      }
+      fireworksParticles = [];
+      fireworksRockets = [];
+      const canvas = document.getElementById('fireworksCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
     }
 
@@ -2754,6 +3129,7 @@
       if (finalTimeEl) finalTimeEl.textContent = `${mins}:${secs}`;
 
       document.getElementById('gameOverOverlay').classList.remove('hidden');
+      startFireworks();
     }
 
     function gameLoop(timestamp) {
@@ -2812,6 +3188,7 @@
 
     function enterBattleArena() {
       clearBattleTimers();
+      stopFireworks();
       pauseIntroBGM();
       gameRunning = false;
       isPaused = false;
@@ -2873,6 +3250,7 @@
 
     function returnToLobby() {
       clearBattleTimers();
+      stopFireworks();
       gameRunning = false;
       isPaused = false;
       pauseBGM();
