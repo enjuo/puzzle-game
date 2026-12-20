@@ -251,8 +251,8 @@
           ⏸️ 暫停遊戲
         </button>
 
-        <button id="btnBackToLobby" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-rose-950/90 border border-rose-400 text-rose-200 hover:bg-rose-900 transition cursor-pointer">
-          🎭 換角大廳
+        <button id="btnBattleGuide" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-amber-950/90 border border-amber-400 text-amber-200 hover:bg-amber-900 transition cursor-pointer">
+          📖 戰鬥指南
         </button>
 
         <button id="btnFullscreenLandscape" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-indigo-950/90 border border-indigo-400/70 text-indigo-200 hover:bg-indigo-900 transition cursor-pointer">
@@ -535,6 +535,51 @@
         </button>
         <button id="btnLobbyFromPause" type="button" class="w-full py-2.5 rounded-2xl text-sm font-black bg-rose-950/90 border border-rose-400/70 text-rose-200 hover:bg-rose-900 transition cursor-pointer">
           🎭 返回選角大廳
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 覆蓋視窗 2b：戰鬥指南｜玉珠與寶石圖鑑 ==================== -->
+  <div id="guideOverlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="gold-panel rounded-3xl p-5 sm:p-7 max-w-xl w-full max-h-[88vh] overflow-y-auto space-y-4">
+      <div class="text-center border-b border-amber-500/30 pb-3">
+        <h3 class="arcade-title text-2xl sm:text-3xl font-black tracking-wider">
+          🎮 戰鬥指南｜玉珠與寶石圖鑑
+        </h3>
+      </div>
+
+      <div class="space-y-3 text-left text-xs sm:text-sm">
+        <div class="bg-black/45 rounded-2xl p-3.5 border border-amber-400/35 space-y-2">
+          <div class="font-black text-amber-300 text-sm sm:text-base">
+            【五色玉珠作用】
+          </div>
+          <p class="text-[11px] sm:text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl px-2.5 py-1.5">
+            ⚠️ 注意：單次消除無法觸發！必須成功引發「連鎖（Combo）」才會發動對應效果
+          </p>
+          <ul class="space-y-1.5 text-amber-100/95 font-bold leading-relaxed">
+            <li>🔴 <span class="text-rose-300">紅玉｜攻擊加成</span>：提高連鎖的攻擊傷害加成。</li>
+            <li>🟢 <span class="text-emerald-300">綠玉｜回血</span>：回復自身 HP（血量）。</li>
+            <li>🔵 <span class="text-sky-300">藍玉｜護盾</span>：累積防禦護盾，抵擋對手攻擊。</li>
+            <li>🟡 <span class="text-amber-300">黃玉｜防禦減傷</span>：提升防禦力，減少受到的傷害。</li>
+            <li>🟣 <span class="text-purple-300">紫玉｜穿透／吸血</span>：無視對手護盾值，直接扣除對手血量並回復玩家血量。</li>
+          </ul>
+        </div>
+
+        <div class="bg-black/45 rounded-2xl p-3.5 border border-amber-400/35 space-y-2">
+          <div class="font-black text-amber-300 text-sm sm:text-base">
+            【特殊玉珠與狀態】
+          </div>
+          <ul class="space-y-1.5 text-amber-100/95 font-bold leading-relaxed">
+            <li>⚫ <span class="text-slate-300">封印灰珠</span>：無法直接配對消除！必須靠消除周圍的彩色玉珠來解除封印。</li>
+            <li>🔹 <span class="text-cyan-300">特殊寶石</span>：完成特定連線（如 5 消）生成，消除時可引發強力效果。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <button id="btnCloseGuide" type="button" class="arcade-btn w-full py-3 rounded-2xl text-base sm:text-lg cursor-pointer">
+          ▶️ 繼續對戰
         </button>
       </div>
     </div>
@@ -3171,7 +3216,9 @@
       if (!gameRunning) return;
       isPaused = typeof forceState === 'boolean' ? forceState : !isPaused;
       const overlay = document.getElementById('pauseOverlay');
+      const guideOverlay = document.getElementById('guideOverlay');
       if (isPaused) {
+        if (guideOverlay) guideOverlay.classList.add('hidden');
         if (overlay) overlay.classList.remove('hidden');
         if (gameLoopId !== null) {
           cancelAnimationFrame(gameLoopId);
@@ -3180,10 +3227,35 @@
         pauseBGM();
       } else {
         if (overlay) overlay.classList.add('hidden');
+        if (guideOverlay) guideOverlay.classList.add('hidden');
         lastFrameTime = performance.now();
         playBGM();
         gameLoopId = requestAnimationFrame(gameLoop);
       }
+    }
+
+    function openBattleGuide() {
+      if (!gameRunning) return;
+      isPaused = true;
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const guideOverlay = document.getElementById('guideOverlay');
+      if (pauseOverlay) pauseOverlay.classList.add('hidden');
+      if (guideOverlay) guideOverlay.classList.remove('hidden');
+      if (gameLoopId !== null) {
+        cancelAnimationFrame(gameLoopId);
+        gameLoopId = null;
+      }
+      pauseBGM();
+    }
+
+    function closeBattleGuide() {
+      const guideOverlay = document.getElementById('guideOverlay');
+      if (guideOverlay) guideOverlay.classList.add('hidden');
+      if (!gameRunning) return;
+      isPaused = false;
+      lastFrameTime = performance.now();
+      playBGM();
+      gameLoopId = requestAnimationFrame(gameLoop);
     }
 
     function enterBattleArena() {
@@ -3197,10 +3269,10 @@
       document.getElementById('selectScreen').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('guideOverlay').classList.add('hidden');
       document.getElementById('battleScreen').classList.remove('hidden');
       document.getElementById('btnPauseGame').classList.remove('hidden');
-      document.getElementById('btnBackToLobby').classList.remove('hidden');
-
+      document.getElementById('btnBattleGuide').classList.remove('hidden');
       document.getElementById('name1P').textContent = CHARACTERS[selected1PId].name;
       document.getElementById('name2P').textContent = CHARACTERS[selected2PId].name;
       updateCharacterDisplay('1P', selected1PId, 'normal');
@@ -3258,8 +3330,9 @@
       document.getElementById('battleScreen').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('guideOverlay').classList.add('hidden');
       document.getElementById('btnPauseGame').classList.add('hidden');
-      document.getElementById('btnBackToLobby').classList.add('hidden');
+      document.getElementById('btnBattleGuide').classList.add('hidden');
       document.getElementById('selectScreen').classList.remove('hidden');
       renderCharacterGrid();
     }
@@ -3315,8 +3388,11 @@
       const btnLobbyFromPause = document.getElementById('btnLobbyFromPause');
       if (btnLobbyFromPause) btnLobbyFromPause.addEventListener('click', returnToLobby);
 
-      const btnBackToLobby = document.getElementById('btnBackToLobby');
-      if (btnBackToLobby) btnBackToLobby.addEventListener('click', returnToLobby);
+      const btnBattleGuide = document.getElementById('btnBattleGuide');
+      if (btnBattleGuide) btnBattleGuide.addEventListener('click', openBattleGuide);
+
+      const btnCloseGuide = document.getElementById('btnCloseGuide');
+      if (btnCloseGuide) btnCloseGuide.addEventListener('click', closeBattleGuide);
 
       const btnPlayAgain = document.getElementById('btnPlayAgain');
       if (btnPlayAgain) {
@@ -3503,7 +3579,12 @@
         if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
           if (gameRunning) {
             e.preventDefault();
-            togglePause();
+            const guideOverlay = document.getElementById('guideOverlay');
+            if (guideOverlay && !guideOverlay.classList.contains('hidden')) {
+              closeBattleGuide();
+            } else {
+              togglePause();
+            }
           }
           return;
         }
