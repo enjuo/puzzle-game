@@ -11,11 +11,11 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      min-height: 100%;
+      height: 100%;
       font-family: 'Noto Sans TC', 'Inter', sans-serif;
       background-color: #2b0707;
       color: #fff8e7;
-      overflow-x: hidden;
+      overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
     }
@@ -55,6 +55,27 @@
     @keyframes bgScrollSeamless {
       0% { transform: translate3d(0, 0, 0); }
       100% { transform: translate3d(-100vw, 0, 0); }
+    }
+
+    /* PC 原比例等比縮放舞台外框 */
+    #stageViewport {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #appStage {
+      width: 1366px;
+      height: 768px;
+      flex-shrink: 0;
+      transform-origin: center center;
+      will-change: transform;
+      pointer-events: auto;
     }
 
     /* 綜藝街機金邊框與文字特效 */
@@ -126,8 +147,10 @@
 
     canvas.game-board {
       display: block;
-      width: 100%;
+      width: auto;
       height: auto;
+      max-width: 100%;
+      max-height: 100%;
       aspect-ratio: 6 / 12;
       touch-action: none;
       border-radius: 0.85rem;
@@ -204,286 +227,288 @@
     </div>
   </div>
 
-  <!-- 前景主容器 -->
+  <!-- 前景主容器（固定 1366x768 等比縮放舞台） -->
   <audio id="bgmAudio" src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/Trailer.mp3" loop preload="auto"></audio>
-  <div class="relative z-10 min-h-screen flex flex-col justify-between px-2 sm:px-4 py-2 sm:py-3 max-w-[1440px] mx-auto">
-    <!-- 頂部綜藝街機標題與功能列 -->
-    <header class="gold-panel rounded-2xl px-3 sm:px-5 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 mb-2 sm:mb-3">
-      <div class="flex items-center gap-2 sm:gap-3">
-        <span class="text-2xl sm:text-3xl drop-shadow">🗳️</span>
-        <div>
-          <h1 class="arcade-title text-xl sm:text-3xl font-black tracking-wider leading-tight">
-            選情告急！全民連鎖大決戰
-          </h1>
-          <p class="text-[11px] sm:text-xs text-amber-200/90 font-bold">
-            四向連通滿3顆即消（直線 / L型 / T型）・開局滿盤天降連鎖・全盤封印即判負
-          </p>
-        </div>
-      </div>
-
-      <!-- 頂部快捷控制按鈕 -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <!-- 音效音量 -->
-          <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-950/90 border border-amber-400/70 text-amber-200" title="音效音量">
-            <button id="btnMuteSfx" type="button" title="點擊靜音/恢復音效" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🔔</button>
-            <span class="text-[10px] font-black whitespace-nowrap">音效</span>
-            <input id="sfxVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音效音量" class="w-12 sm:w-16 h-1.5 accent-amber-400 cursor-pointer" />
-            <span id="sfxVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
-          </div>
-          <!-- 語音音量 -->
-          <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-emerald-200" title="語音音量">
-            <button id="btnMuteVoice" type="button" title="點擊靜音/恢復語音" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎙️</button>
-            <span class="text-[10px] font-black whitespace-nowrap">語音</span>
-            <input id="voiceVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="語音音量" class="w-12 sm:w-16 h-1.5 accent-emerald-400 cursor-pointer" />
-            <span id="voiceVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
-          </div>
-          <!-- 音樂 (BGM) 音量 -->
-          <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-sky-950/90 border border-sky-400/70 text-sky-200" title="音樂 (BGM) 音量">
-            <button id="btnMuteBgm" type="button" title="點擊靜音/恢復音樂" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎵</button>
-            <span class="text-[10px] font-black whitespace-nowrap">音樂</span>
-            <input id="bgmVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音樂音量" class="w-12 sm:w-16 h-1.5 accent-sky-400 cursor-pointer" />
-            <span id="bgmVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
-          </div>
-        </div>
-
-        <button id="btnPauseGame" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-sky-950/90 border border-sky-400 text-sky-200 hover:bg-sky-900 transition cursor-pointer">
-          ⏸️ 暫停遊戲
-        </button>
-
-        <button id="btnBattleGuide" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-amber-950/90 border border-amber-400 text-amber-200 hover:bg-amber-900 transition cursor-pointer">
-          📖 戰鬥指南
-        </button>
-
-        <button id="btnFullscreenLandscape" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-indigo-950/90 border border-indigo-400/70 text-indigo-200 hover:bg-indigo-900 transition cursor-pointer">
-          ⛶ 全螢幕橫向
-        </button>
-      </div>
-    </header>
-
-    <!-- ==================== 畫面一：選角大廳 ==================== -->
-    <main id="selectScreen" class="flex-1 flex flex-col justify-center gap-3 sm:gap-4 my-auto">
-      <div class="gold-panel rounded-3xl p-4 sm:p-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-amber-500/30">
+  <div id="stageViewport">
+    <div id="appStage" class="flex flex-col justify-between px-4 py-3">
+      <!-- 頂部綜藝街機標題與功能列 -->
+      <header class="gold-panel rounded-2xl px-5 py-2.5 flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl drop-shadow">🗳️</span>
           <div>
-            <span class="inline-block px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-red-950 mb-1">
-              STAGE SELECT ・ 明星綜藝對決
-            </span>
-            <h2 class="text-lg sm:text-2xl font-black text-amber-100">
-              請選擇出戰角色
-            </h2>
+            <h1 class="arcade-title text-3xl font-black tracking-wider leading-tight">
+              選情告急！全民連鎖大決戰
+            </h1>
+            <p class="text-xs text-amber-200/90 font-bold">
+              四向連通滿3顆即消（直線 / L型 / T型）・開局滿盤天降連鎖・全盤封印即判負
+            </p>
           </div>
         </div>
 
-        <!-- 角色選擇網格（可獨立上下滾動，一排 5 格） -->
-        <div id="characterGridScroll" class="my-4 max-h-[58vh] overflow-y-auto overscroll-contain pr-1.5 sm:pr-2">
-          <div id="characterGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 pb-1"></div>
-        </div>
-
-        <!-- 雙方預覽與開戰按鈕列 -->
-        <div class="mt-4 pt-4 border-t border-amber-500/30 flex flex-col lg:flex-row items-center justify-between gap-4">
-          <!-- 1P vs 2P 陣容預覽 -->
-          <div class="flex items-center gap-3 sm:gap-5 bg-black/45 px-4 py-2.5 rounded-2xl border border-amber-500/35 w-full lg:w-auto justify-center">
-            <div class="flex items-center gap-2.5">
-              <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-sky-500 text-slate-950">1P 玩家</span>
-              <span id="preview1PName" class="text-base sm:text-lg font-black text-sky-300">萬安市長</span>
+        <!-- 頂部快捷控制按鈕 -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <!-- 音效音量 -->
+            <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-950/90 border border-amber-400/70 text-amber-200" title="音效音量">
+              <button id="btnMuteSfx" type="button" title="點擊靜音/恢復音效" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🔔</button>
+              <span class="text-[10px] font-black whitespace-nowrap">音效</span>
+              <input id="sfxVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音效音量" class="w-16 h-1.5 accent-amber-400 cursor-pointer" />
+              <span id="sfxVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
             </div>
-            <span class="text-xl font-black text-amber-400 italic">VS</span>
-            <div class="flex items-center gap-2.5">
-              <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-500 text-slate-950">2P 電腦</span>
-              <span id="preview2PName" class="text-base sm:text-lg font-black text-emerald-300">小英總統</span>
+            <!-- 語音音量 -->
+            <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-emerald-200" title="語音音量">
+              <button id="btnMuteVoice" type="button" title="點擊靜音/恢復語音" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎙️</button>
+              <span class="text-[10px] font-black whitespace-nowrap">語音</span>
+              <input id="voiceVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="語音音量" class="w-16 h-1.5 accent-emerald-400 cursor-pointer" />
+              <span id="voiceVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
+            </div>
+            <!-- 音樂 (BGM) 音量 -->
+            <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-sky-950/90 border border-sky-400/70 text-sky-200" title="音樂 (BGM) 音量">
+              <button id="btnMuteBgm" type="button" title="點擊靜音/恢復音樂" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎵</button>
+              <span class="text-[10px] font-black whitespace-nowrap">音樂</span>
+              <input id="bgmVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音樂音量" class="w-16 h-1.5 accent-sky-400 cursor-pointer" />
+              <span id="bgmVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
             </div>
           </div>
 
-          <!-- 工具與語音狀態提示 -->
-          <div class="flex flex-wrap items-center justify-center gap-2">
-            <span id="voiceLoadStatus" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-black/55 border border-emerald-400/50 text-emerald-200">
-              🎙️ 萬安市長語音：1/3連鎖第一句・2/4連鎖第二句・5連鎖以上第三句已就緒
-            </span>
-          </div>
+          <button id="btnPauseGame" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-sky-950/90 border border-sky-400 text-sky-200 hover:bg-sky-900 transition cursor-pointer">
+            ⏸️ 暫停遊戲
+          </button>
 
-          <!-- 開戰按鈕 -->
-          <button id="btnStartBattle" type="button" class="arcade-btn w-full lg:w-auto px-8 py-3.5 rounded-2xl text-lg sm:text-xl tracking-wider cursor-pointer">
-            ⚡ 立刻開戰！
+          <button id="btnBattleGuide" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-amber-950/90 border border-amber-400 text-amber-200 hover:bg-amber-900 transition cursor-pointer">
+            📖 戰鬥指南
+          </button>
+
+          <button id="btnFullscreenLandscape" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-indigo-950/90 border border-indigo-400/70 text-indigo-200 hover:bg-indigo-900 transition cursor-pointer">
+            ⛶ 全螢幕橫向
           </button>
         </div>
-      </div>
-    </main>
+      </header>
 
-    <!-- ==================== 畫面二：雙人對戰主舞台 ==================== -->
-    <section id="battleScreen" class="hidden flex-1 flex flex-col justify-center gap-2 sm:gap-3">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
-        <!-- 左側：1P 玩家區（包含大型立繪格子 + 棋盤） -->
-        <div id="panel1P" class="lg:col-span-5 gold-panel rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
-          <!-- 1P 頂部資訊與空間條 -->
-          <div class="bg-black/45 rounded-xl p-2 border border-sky-400/40">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1.5 truncate">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-sky-500 text-slate-950">1P</span>
-                <span id="name1P" class="font-black text-sm sm:text-base text-sky-200 truncate">萬安市長</span>
-              </div>
-              <span id="score1P" class="font-black text-sm sm:text-base text-amber-300">0</span>
+      <!-- ==================== 畫面一：選角大廳 ==================== -->
+      <main id="selectScreen" class="flex-1 flex flex-col justify-center gap-4 min-h-0">
+        <div class="gold-panel rounded-3xl p-5 flex-1 flex flex-col min-h-0">
+          <div class="flex items-center justify-between gap-3 pb-3 border-b border-amber-500/30">
+            <div>
+              <span class="inline-block px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-red-950 mb-1">
+                STAGE SELECT ・ 明星綜藝對決
+              </span>
+              <h2 class="text-2xl font-black text-amber-100">
+                請選擇出戰角色
+              </h2>
             </div>
-            <!-- RPG 紅色血條與藍色護盾條 -->
-            <div class="mt-1.5 space-y-1">
-              <div>
-                <div class="flex justify-between text-[10px] font-bold mb-0.5">
-                  <span class="text-rose-300">❤️ HP 生命值</span>
-                  <span id="hpText1P" class="text-rose-200 font-black">500 / 500</span>
-                </div>
-                <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-rose-500/40">
-                  <div id="hpBar1P" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width: 100%"></div>
-                </div>
+          </div>
+
+          <!-- 角色選擇網格（可獨立上下滾動，固定一排 5 格） -->
+          <div id="characterGridScroll" class="my-3 h-[435px] overflow-y-auto overscroll-contain pr-2">
+            <div id="characterGrid" class="grid grid-cols-5 gap-3 pb-1"></div>
+          </div>
+
+          <!-- 雙方預覽與開戰按鈕列 -->
+          <div class="mt-auto pt-3 border-t border-amber-500/30 flex items-center justify-between gap-4">
+            <!-- 1P vs 2P 陣容預覽 -->
+            <div class="flex items-center gap-5 bg-black/45 px-4 py-2.5 rounded-2xl border border-amber-500/35 justify-center">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-sky-500 text-slate-950">1P 玩家</span>
+                <span id="preview1PName" class="text-lg font-black text-sky-300">萬安市長</span>
               </div>
-              <div>
-                <div class="flex justify-between text-[10px] font-bold mb-0.5">
-                  <span class="text-sky-300">🛡️ 護盾值</span>
-                  <div class="flex items-center gap-2">
-                    <span id="atkText1P" class="text-rose-300 font-black">增傷 0%</span>
-                    <span id="defText1P" class="text-amber-300 font-black">減傷 0%</span>
-                    <span id="shieldText1P" class="text-sky-200 font-black">0</span>
+              <span class="text-xl font-black text-amber-400 italic">VS</span>
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-500 text-slate-950">2P 電腦</span>
+                <span id="preview2PName" class="text-lg font-black text-emerald-300">小英總統</span>
+              </div>
+            </div>
+
+            <!-- 工具與語音狀態提示 -->
+            <div class="flex items-center justify-center gap-2">
+              <span id="voiceLoadStatus" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-black/55 border border-emerald-400/50 text-emerald-200">
+                🎙️ 萬安市長語音：1/3連鎖第一句・2/4連鎖第二句・5連鎖以上第三句已就緒
+              </span>
+            </div>
+
+            <!-- 開戰按鈕 -->
+            <button id="btnStartBattle" type="button" class="arcade-btn px-8 py-3.5 rounded-2xl text-xl tracking-wider cursor-pointer whitespace-nowrap">
+              ⚡ 立刻開戰！
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== 畫面二：雙人對戰主舞台 ==================== -->
+      <section id="battleScreen" class="hidden flex-1 flex flex-col justify-center gap-3 min-h-0">
+        <div class="grid grid-cols-12 gap-3 items-stretch h-full">
+          <!-- 左側：1P 玩家區（包含大型立繪格子 + 棋盤） -->
+          <div id="panel1P" class="col-span-5 gold-panel rounded-2xl p-3 flex flex-col gap-2 min-h-0">
+            <!-- 1P 頂部資訊與空間條 -->
+            <div class="bg-black/45 rounded-xl p-2 border border-sky-400/40">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1.5 truncate">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-sky-500 text-slate-950">1P</span>
+                  <span id="name1P" class="font-black text-base text-sky-200 truncate">萬安市長</span>
+                </div>
+                <span id="score1P" class="font-black text-base text-amber-300">0</span>
+              </div>
+              <!-- RPG 紅色血條與藍色護盾條 -->
+              <div class="mt-1.5 space-y-1">
+                <div>
+                  <div class="flex justify-between text-[10px] font-bold mb-0.5">
+                    <span class="text-rose-300">❤️ HP 生命值</span>
+                    <span id="hpText1P" class="text-rose-200 font-black">500 / 500</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-rose-500/40">
+                    <div id="hpBar1P" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width: 100%"></div>
                   </div>
                 </div>
-                <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-sky-500/40">
-                  <div id="shieldBar1P" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width: 0%"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 1P 主舞台並排：大型角色立繪格子 + 1P 棋盤 -->
-          <div class="flex-1 flex flex-col sm:flex-row items-stretch justify-center gap-2.5 min-h-0">
-            <!-- 1P 專屬大型立繪格子（人物填滿整個格子） -->
-            <div class="sm:w-44 md:w-52 lg:w-48 xl:w-56 shrink-0 bg-gradient-to-b from-sky-950/85 via-slate-900/90 to-black/95 rounded-2xl border-2 border-sky-400/80 shadow-xl p-2 flex flex-row sm:flex-col items-stretch justify-between gap-2">
-              <div class="relative w-32 h-36 sm:w-full sm:flex-1 min-h-[160px] rounded-xl overflow-hidden bg-slate-950/90 border border-sky-300/40">
-                <img id="sprite1P" src="" alt="1P立繪" class="block w-full h-full object-cover object-top" />
-                <span id="moodBadge1P" class="absolute top-1.5 left-1.5 text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/90 text-slate-950 shadow">待機</span>
-              </div>
-              <div class="flex-1 sm:flex-none sm:w-full bg-black/60 rounded-xl p-2 border border-sky-400/30 text-left sm:text-center flex flex-col justify-center">
-                <div class="text-[10px] font-black text-sky-300 mb-0.5">1P 角色台詞</div>
-                <p id="quote1P" class="text-[11px] leading-snug text-amber-100 font-bold line-clamp-3">「準備好迎接連鎖風暴了嗎！」</p>
-              </div>
-            </div>
-
-            <!-- 1P 棋盤畫布 -->
-            <div class="relative flex-1 flex items-center justify-center min-w-0">
-              <canvas id="canvas1P" class="game-board border-2 border-sky-400/70 shadow-2xl max-h-[60vh]"></canvas>
-              <!-- 連擊浮動提示 -->
-              <div id="chainBanner1P" class="pointer-events-none hidden absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-red-950 font-black text-base sm:text-lg shadow-xl border-2 border-white whitespace-nowrap">
-                2 連鎖！
-              </div>
-            </div>
-          </div>
-
-          <!-- 1P 底部操作提示 -->
-          <div class="w-full py-2 rounded-xl text-xs sm:text-sm font-black bg-sky-900/90 border border-sky-400/70 text-sky-100 text-center">
-            🎮 2 連鎖以上隨機封印對手 1 顆玉珠（上限 40%）・擊倒對手 HP 歸零即獲勝！
-          </div>
-        </div>
-
-        <!-- 中央：綜藝戰況控制台 -->
-        <div class="lg:col-span-2 gold-panel rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between gap-2 text-center">
-          <div class="bg-black/45 rounded-xl p-2 border border-amber-400/40">
-            <div class="text-[11px] font-black text-amber-300">對戰經過時間</div>
-            <div id="battleTimer" class="text-xl sm:text-2xl font-black text-white tracking-wider mt-0.5">00:00</div>
-            <div id="speedBadge" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/25 border border-amber-400/50 text-amber-200">
-              灰色封印對決
-            </div>
-          </div>
-
-          <!-- 灰色玉珠戰況與戰報 -->
-          <div class="flex-1 flex flex-col justify-center gap-2 bg-black/35 rounded-xl p-2.5 border border-white/10">
-            <div class="text-xs font-black text-amber-300">🪨 灰色玉珠數量</div>
-            <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
-              <div class="bg-sky-950/70 border border-sky-400/40 rounded-lg p-1.5">
-                <div class="text-[10px] text-sky-300 font-bold">1P 灰色玉珠</div>
-                <div id="pending1P" class="text-lg font-black text-white">0 顆</div>
-              </div>
-              <div class="bg-emerald-950/70 border border-emerald-400/40 rounded-lg p-1.5">
-                <div class="text-[10px] text-emerald-300 font-bold">2P 灰色玉珠</div>
-                <div id="pending2P" class="text-lg font-black text-white">0 顆</div>
-              </div>
-            </div>
-
-            <div id="battleFeed" class="text-[11px] font-bold text-amber-100/90 bg-amber-950/60 rounded-lg p-2 border border-amber-500/30 min-h-[3.2rem] flex items-center justify-center">
-              滑動或點擊相鄰兩顆玉珠即可交換！
-            </div>
-          </div>
-
-          <!-- 操作規則小抄 -->
-          <div class="bg-black/45 rounded-xl p-2 border border-white/10 text-[11px] text-amber-200/85 space-y-1 text-left">
-            <div class="font-black text-amber-300 text-center">📜 對戰規則</div>
-            <p>• 滑動或點選相鄰玉珠交換</p>
-            <p>• 鍵盤：方向鍵移動、Enter/Z 交換</p>
-            <p>• 2 連鎖以上隨機將對手 1 顆變灰（上限 40%）</p>
-            <p>• 消除對手旁邊的彩色玉珠即可解封</p>
-          </div>
-        </div>
-
-        <!-- 右側：2P 電腦對手區（包含棋盤 + 大型立繪格子） -->
-        <div id="panel2P" class="lg:col-span-5 gold-panel rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
-          <!-- 2P 頂部資訊與空間條 -->
-          <div class="bg-black/45 rounded-xl p-2 border border-emerald-400/40">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1.5 truncate">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500 text-slate-950">2P AI</span>
-                <span id="name2P" class="font-black text-sm sm:text-base text-emerald-200 truncate">小英總統</span>
-              </div>
-              <span id="score2P" class="font-black text-sm sm:text-base text-amber-300">0</span>
-            </div>
-            <!-- RPG 紅色血條與藍色護盾條 -->
-            <div class="mt-1.5 space-y-1">
-              <div>
-                <div class="flex justify-between text-[10px] font-bold mb-0.5">
-                  <span class="text-rose-300">❤️ HP 生命值</span>
-                  <span id="hpText2P" class="text-rose-200 font-black">500 / 500</span>
-                </div>
-                <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-rose-500/40">
-                  <div id="hpBar2P" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width: 100%"></div>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between text-[10px] font-bold mb-0.5">
-                  <span class="text-sky-300">🛡️ 護盾值</span>
-                  <div class="flex items-center gap-2">
-                    <span id="atkText2P" class="text-rose-300 font-black">增傷 0%</span>
-                    <span id="defText2P" class="text-amber-300 font-black">減傷 0%</span>
-                    <span id="shieldText2P" class="text-sky-200 font-black">0</span>
+                <div>
+                  <div class="flex justify-between text-[10px] font-bold mb-0.5">
+                    <span class="text-sky-300">🛡️ 護盾值</span>
+                    <div class="flex items-center gap-2">
+                      <span id="atkText1P" class="text-rose-300 font-black">增傷 0%</span>
+                      <span id="defText1P" class="text-amber-300 font-black">減傷 0%</span>
+                      <span id="shieldText1P" class="text-sky-200 font-black">0</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-sky-500/40">
+                    <div id="shieldBar1P" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width: 0%"></div>
                   </div>
                 </div>
-                <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-sky-500/40">
-                  <div id="shieldBar2P" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- 1P 主舞台並排：大型角色立繪格子 + 1P 棋盤 -->
+            <div class="flex-1 flex flex-row items-stretch justify-center gap-2.5 min-h-0">
+              <!-- 1P 專屬大型立繪格子（人物填滿整個格子） -->
+              <div class="w-52 shrink-0 bg-gradient-to-b from-sky-950/85 via-slate-900/90 to-black/95 rounded-2xl border-2 border-sky-400/80 shadow-xl p-2 flex flex-col items-stretch justify-between gap-2">
+                <div class="relative w-full flex-1 min-h-[160px] rounded-xl overflow-hidden bg-slate-950/90 border border-sky-300/40">
+                  <img id="sprite1P" src="" alt="1P立繪" class="block w-full h-full object-cover object-top" />
+                  <span id="moodBadge1P" class="absolute top-1.5 left-1.5 text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/90 text-slate-950 shadow">待機</span>
+                </div>
+                <div class="w-full bg-black/60 rounded-xl p-2 border border-sky-400/30 text-center flex flex-col justify-center">
+                  <div class="text-[10px] font-black text-sky-300 mb-0.5">1P 角色台詞</div>
+                  <p id="quote1P" class="text-[11px] leading-snug text-amber-100 font-bold line-clamp-3">「準備好迎接連鎖風暴了嗎！」</p>
+                </div>
+              </div>
+
+              <!-- 1P 棋盤畫布 -->
+              <div class="relative flex-1 flex items-center justify-center min-w-0">
+                <canvas id="canvas1P" class="game-board border-2 border-sky-400/70 shadow-2xl"></canvas>
+                <!-- 連擊浮動提示 -->
+                <div id="chainBanner1P" class="pointer-events-none hidden absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-red-950 font-black text-lg shadow-xl border-2 border-white whitespace-nowrap">
+                  2 連鎖！
+                </div>
+              </div>
+            </div>
+
+            <!-- 1P 底部操作提示 -->
+            <div class="w-full py-2 rounded-xl text-xs font-black bg-sky-900/90 border border-sky-400/70 text-sky-100 text-center">
+              🎮 2 連鎖以上隨機封印對手 1 顆玉珠（上限 40%）・擊倒對手 HP 歸零即獲勝！
+            </div>
+          </div>
+
+          <!-- 中央：綜藝戰況控制台 -->
+          <div class="col-span-2 gold-panel rounded-2xl p-3 flex flex-col justify-between gap-2 text-center min-h-0">
+            <div class="bg-black/45 rounded-xl p-2 border border-amber-400/40">
+              <div class="text-[11px] font-black text-amber-300">對戰經過時間</div>
+              <div id="battleTimer" class="text-2xl font-black text-white tracking-wider mt-0.5">00:00</div>
+              <div id="speedBadge" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/25 border border-amber-400/50 text-amber-200">
+                灰色封印對決
+              </div>
+            </div>
+
+            <!-- 灰色玉珠戰況與戰報 -->
+            <div class="flex-1 flex flex-col justify-center gap-2 bg-black/35 rounded-xl p-2.5 border border-white/10">
+              <div class="text-xs font-black text-amber-300">🪨 灰色玉珠數量</div>
+              <div class="grid grid-cols-1 gap-2">
+                <div class="bg-sky-950/70 border border-sky-400/40 rounded-lg p-1.5">
+                  <div class="text-[10px] text-sky-300 font-bold">1P 灰色玉珠</div>
+                  <div id="pending1P" class="text-lg font-black text-white">0 顆</div>
+                </div>
+                <div class="bg-emerald-950/70 border border-emerald-400/40 rounded-lg p-1.5">
+                  <div class="text-[10px] text-emerald-300 font-bold">2P 灰色玉珠</div>
+                  <div id="pending2P" class="text-lg font-black text-white">0 顆</div>
+                </div>
+              </div>
+
+              <div id="battleFeed" class="text-[11px] font-bold text-amber-100/90 bg-amber-950/60 rounded-lg p-2 border border-amber-500/30 min-h-[3.2rem] flex items-center justify-center">
+                滑動或點擊相鄰兩顆玉珠即可交換！
+              </div>
+            </div>
+
+            <!-- 操作規則小抄 -->
+            <div class="bg-black/45 rounded-xl p-2 border border-white/10 text-[11px] text-amber-200/85 space-y-1 text-left">
+              <div class="font-black text-amber-300 text-center">📜 對戰規則</div>
+              <p>• 滑動或點選相鄰玉珠交換</p>
+              <p>• 鍵盤：方向鍵移動、Enter/Z 交換</p>
+              <p>• 2 連鎖以上隨機將對手 1 顆變灰（上限 40%）</p>
+              <p>• 消除對手旁邊的彩色玉珠即可解封</p>
+            </div>
+          </div>
+
+          <!-- 右側：2P 電腦對手區（包含棋盤 + 大型立繪格子） -->
+          <div id="panel2P" class="col-span-5 gold-panel rounded-2xl p-3 flex flex-col gap-2 min-h-0">
+            <!-- 2P 頂部資訊與空間條 -->
+            <div class="bg-black/45 rounded-xl p-2 border border-emerald-400/40">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1.5 truncate">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500 text-slate-950">2P AI</span>
+                  <span id="name2P" class="font-black text-base text-emerald-200 truncate">小英總統</span>
+                </div>
+                <span id="score2P" class="font-black text-base text-amber-300">0</span>
+              </div>
+              <!-- RPG 紅色血條與藍色護盾條 -->
+              <div class="mt-1.5 space-y-1">
+                <div>
+                  <div class="flex justify-between text-[10px] font-bold mb-0.5">
+                    <span class="text-rose-300">❤️ HP 生命值</span>
+                    <span id="hpText2P" class="text-rose-200 font-black">500 / 500</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-rose-500/40">
+                    <div id="hpBar2P" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width: 100%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] font-bold mb-0.5">
+                    <span class="text-sky-300">🛡️ 護盾值</span>
+                    <div class="flex items-center gap-2">
+                      <span id="atkText2P" class="text-rose-300 font-black">增傷 0%</span>
+                      <span id="defText2P" class="text-amber-300 font-black">減傷 0%</span>
+                      <span id="shieldText2P" class="text-sky-200 font-black">0</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-sky-500/40">
+                    <div id="shieldBar2P" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2P 主舞台並排：2P 棋盤 + 大型角色立繪格子 -->
+            <div class="flex-1 flex flex-row items-stretch justify-center gap-2.5 min-h-0">
+              <!-- 2P 棋盤畫布 -->
+              <div class="relative flex-1 flex items-center justify-center min-w-0">
+                <canvas id="canvas2P" class="game-board border-2 border-emerald-400/70 shadow-2xl"></canvas>
+                <!-- 連擊浮動提示 -->
+                <div id="chainBanner2P" class="pointer-events-none hidden absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-red-950 font-black text-lg shadow-xl border-2 border-white whitespace-nowrap">
+                  2 連鎖！
+                </div>
+              </div>
+
+              <!-- 2P 專屬大型立繪格子（人物填滿整個格子） -->
+              <div class="w-52 shrink-0 bg-gradient-to-b from-emerald-950/85 via-slate-900/90 to-black/95 rounded-2xl border-2 border-emerald-400/80 shadow-xl p-2 flex flex-col items-stretch justify-between gap-2">
+                <div class="relative w-full flex-1 min-h-[160px] rounded-xl overflow-hidden bg-slate-950/90 border border-emerald-300/40">
+                  <img id="sprite2P" src="" alt="2P立繪" class="block w-full h-full object-cover object-top" />
+                  <span id="moodBadge2P" class="absolute top-1.5 right-1.5 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/90 text-slate-950 shadow">待機</span>
+                </div>
+                <div class="w-full bg-black/60 rounded-xl p-2 border border-emerald-400/30 text-center flex flex-col justify-center">
+                  <div class="text-[10px] font-black text-emerald-300 mb-0.5">2P 角色台詞</div>
+                  <p id="quote2P" class="text-[11px] leading-snug text-amber-100 font-bold line-clamp-3">「保持冷靜，仔細看清楚每一排的顏色。」</p>
                 </div>
               </div>
             </div>
           </div>
-
-          <!-- 2P 主舞台並排：2P 棋盤 + 大型角色立繪格子 -->
-          <div class="flex-1 flex flex-col-reverse sm:flex-row items-stretch justify-center gap-2.5 min-h-0">
-            <!-- 2P 棋盤畫布 -->
-            <div class="relative flex-1 flex items-center justify-center min-w-0">
-              <canvas id="canvas2P" class="game-board border-2 border-emerald-400/70 shadow-2xl max-h-[60vh]"></canvas>
-              <!-- 連擊浮動提示 -->
-              <div id="chainBanner2P" class="pointer-events-none hidden absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-red-950 font-black text-base sm:text-lg shadow-xl border-2 border-white whitespace-nowrap">
-                2 連鎖！
-              </div>
-            </div>
-
-            <!-- 2P 專屬大型立繪格子（人物填滿整個格子） -->
-            <div class="sm:w-44 md:w-52 lg:w-48 xl:w-56 shrink-0 bg-gradient-to-b from-emerald-950/85 via-slate-900/90 to-black/95 rounded-2xl border-2 border-emerald-400/80 shadow-xl p-2 flex flex-row sm:flex-col items-stretch justify-between gap-2">
-              <div class="relative w-32 h-36 sm:w-full sm:flex-1 min-h-[160px] rounded-xl overflow-hidden bg-slate-950/90 border border-emerald-300/40">
-                <img id="sprite2P" src="" alt="2P立繪" class="block w-full h-full object-cover object-top" />
-                <span id="moodBadge2P" class="absolute top-1.5 right-1.5 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/90 text-slate-950 shadow">待機</span>
-              </div>
-              <div class="flex-1 sm:flex-none sm:w-full bg-black/60 rounded-xl p-2 border border-emerald-400/30 text-left sm:text-center flex flex-col justify-center">
-                <div class="text-[10px] font-black text-emerald-300 mb-0.5">2P 角色台詞</div>
-                <p id="quote2P" class="text-[11px] leading-snug text-amber-100 font-bold line-clamp-3">「保持冷靜，仔細看清楚每一排的顏色。」</p>
-              </div>
-            </div>
-          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </div>
 
   <!-- ==================== 覆蓋視窗 0：純屬娛樂／二創免責聲明 ==================== -->
@@ -702,7 +727,6 @@
       if (!audioObj) return;
       const desiredGain = Math.max(0, base * voiceVolume);
 
-      // 使用 Web Audio API GainNode，突破原生 audio.volume <= 1.0 的限制
       try {
         audioObj.crossOrigin = 'anonymous';
         SoundEngine.init();
@@ -719,9 +743,7 @@
           audioObj._voiceGainNode.gain.setValueAtTime(desiredGain, SoundEngine.ctx.currentTime);
           return;
         }
-      } catch (e) {
-        // 若瀏覽器或跨來源限制阻擋 Web Audio，退回原生音量調整
-      }
+      } catch (e) {}
 
       audioObj.volume = Math.max(0, Math.min(1, desiredGain));
     }
@@ -1223,7 +1245,7 @@
     }
 
     // =========================================================================
-    // 3e. 扶龍堅哥（chien）連鎖語音播放器（四段式・2 秒內接續推進）
+    // 3e. 扶龍堅哥（chien）連鎖語音播放器
     // =========================================================================
     const CHIEN_VOICE_BASE = 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/';
     const CHIEN_VOICE_URLS = {
@@ -1292,14 +1314,14 @@
     }
 
     // =========================================================================
-    // 3f. 官田阿扁連鎖語音播放器（四段式・2 秒內接續推進・規則同港湖女神）
+    // 3f. 官田阿扁連鎖語音播放器
     // =========================================================================
     const CHEN_VOICE_BASE = 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/';
     const CHEN_VOICE_URLS = {
-      first: CHEN_VOICE_BASE + encodeURIComponent('水扁os-1.mp3'),   // 水扁os-1：第一次連鎖
-      second: CHEN_VOICE_BASE + encodeURIComponent('水扁os-2.mp3'),  // 水扁os-2：第一段結束後 2 秒內連鎖
-      third: CHEN_VOICE_BASE + encodeURIComponent('水扁os-3.mp3'),   // 水扁os-3：第二段結束後 2 秒內連鎖
-      fourth: CHEN_VOICE_BASE + encodeURIComponent('水扁os-4.mp3')   // 水扁os-4：第三段結束後 2 秒內連鎖，之後重複播放
+      first: CHEN_VOICE_BASE + encodeURIComponent('水扁os-1.mp3'),
+      second: CHEN_VOICE_BASE + encodeURIComponent('水扁os-2.mp3'),
+      third: CHEN_VOICE_BASE + encodeURIComponent('水扁os-3.mp3'),
+      fourth: CHEN_VOICE_BASE + encodeURIComponent('水扁os-4.mp3')
     };
 
     const preloadedChenVoices = {
@@ -1369,7 +1391,7 @@
     }
 
     // =========================================================================
-    // 3g. 韓院長（han）連鎖語音播放器（四段式・2 秒內接續推進）
+    // 3g. 韓院長（han）連鎖語音播放器
     // =========================================================================
     const HAN_VOICE_BASE = 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/';
     const HAN_VOICE_URLS = {
@@ -1438,7 +1460,7 @@
     }
 
     // =========================================================================
-    // 4. 核心對戰棋盤類別（四向連通滿3即消 / 灰色封印玉 / 空間滿 >90% 判負）
+    // 4. 核心對戰棋盤類別（四向連通滿3即消 / 灰色封印玉）
     // =========================================================================
     class PuzzleBoard {
       constructor(slot, canvasId, isAI, charId) {
@@ -1449,7 +1471,7 @@
         this.charId = charId;
 
         this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-        this.cellSize = 40;
+        this.cellSize = 38;
         this.score = 0;
         this.hp = MAX_HP;
         this.shield = 0;
@@ -1477,18 +1499,16 @@
       }
 
       resizeCanvas() {
-        const parent = this.canvas.parentElement;
-        if (!parent) return;
-        const maxW = parent.clientWidth || 300;
-        const maxH = window.innerHeight * 0.6;
-        const cs = Math.max(24, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
+        // 固定 1366x768 舞台下使用固定正方形格子尺寸，確保任何裝置玉珠皆為 1:1 正圓形
+        const cs = 38;
         this.cellSize = cs;
         this.canvas.width = cs * COLS;
         this.canvas.height = cs * ROWS;
+        this.canvas.style.width = `${cs * COLS}px`;
+        this.canvas.style.height = `${cs * ROWS}px`;
       }
 
       initStartingBoard() {
-        // 檢查在 (r, c) 放入某顏色後，是否會形成「四向連通滿 3 顆」的可消除群組
         const wouldFormMatch = (r, c, color) => {
           const visited = new Set();
           const queue = [[r, c]];
@@ -1521,7 +1541,6 @@
             const isGarbage = Math.random() < 0.25;
             let color = Math.floor(Math.random() * GEM_COLORS.length);
 
-            // 若為一般彩色玉珠，確保不會在開局時形成任何四向連通滿 3 顆（含直線、L型、T型）的組合
             if (!isGarbage) {
               const colorOrder = Array.from({ length: GEM_COLORS.length }, (_, i) => i)
                 .sort(() => Math.random() - 0.5);
@@ -1563,9 +1582,8 @@
         return this.getSealedCount() / TOTAL_CELLS;
       }
 
-      // 隨機將盤面上的正常彩色玉珠變灰（上限 40% = 28 顆，避免全盤變灰卡死）
       sealRandomGem(count = 1) {
-        const MAX_SEALED = Math.floor(TOTAL_CELLS * 0.4); // 72 * 0.4 = 28 顆
+        const MAX_SEALED = Math.floor(TOTAL_CELLS * 0.4);
         let sealedNow = 0;
 
         for (let i = 0; i < count; i++) {
@@ -1682,7 +1700,6 @@
         this.chainCount = 0;
         const matched = this.checkMatches();
         if (!matched) {
-          // 即使沒有立即消除也保留交換，方便玩家整理盤面
           return true;
         }
         return true;
@@ -1706,7 +1723,6 @@
               writeRow--;
             }
           }
-          // 補滿上方新玉珠
           for (let r = writeRow; r >= 0; r--) {
             const newColor = Math.floor(Math.random() * GEM_COLORS.length);
             const dropDist = writeRow - r + 2;
@@ -1813,45 +1829,37 @@
 
         for (const [color, count] of colorGroups.entries()) {
           if (color === 0) {
-            // 紅玉：僅在連鎖（chainCount >= 2）時才造成傷害並提升增傷
             if (this.chainCount >= 2) {
               totalDamage += count * 6;
               totalAttackBonus += Math.max(2, count);
             }
           } else if (color === 1) {
-            // 綠玉：僅在連鎖（chainCount >= 2）時才回復生命值
             if (this.chainCount >= 2) {
               totalHeal += count * 14;
             }
           } else if (color === 2) {
-            // 藍玉：僅在連鎖（chainCount >= 2）時才增加護盾值（減半為 count * 7）
             if (this.chainCount >= 2) {
               totalShield += count * 7;
             }
           } else if (color === 3) {
-            // 黃玉：防禦減傷
             totalDefense += Math.max(2, count);
           } else if (color === 4) {
-            // 紫玉：僅在連鎖（chainCount >= 2）時才穿盾吸血
             if (this.chainCount >= 2) {
               totalDrain += count * 5;
             }
           }
         }
-        // 只要達成 2 連鎖以上，每次連鎖都會造成額外保底連鎖傷害並增加護盾值（同藍玉珠效果）
         if (this.chainCount >= 2) {
           totalDamage += this.chainCount * 6;
           totalShield += this.chainCount * 7;
         }
 
-        // 消除玉珠並產生粒子特效、解封相鄰灰玉、同時生成 5 連寶石
         const unsealedSet = new Set();
         for (const [r, c] of toClear) {
           const gem = this.grid[r][c];
           if (gem) {
             this.spawnParticles(r, c, GEM_COLORS[gem.color]?.main || '#fde047');
           }
-          // 檢查上下左右相鄰格子，若為灰玉則立即解封
           for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
             const nr = r + dr;
             const nc = c + dc;
@@ -1883,7 +1891,6 @@
           };
         }
 
-        // 傷害倍率（僅計算紅玉增傷，已移除隨時間每秒 +1% 加成）
         const dmgMultiplier = 1 + this.attackBonus / 100;
         const finalDamage = totalDamage > 0 ? Math.round(totalDamage * dmgMultiplier) : 0;
         const finalDrain = totalDrain > 0 ? Math.round(totalDrain * dmgMultiplier) : 0;
@@ -1912,7 +1919,6 @@
           else if (this.charId === 'han' && typeof playHanClearVoice === 'function') playHanClearVoice(this.chainCount);
         }
 
-        // 2 連鎖以上時，隨機將對手 1 顆正常玉珠變灰（上限 40%）
         let sealedCount = 0;
         if (this.chainCount >= 2 && opponent) {
           sealedCount = opponent.sealRandomGem(1);
@@ -1932,7 +1938,6 @@
           `✨ ${CHARACTERS[this.charId].name}（${this.slot}）${this.chainCount} 連鎖 ${rpgSummary}！`
         );
 
-        // 消除後重力掉落標記為玩家主動連鎖引起，落地後會繼續連鎖消除
         const moved = this.applyGravity(true);
         if (moved) {
           this.pendingChainCheck = true;
@@ -1940,7 +1945,6 @@
         return true;
       }
 
-      // 直接點擊寶石發動專屬大招
       activateJewel(r, c) {
         const jewel = this.grid[r][c];
         if (!jewel || !jewel.isJewel || !gameRunning || isPaused) return false;
@@ -1952,29 +1956,24 @@
         const name = CHARACTERS[this.charId].name;
 
         if (color === 0) {
-          // 🔴 紅寶石：傷害力直接達到上限 (50%)
           this.attackBonus = 50;
           bannerText = '💎 紅寶石・增傷滿 50%！';
           feedText = `🔴 ${name}（${this.slot}）發動【紅寶石】，增傷直接達到上限 50%！`;
         } else if (color === 1) {
-          // 🟢 綠寶石：生命值回復最大值的 20% (+200)
           const healAmt = Math.round(MAX_HP * 0.2);
           this.heal(healAmt);
           bannerText = `💎 綠寶石・回復 +${healAmt}！`;
           feedText = `🟢 ${name}（${this.slot}）發動【綠寶石】，回復最大生命值的 20%（+${healAmt} HP）！`;
         } else if (color === 2) {
-          // 🔵 藍寶石：護盾值增加最大生命值的 10% (+50)，不超過最大生命值上限 (MAX_HP = 500)
           const shieldAmt = Math.round(MAX_HP * 0.1);
           this.addShield(shieldAmt);
           bannerText = `💎 藍寶石・護盾 +${shieldAmt}！`;
           feedText = `🔵 ${name}（${this.slot}）發動【藍寶石】，護盾值增加最大生命值的 10%（+${shieldAmt}，上限 ${MAX_HP}）！`;
         } else if (color === 3) {
-          // 🟡 黃寶石：防禦力直接達到上限 (30%)
           this.defense = 30;
           bannerText = '💎 黃寶石・防禦滿 30%！';
           feedText = `🟡 ${name}（${this.slot}）發動【黃寶石】，防禦減傷直接達到上限 30%！`;
         } else if (color === 4) {
-          // 🟣 紫寶石：吸取對手當前血量的 25%（無視護盾直接吸紅色血條）
           const drainAmt = opponent ? Math.round(opponent.hp * 0.25) : 0;
           if (opponent && drainAmt > 0) {
             const drained = opponent.takeDamage(drainAmt, true);
@@ -1984,11 +1983,9 @@
           feedText = `🟣 ${name}（${this.slot}）發動【紫寶石】，無視護盾直接吸取對手 25% 血量（${drainAmt} 點）！`;
         }
 
-        // 消除寶石並播放特效
         this.spawnParticles(r, c, GEM_COLORS[color]?.main || '#fde047');
         this.grid[r][c] = null;
         this.score += 500;
-        // 已取消發動寶石時的抖動效果
         this.superFlash = 0.85;
         SoundEngine.playMatch(4, 5);
         this.setMood('happy', 1.6);
@@ -2002,12 +1999,10 @@
         return true;
       }
 
-      // 舊函式保留空實作（已改為隨機直接封印對手盤面玉珠）
       dropPendingGarbage() {}
 
-      // 產生消除與解封時的粒子特效
       spawnParticles(r, c, color) {
-        const cs = this.cellSize || 40;
+        const cs = this.cellSize || 38;
         const cx = (c + 0.5) * cs;
         const cy = (r + 0.5) * cs;
         for (let i = 0; i < 10; i++) {
@@ -2026,9 +2021,7 @@
         }
       }
 
-      // 電腦 AI 智慧移動邏輯
       performAIMove() {
-        // 若盤面上有寶石，AI 有機率直接點擊發動寶石大招
         const jewels = [];
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
@@ -2045,7 +2038,6 @@
           return;
         }
 
-        // 統計盤面上的炸彈
         const bombs = [];
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
@@ -2056,10 +2048,7 @@
           }
         }
 
-        // 當盤面存滿 5 顆以上炸彈時，AI 會立即引爆以拼 5 連環爆直接獲勝！
-        // 若炸彈未滿 5 顆，AI 會暫時存著不使用（除非灰色封印率已達 88% 危機邊緣才引爆自保）
         if (bombs.length >= 5) {
-          // 優先挑選相鄰炸彈最多的一顆作為引爆點，提高連環爆機率
           let bestBomb = bombs[0];
           let maxNeighbors = -1;
           for (const b of bombs) {
@@ -2079,7 +2068,6 @@
           this.detonateBomb(bestBomb.r, bestBomb.c);
           return;
         } else if (bombs.length > 0 && this.getSealedRatio() >= 0.88) {
-          // 危機保命：快全盤變灰時才被迫先引爆一顆解圍
           const b = bombs[0];
           this.cursor = { r: b.r, c: b.c };
           this.detonateBomb(b.r, b.c);
@@ -2093,7 +2081,6 @@
           for (let c = 0; c < COLS; c++) {
             const g1 = this.grid[r][c];
             if (!g1) continue;
-            // 嘗試向右與向下交換
             const dirs = [[0, 1], [1, 0]];
             for (const [dr, dc] of dirs) {
               const nr = r + dr;
@@ -2102,7 +2089,6 @@
               const g2 = this.grid[nr][nc];
               if (!g2 || (g1.isGarbage === g2.isGarbage && g1.color === g2.color)) continue;
 
-              // 暫時交換評估分數
               this.grid[r][c] = g2;
               this.grid[nr][nc] = g1;
               const score = this.evaluateBoardMatches();
@@ -2122,7 +2108,6 @@
           this.cursor = { r: best.r1, c: best.c1 };
           this.trySwap(best.r1, best.c1, best.r2, best.c2);
         } else {
-          // 隨機整理相鄰玉珠
           const r = ROWS - 1 - Math.floor(Math.random() * 4);
           const c = Math.floor(Math.random() * (COLS - 1));
           this.trySwap(r, c, r, c + 1);
@@ -2162,7 +2147,6 @@
       }
 
       update(dt) {
-        // 紅玉增傷與黃玉防禦隨時間慢慢衰減至 0%（每秒降 2%）
         if (this.defense > 0) {
           this.defense = Math.max(0, this.defense - dt * 2);
         }
@@ -2170,7 +2154,6 @@
           this.attackBonus = Math.max(0, this.attackBonus - dt * 2);
         }
 
-        // 情緒立繪計時恢復
         if (this.moodTimer > 0) {
           this.moodTimer -= dt;
           if (this.moodTimer <= 0 && this.mood !== 'normal') {
@@ -2179,7 +2162,6 @@
           }
         }
 
-        // 大招震盪與閃光衰減
         if (this.shakeTimer > 0) {
           this.shakeTimer = Math.max(0, this.shakeTimer - dt);
         }
@@ -2187,7 +2169,6 @@
           this.superFlash = Math.max(0, this.superFlash - dt * 2.2);
         }
 
-        // 連擊／大招橫幅自動隱藏
         if (this.chainBannerTimer > 0) {
           this.chainBannerTimer -= dt;
           if (this.chainBannerTimer <= 0) {
@@ -2196,14 +2177,12 @@
           }
         }
 
-        // 更新所有玉珠的重力下落、Q彈回彈、交換滑動與閃光效果
         let stillFalling = false;
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
             const gem = this.grid[r][c];
             if (!gem) continue;
 
-            // 互換滑動動畫計時
             if (gem.swapTimer > 0) {
               gem.swapTimer = Math.max(0, gem.swapTimer - dt);
               if (gem.swapTimer === 0) {
@@ -2212,19 +2191,16 @@
               }
             }
 
-            // 閃光衰減
             if (gem.flash > 0) {
               gem.flash = Math.max(0, gem.flash - dt * 3.0);
             }
 
-            // 重力加速度下落與珍珠奶茶般的 Q 彈著地回彈
             if (gem.fallY > 0) {
               stillFalling = true;
               gem.fallVel = (gem.fallVel || 0) + 42 * dt;
               gem.fallY -= gem.fallVel * dt;
               if (gem.fallY <= 0) {
                 gem.fallY = 0;
-                // 強化著地 Q 彈壓扁振幅
                 gem.bounceAmp = Math.min(0.45, 0.18 + gem.fallVel * 0.016);
                 gem.bouncePhase = 0;
                 gem.fallVel = 0;
@@ -2239,13 +2215,11 @@
           }
         }
 
-        // 當所有下落中的玉珠都已完全落定，且有待判定的玩家操作／連鎖掉落時，執行連續連鎖消除
         if (!stillFalling && this.pendingChainCheck) {
           this.pendingChainCheck = false;
           this.checkMatches();
         }
 
-        // AI 決策計時
         if (this.isAI) {
           this.aiTimer += dt;
           if (this.aiTimer >= DIFFICULTIES[currentDifficulty].aiInterval) {
@@ -2254,7 +2228,6 @@
           }
         }
 
-        // 更新粒子
         for (let i = this.particles.length - 1; i >= 0; i--) {
           const p = this.particles[i];
           p.x += p.vx * dt;
@@ -2274,9 +2247,6 @@
         ctx.clearRect(0, 0, width, height);
 
         ctx.save();
-        // 已取消棋盤震盪位移（消除與連鎖時保持穩定不抖動）
-
-        // 繪製棋盤微弱格線
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
         ctx.lineWidth = 1;
         for (let r = 1; r < ROWS; r++) {
@@ -2292,17 +2262,15 @@
           ctx.stroke();
         }
 
-        // 繪製主盤面玉珠
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
             const gem = this.grid[r][c];
             if (!gem) continue;
 
-            // 計算互換滑動中的 Q 彈偏移與微弧線
             let animX = 0;
             let animY = 0;
             if (gem.swapTimer > 0 && gem.swapDuration > 0) {
-              const t = 1 - gem.swapTimer / gem.swapDuration; // 0 -> 1
+              const t = 1 - gem.swapTimer / gem.swapDuration;
               const ease = 1 - Math.pow(1 - t, 3);
               animX = (gem.swapOffsetX || 0) * (1 - ease) * cs;
               animY = (gem.swapOffsetY || 0) * (1 - ease) * cs;
@@ -2312,7 +2280,6 @@
             const drawY = (r - (gem.fallY || 0)) * cs + animY;
             this.drawGem(ctx, drawX, drawY, cs, gem, false);
 
-            // 若此格被選取，繪製高亮外框
             if (this.selectedCell && this.selectedCell.r === r && this.selectedCell.c === c) {
               ctx.save();
               ctx.strokeStyle = '#fde047';
@@ -2323,7 +2290,6 @@
           }
         }
 
-        // 繪製鍵盤游標（僅 1P 顯示）
         if (!this.isAI && this.cursor) {
           ctx.save();
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
@@ -2333,7 +2299,6 @@
           ctx.restore();
         }
 
-        // 繪製消除與爆炸粒子
         for (const p of this.particles) {
           const alpha = Math.max(0, p.life / p.maxLife);
           ctx.save();
@@ -2345,7 +2310,6 @@
           ctx.restore();
         }
 
-        // 大招／炸彈全盤閃光
         if (this.superFlash > 0) {
           ctx.save();
           ctx.fillStyle = `rgba(253, 224, 71, ${this.superFlash * 0.35})`;
@@ -2356,7 +2320,6 @@
         ctx.restore();
       }
 
-      // 繪製單顆玉珠（支援五色笑臉玉珠、灰色封印玉、炸彈、Q彈縮放與閃光效果）
       drawGem(ctx, x, y, cs, gem, isPreview = false) {
         const cx = x + cs * 0.5;
         const cy = y + cs * 0.5;
@@ -2364,7 +2327,6 @@
 
         ctx.save();
 
-        // 若為炸彈，繪製黑金閃亮炸彈造型與引信火星
         if (gem.isBomb) {
           const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.06;
           const bGrad = ctx.createRadialGradient(
@@ -2394,7 +2356,6 @@
           ctx.textBaseline = 'middle';
           ctx.fillText('💣', cx, cy + 1);
 
-          // 解封／生成瞬間閃光效果
           if (gem.flash && gem.flash > 0) {
             ctx.beginPath();
             ctx.arc(cx, cy, radius * pulse, 0, Math.PI * 2);
@@ -2406,7 +2367,6 @@
           return;
         }
 
-        // 若為寶石（5 顆同色消除生成），繪製閃亮的菱形切割寶石造型
         if (gem.isJewel) {
           const palette = GEM_COLORS[gem.color] || GEM_COLORS[0];
           const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.05;
@@ -2414,7 +2374,6 @@
 
           ctx.translate(cx, cy);
 
-          // 菱形外框
           ctx.beginPath();
           ctx.moveTo(0, -r);
           ctx.lineTo(r * 0.88, 0);
@@ -2434,7 +2393,6 @@
           ctx.strokeStyle = '#fef08a';
           ctx.stroke();
 
-          // 內部切割面
           ctx.beginPath();
           ctx.moveTo(0, -r * 0.55);
           ctx.lineTo(r * 0.48, 0);
@@ -2444,7 +2402,6 @@
           ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
           ctx.fill();
 
-          // 生成瞬間閃光
           if (gem.flash && gem.flash > 0) {
             ctx.beginPath();
             ctx.moveTo(0, -r);
@@ -2460,7 +2417,6 @@
           return;
         }
 
-        // 計算 Q 彈壓扁與拉伸變形（以底部為支點）
         let scaleX = 1;
         let scaleY = 1;
         if (gem.bounceAmp && gem.bounceAmp > 0.005) {
@@ -2473,19 +2429,17 @@
           ctx.translate(-cx, -anchorY);
         }
 
-        // 決定配色：灰色封印玉依原色顯示灰紅/灰綠/灰藍/灰黃/灰紫，一般玉珠為鮮豔五色
         const sealedPalettes = [
-          { main: '#8a6d6d', light: '#b39898', dark: '#543b3b', eye: '#2b1b1b' }, // 灰紅
-          { main: '#6d8a72', light: '#98b39c', dark: '#3b543f', eye: '#1b2b1d' }, // 灰綠
-          { main: '#6d7c8a', light: '#98a6b3', dark: '#3b4854', eye: '#1b232b' }, // 灰藍
-          { main: '#8a856d', light: '#b3ae98', dark: '#544f3b', eye: '#2b281b' }, // 灰黃
-          { main: '#806d8a', light: '#a898b3', dark: '#4a3b54', eye: '#241b2b' }  // 灰紫
+          { main: '#8a6d6d', light: '#b39898', dark: '#543b3b', eye: '#2b1b1b' },
+          { main: '#6d8a72', light: '#98b39c', dark: '#3b543f', eye: '#1b2b1d' },
+          { main: '#6d7c8a', light: '#98a6b3', dark: '#3b4854', eye: '#1b232b' },
+          { main: '#8a856d', light: '#b3ae98', dark: '#544f3b', eye: '#2b281b' },
+          { main: '#806d8a', light: '#a898b3', dark: '#4a3b54', eye: '#241b2b' }
         ];
         const palette = gem.isGarbage
           ? sealedPalettes[gem.color] || sealedPalettes[0]
           : GEM_COLORS[gem.color] || GEM_COLORS[0];
 
-        // 玉珠立體圓球漸層
         const grad = ctx.createRadialGradient(
           cx - radius * 0.32,
           cy - radius * 0.32,
@@ -2503,7 +2457,6 @@
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // 外框與光澤高光
         ctx.lineWidth = Math.max(1.5, cs * 0.045);
         ctx.strokeStyle = gem.isGarbage ? '#1e293b' : 'rgba(255, 255, 255, 0.55)';
         ctx.stroke();
@@ -2513,7 +2466,6 @@
         ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
         ctx.fill();
 
-        // 繪製表情：灰色封印玉為閉眼/封印符號，一般玉珠為可愛笑臉
         ctx.fillStyle = palette.eye;
         ctx.strokeStyle = palette.eye;
         ctx.lineWidth = Math.max(1.5, cs * 0.04);
@@ -2523,7 +2475,6 @@
         const eyeY = cy - radius * 0.06;
 
         if (gem.isGarbage) {
-          // 封印玉：X 眼與一字嘴
           const es = radius * 0.14;
           [-1, 1].forEach(dir => {
             const ex = cx + dir * eyeOffsetX;
@@ -2539,7 +2490,6 @@
           ctx.lineTo(cx + radius * 0.24, cy + radius * 0.28);
           ctx.stroke();
         } else {
-          // 一般玉珠：圓眼與微笑
           const eyeR = Math.max(1.8, radius * 0.12);
           ctx.beginPath();
           ctx.arc(cx - eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
@@ -2551,7 +2501,6 @@
           ctx.stroke();
         }
 
-        // 解封／變灰瞬間閃光效果
         if (gem.flash && gem.flash > 0) {
           ctx.beginPath();
           ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -2562,7 +2511,6 @@
         ctx.restore();
       }
 
-      // 綁定滑鼠點擊／拖曳與觸控滑動交換
       bindInputEvents() {
         const getCellFromEvent = (clientX, clientY) => {
           const rect = this.canvas.getBoundingClientRect();
@@ -2584,7 +2532,6 @@
 
           const clickedGem = this.grid[cell.r]?.[cell.c];
 
-          // 若玩家先前已選取了相鄰的一般玉珠或封印玉珠，再點擊炸彈時進行交換（不引爆）
           if (this.selectedCell) {
             const dist = Math.abs(this.selectedCell.r - cell.r) + Math.abs(this.selectedCell.c - cell.c);
             if (dist === 1) {
@@ -2595,7 +2542,6 @@
             }
           }
 
-          // 若未先選取相鄰玉珠，直接點擊炸彈則立即引爆九宮格！
           if (clickedGem && clickedGem.isBomb) {
             this.detonateBomb(cell.r, cell.c);
             this.selectedCell = null;
@@ -2603,7 +2549,6 @@
             return;
           }
 
-          // 若未先選取相鄰玉珠，直接點擊寶石則立即發動寶石大招！
           if (clickedGem && clickedGem.isJewel) {
             this.activateJewel(cell.r, cell.c);
             this.selectedCell = null;
@@ -2620,7 +2565,7 @@
           if (!this.dragStart || !gameRunning || isPaused) return;
           const dx = clientX - this.dragStart.x;
           const dy = clientY - this.dragStart.y;
-          const threshold = Math.max(18, this.cellSize * 0.36);
+          const threshold = Math.max(14, (this.cellSize * currentStageScale) * 0.36);
 
           if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
             const { r, c } = this.dragStart.cell;
@@ -2662,7 +2607,20 @@
     }
 
     // =========================================================================
-    // 5. UI 渲染與角色立繪狀態同步
+    // 5. PC 原比例等比縮放舞台控制器
+    // =========================================================================
+    let currentStageScale = 1;
+    function updateStageScale() {
+      const stage = document.getElementById('appStage');
+      if (!stage) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      currentStageScale = Math.min(vw / 1366, vh / 768);
+      stage.style.transform = `scale(${currentStageScale})`;
+    }
+
+    // =========================================================================
+    // 6. UI 渲染與角色立繪狀態同步
     // =========================================================================
     const audioFadeTimers = new Map();
 
@@ -2706,7 +2664,7 @@
         const is1P = !isLocked && selected1PId === char.id;
         const is2P = !isLocked && selected2PId === char.id;
         const card = document.createElement('div');
-        card.className = `char-card rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between gap-2 ${
+        card.className = `char-card rounded-2xl p-3 flex flex-col justify-between gap-2 ${
           isLocked ? 'opacity-80 grayscale-[25%]' : ''
         } ${is1P ? 'selected-1p' : ''} ${is2P ? 'selected-2p' : ''}`;
 
@@ -2725,7 +2683,7 @@
                 ${is2P ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500 text-slate-950">2P</span>' : ''}
               </div>
             </div>
-            <div class="w-full h-48 sm:h-52 rounded-xl overflow-hidden bg-black/50 border border-amber-500/30 flex items-center justify-center mb-2 ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-300 transition'}" ${isLocked ? '' : `data-avatar="${char.id}" title="點擊試聽 ${char.name} 隨機語音"`}>
+            <div class="w-full h-52 rounded-xl overflow-hidden bg-black/50 border border-amber-500/30 flex items-center justify-center mb-2 ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-300 transition'}" ${isLocked ? '' : `data-avatar="${char.id}" title="點擊試聽 ${char.name} 隨機語音"`}>
               <img
                 data-avatar-img="${char.id}"
                 src="${window.normalizeDriveImageUrl(char.sprites.normal)}"
@@ -2734,7 +2692,7 @@
                 class="w-full h-full object-contain ${char.id === 'chiang' ? 'origin-[50%_25%] scale-110' : (char.id === 'lee' ? 'origin-top scale-110' : ((char.id === 'ma' || char.id === 'cks' || char.id === 'gou' || char.id === 'ko') ? 'origin-top scale-105' : (char.id === 'chen' ? 'origin-bottom scale-95' : '')))}"
               />
             </div>
-            <h3 class="text-base sm:text-lg font-black text-amber-200 leading-tight">${char.name}</h3>
+            <h3 class="text-lg font-black text-amber-200 leading-tight">${char.name}</h3>
             <p class="text-[11px] text-amber-100/80 mt-0.5 leading-snug line-clamp-2">${char.desc}</p>
           </div>
           <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-amber-500/20">
@@ -2751,13 +2709,11 @@
         gridEl.appendChild(card);
       });
 
-      // 更新底部 1P / 2P 陣容預覽名稱
       const p1El = document.getElementById('preview1PName');
       const p2El = document.getElementById('preview2PName');
       if (p1El) p1El.textContent = CHARACTERS[selected1PId].name;
       if (p2El) p2El.textContent = CHARACTERS[selected2PId].name;
 
-      // 綁定點選角色頭像試聽隨機語音
       gridEl.querySelectorAll('[data-avatar]').forEach(el => {
         el.addEventListener('click', () => {
           SoundEngine.init();
@@ -2766,7 +2722,6 @@
         });
       });
 
-      // 綁定「選為 1P」與「設為 2P」按鈕事件
       gridEl.querySelectorAll('[data-pick]').forEach(btn => {
         btn.addEventListener('click', () => {
           SoundEngine.init();
@@ -2789,23 +2744,22 @@
         });
       });
 
-      // 補上暫放空白格（共 20 格，一排 5 格 x 4 排）
       const TOTAL_SLOTS = 20;
       const existingCount = Object.keys(CHARACTERS).length;
       const emptySlots = Math.max(0, TOTAL_SLOTS - existingCount);
       for (let i = 0; i < emptySlots; i++) {
         const placeholder = document.createElement('div');
-        placeholder.className = 'char-card-placeholder rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between gap-2 opacity-70';
+        placeholder.className = 'char-card-placeholder rounded-2xl p-3 flex flex-col justify-between gap-2 opacity-70';
         placeholder.innerHTML = `
           <div>
             <div class="flex items-center justify-between gap-1 mb-1.5">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-950/80 text-amber-500/70">未開放</span>
             </div>
-            <div class="w-full h-48 sm:h-52 rounded-xl bg-black/35 border border-dashed border-amber-500/20 flex flex-col items-center justify-center mb-2 gap-1">
+            <div class="w-full h-52 rounded-xl bg-black/35 border border-dashed border-amber-500/20 flex flex-col items-center justify-center mb-2 gap-1">
               <span class="text-3xl opacity-40">❓</span>
               <span class="text-[11px] font-bold text-amber-200/40">敬請期待</span>
             </div>
-            <h3 class="text-base sm:text-lg font-black text-amber-200/35 leading-tight">神秘角色</h3>
+            <h3 class="text-lg font-black text-amber-200/35 leading-tight">神秘角色</h3>
             <p class="text-[11px] text-amber-100/25 mt-0.5 leading-snug">新角色籌備中...</p>
           </div>
           <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-amber-500/10">
@@ -2839,7 +2793,6 @@
       };
       imgEl.src = normalizedUrl;
 
-      // 萬安市長立繪以頭部為中心放大 5%，岩里政男（李登輝）放大 10%，小馬哥/蔣委員長/郭台銘/阿北放大 5%，官田阿扁以底部為基準縮小 5%
       if (charId === 'chiang' || charId === 'ma' || charId === 'cks' || charId === 'gou' || charId === 'ko') {
         imgEl.classList.add('origin-top', 'scale-105');
         imgEl.classList.remove('origin-bottom', 'scale-95', 'scale-110');
@@ -2874,26 +2827,22 @@
     function updateBattleHUD() {
       if (!board1P || !board2P) return;
 
-      // 分數與被封印數量
       document.getElementById('score1P').textContent = board1P.score.toLocaleString();
       document.getElementById('score2P').textContent = board2P.score.toLocaleString();
       document.getElementById('pending1P').textContent = `${board1P.getSealedCount()} 顆`;
       document.getElementById('pending2P').textContent = `${board2P.getSealedCount()} 顆`;
 
-      // 時間
       const mins = String(Math.floor(battleElapsed / 60)).padStart(2, '0');
       const secs = String(Math.floor(battleElapsed % 60)).padStart(2, '0');
       const timerEl = document.getElementById('battleTimer');
       if (timerEl) timerEl.textContent = `${mins}:${secs}`;
 
-      // 狀態標籤（已移除隨時間每秒增加 1% 傷害的顯示）
       const speedBadge = document.getElementById('speedBadge');
       if (speedBadge) {
         speedBadge.textContent = '灰色封印對決';
         speedBadge.className = 'inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/25 border border-amber-400/50 text-amber-200';
       }
 
-      // 更新 1P / 2P HP、護盾、增傷、減傷條
       ['1P', '2P'].forEach(slot => {
         const b = slot === '1P' ? board1P : board2P;
         const hpBar = document.getElementById(`hpBar${slot}`);
@@ -2936,9 +2885,7 @@
       playBGM();
     }
 
-    function pauseIntroBGM() {
-      // 開場與對戰共用同一首 BGM，切換畫面時保持播放不中斷
-    }
+    function pauseIntroBGM() {}
 
     function clearBattleTimers() {
       if (gameLoopId !== null) {
@@ -2985,7 +2932,6 @@
       }
     }
 
-    // 獲勝煙火特效（升空、爆炸散開、重力消散，雙方獲勝皆施放）
     function startFireworks() {
       const canvas = document.getElementById('fireworksCanvas');
       if (!canvas) return;
@@ -3012,7 +2958,7 @@
         fireworksRockets.push({
           x: targetX + (Math.random() - 0.5) * 120,
           y: h + 10,
-          vx: (targetX - (targetX)) * 0.01 + (Math.random() - 0.5) * 50,
+          vx: (Math.random() - 0.5) * 50,
           vy: -(h * (0.75 + Math.random() * 0.25)),
           targetY,
           color: palette[Math.floor(Math.random() * palette.length)]
@@ -3037,7 +2983,6 @@
         }
       };
 
-      // 開場立刻連放兩發煙火
       spawnRocket();
       spawnRocket();
 
@@ -3057,7 +3002,6 @@
           fireworksSpawnTimer = 0.45 + Math.random() * 0.55;
         }
 
-        // 更新與繪製升空煙火彈
         for (let i = fireworksRockets.length - 1; i >= 0; i--) {
           const r = fireworksRockets[i];
           r.x += r.vx * dt;
@@ -3077,7 +3021,6 @@
           }
         }
 
-        // 更新與繪製爆炸火花粒子
         for (let i = fireworksParticles.length - 1; i >= 0; i--) {
           const p = fireworksParticles[i];
           p.x += p.vx * dt;
@@ -3126,7 +3069,6 @@
       gameRunning = false;
       isPaused = false;
       lastWinnerSlot = winnerSlot;
-      // 角色獲勝畫面保持背景 BGM 播放不中斷
 
       const winnerId = winnerSlot === '1P' ? selected1PId : selected2PId;
       const winnerChar = CHARACTERS[winnerId];
@@ -3145,7 +3087,6 @@
       if (btnPlayAgainEl) {
         btnPlayAgainEl.textContent = winnerSlot === '1P' ? '🔥 挑戰下一關' : '🔥 再次挑戰';
       }
-      if (resultReason) resultReason.textContent = reason;
 
       if (winnerImg && winnerChar) {
         const rawUrl = winnerChar.sprites.happy || winnerChar.sprites.normal;
@@ -3338,7 +3279,6 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // 停用右鍵選單與圖片拖曳，防止直接複製圖檔
       document.addEventListener('contextmenu', e => e.preventDefault());
       document.addEventListener('dragstart', e => {
         if (e.target && e.target.tagName === 'IMG') {
@@ -3347,11 +3287,10 @@
       });
 
       renderCharacterGrid();
+      updateStageScale();
 
-      // 開場免責聲明：按任意鍵或點擊螢幕任意處進入選人介面
       const disclaimerOverlay = document.getElementById('disclaimerOverlay');
       let disclaimerDismissed = false;
-      // 出現免責聲明時立即嘗試播放開場背景音樂 Trailer.mp3（音量 0.5）
       playIntroBGM();
       function dismissDisclaimer() {
         if (disclaimerDismissed) return;
@@ -3398,7 +3337,6 @@
       if (btnPlayAgain) {
         btnPlayAgain.addEventListener('click', () => {
           if (lastWinnerSlot === '1P') {
-            // 1P 獲勝：挑選一位不與 1P 也不與當前 2P 重複且可選擇的新對手
             const candidates = Object.keys(CHARACTERS).filter(
               id => id !== selected1PId && id !== selected2PId && !CHARACTERS[id].unselectable
             );
@@ -3406,13 +3344,12 @@
               selected2PId = candidates[Math.floor(Math.random() * candidates.length)];
             }
           }
-          // 1P 落敗：保留原本的 2P 角色直接重打一次
           startBattle();
         });
       }
       const btnReturnSelect = document.getElementById('btnReturnSelect');
       if (btnReturnSelect) btnReturnSelect.addEventListener('click', returnToLobby);
-      // 獨立三軌道音量滑桿：音效 / 語音 / 音樂 (BGM)，範圍 0% ~ 200%
+
       const sfxSlider = document.getElementById('sfxVolumeSlider');
       const sfxLabel = document.getElementById('sfxVolumeLabel');
       const btnMuteSfx = document.getElementById('btnMuteSfx');
@@ -3470,111 +3407,6 @@
       if (bgmSlider) bgmSlider.addEventListener('input', e => updateBgmVolume(e.target.value));
       if (btnMuteBgm) btnMuteBgm.addEventListener('click', () => updateBgmVolume(bgmVolume > 0 ? 0 : (lastNonZeroBgm || 1.0)));
 
-      // 試聽萬安市長三段連鎖語音
-      const btnTestChiangVoiceEl = document.getElementById('btnTestChiangVoice');
-      if (btnTestChiangVoiceEl) {
-        btnTestChiangVoiceEl.addEventListener('click', () => {
-          SoundEngine.init();
-          const types = ['first', 'second', 'third'];
-          const labels = ['第一段（1、3次連鎖）', '第二段（2、4次連鎖）', '第三段（5次以上連鎖）'];
-          const type = types[testVoiceIndex % 3];
-          const label = labels[testVoiceIndex % 3];
-          testVoiceIndex++;
-          playChiangClearVoice(1, type);
-          const statusEl = document.getElementById('voiceLoadStatus');
-          if (statusEl) {
-            statusEl.textContent = `🔊 正在試聽萬安市長${label}語音...`;
-          }
-        });
-      }
-
-      // 本機上傳自訂語音檔（一次可選 1～3 個音檔）
-      const voiceFileInputEl = document.getElementById('voiceFileInput');
-      if (voiceFileInputEl) {
-        voiceFileInputEl.addEventListener('change', e => {
-          const files = Array.from(e.target.files || []);
-          if (files.length === 0) return;
-          if (files[0]) {
-            preloadedChiangVoices.first = new Audio(URL.createObjectURL(files[0]));
-            preloadedChiangVoices.first.preload = 'auto';
-          }
-          if (files[1]) {
-            preloadedChiangVoices.second = new Audio(URL.createObjectURL(files[1]));
-            preloadedChiangVoices.second.preload = 'auto';
-          }
-          if (files[2]) {
-            preloadedChiangVoices.third = new Audio(URL.createObjectURL(files[2]));
-            preloadedChiangVoices.third.preload = 'auto';
-          }
-          const statusEl = document.getElementById('voiceLoadStatus');
-          if (statusEl) {
-            statusEl.textContent = `✅ 已載入 ${files.length} 個自訂本機語音檔！`;
-          }
-        });
-      }
-
-      // 立繪自訂彈窗開關
-      const btnCustomSpriteModalEl = document.getElementById('btnCustomSpriteModal');
-      if (btnCustomSpriteModalEl) {
-        btnCustomSpriteModalEl.addEventListener('click', () => {
-          document.getElementById('inputChiangNormal').value = CHARACTERS.chiang.sprites.normal;
-          document.getElementById('inputChiangHappy').value = CHARACTERS.chiang.sprites.happy;
-          document.getElementById('inputChiangSad').value = CHARACTERS.chiang.sprites.sad;
-          document.getElementById('inputTsaiNormal').value = CHARACTERS.tsai.sprites.normal;
-          document.getElementById('inputTsaiHappy').value = CHARACTERS.tsai.sprites.happy;
-          document.getElementById('inputTsaiSad').value = CHARACTERS.tsai.sprites.sad;
-          document.getElementById('spriteModal').classList.remove('hidden');
-        });
-      }
-
-      const btnCloseSpriteModalEl = document.getElementById('btnCloseSpriteModal');
-      if (btnCloseSpriteModalEl) {
-        btnCloseSpriteModalEl.addEventListener('click', () => {
-          document.getElementById('spriteModal').classList.add('hidden');
-        });
-      }
-
-      // 本機選取立繪圖檔即時轉為 Blob URL
-      document.querySelectorAll('.sprite-file-input').forEach(inp => {
-        inp.addEventListener('change', e => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const blobUrl = URL.createObjectURL(file);
-          const charKey = inp.getAttribute('data-char');
-          const stateKey = inp.getAttribute('data-state');
-          CHARACTERS[charKey].sprites[stateKey] = blobUrl;
-
-          const inputMap = {
-            chiang_normal: 'inputChiangNormal',
-            chiang_happy: 'inputChiangHappy',
-            chiang_sad: 'inputChiangSad',
-            tsai_normal: 'inputTsaiNormal',
-            tsai_happy: 'inputTsaiHappy',
-            tsai_sad: 'inputTsaiSad'
-          };
-          const targetInput = document.getElementById(inputMap[`${charKey}_${stateKey}`]);
-          if (targetInput) targetInput.value = blobUrl;
-        });
-      });
-
-      const btnApplySpritesEl = document.getElementById('btnApplySprites');
-      if (btnApplySpritesEl) {
-        btnApplySpritesEl.addEventListener('click', () => {
-          CHARACTERS.chiang.sprites.normal = document.getElementById('inputChiangNormal').value.trim();
-          CHARACTERS.chiang.sprites.happy = document.getElementById('inputChiangHappy').value.trim();
-          CHARACTERS.chiang.sprites.sad = document.getElementById('inputChiangSad').value.trim();
-          CHARACTERS.tsai.sprites.normal = document.getElementById('inputTsaiNormal').value.trim();
-          CHARACTERS.tsai.sprites.happy = document.getElementById('inputTsaiHappy').value.trim();
-          CHARACTERS.tsai.sprites.sad = document.getElementById('inputTsaiSad').value.trim();
-
-          renderCharacterGrid();
-          if (board1P) updateCharacterDisplay('1P', selected1PId, board1P.mood);
-          if (board2P) updateCharacterDisplay('2P', selected2PId, board2P.mood);
-          document.getElementById('spriteModal').classList.add('hidden');
-        });
-      }
-
-      // 鍵盤操作支援（方向鍵移動游標、Enter/Z 選取與交換、空白鍵推升、P/Esc 暫停）
       window.addEventListener('keydown', e => {
         if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
           if (gameRunning) {
@@ -3615,14 +3447,11 @@
             }
             board1P.selectedCell = null;
           }
-        } else if (e.key === ' ' || e.key === 'Shift') {
-          e.preventDefault();
-          board1P.pushRowUp(true);
         }
       });
 
-      // 視窗縮放自適應重繪棋盤
       window.addEventListener('resize', () => {
+        updateStageScale();
         if (board1P) {
           board1P.resizeCanvas();
           board1P.render();
@@ -3634,7 +3463,6 @@
         checkPortraitAutoPause();
       });
 
-      // 一鍵全螢幕 + 鎖定橫屏按鈕事件
       async function enterFullscreenLandscape() {
         try {
           const el = document.documentElement;
@@ -3648,9 +3476,7 @@
           if (screen.orientation && typeof screen.orientation.lock === 'function') {
             await screen.orientation.lock('landscape').catch(() => {});
           }
-        } catch (err) {
-          // 瀏覽器不支援或使用者拒絕全螢幕時維持一般模式
-        }
+        } catch (err) {}
       }
 
       const btnFs = document.getElementById('btnFullscreenLandscape');
@@ -3658,7 +3484,6 @@
       const btnOverlayFs = document.getElementById('btnOverlayFullscreenLandscape');
       if (btnOverlayFs) btnOverlayFs.addEventListener('click', enterFullscreenLandscape);
 
-      // 偵測手機豎屏時自動暫停對戰
       function checkPortraitAutoPause() {
         const isMobilePortrait = window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
         if (isMobilePortrait && gameRunning && !isPaused) {
@@ -3666,7 +3491,10 @@
         }
       }
       window.addEventListener('orientationchange', () => {
-        setTimeout(checkPortraitAutoPause, 150);
+        setTimeout(() => {
+          updateStageScale();
+          checkPortraitAutoPause();
+        }, 150);
       });
       checkPortraitAutoPause();
     });
