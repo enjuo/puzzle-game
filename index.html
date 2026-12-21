@@ -585,60 +585,6 @@
   <audio id="bgmAudio" src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/Trailer.mp3" loop preload="auto"></audio>
   <div id="stageViewport">
     <div id="appStage" class="flex flex-col justify-between px-4 py-3">
-      <!-- 頂部綜藝街機標題與功能列 -->
-      <header class="gold-panel rounded-2xl px-5 py-2.5 flex items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-3">
-          <span class="text-3xl drop-shadow">🗳️</span>
-          <div>
-            <h1 class="arcade-title text-3xl font-black tracking-wider leading-tight">
-              選情告急！全民連鎖大決戰
-            </h1>
-            <p class="text-xs text-amber-200/90 font-bold">
-              四向連通滿3顆即消（直線 / L型 / T型）・開局滿盤天降連鎖
-            </p>
-          </div>
-        </div>
-
-        <!-- 頂部快捷控制按鈕 -->
-        <div class="flex items-center gap-2">
-          <div class="flex items-center gap-1.5">
-            <!-- 音效音量 -->
-            <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-950/90 border border-amber-400/70 text-amber-200" title="音效音量">
-              <button id="btnMuteSfx" type="button" title="點擊靜音/恢復音效" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🔔</button>
-              <span class="text-[10px] font-black whitespace-nowrap">音效</span>
-              <input id="sfxVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音效音量" class="w-16 h-1.5 accent-amber-400 cursor-pointer" />
-              <span id="sfxVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
-            </div>
-            <!-- 語音音量 -->
-            <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-emerald-200" title="語音音量">
-              <button id="btnMuteVoice" type="button" title="點擊靜音/恢復語音" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎙️</button>
-              <span class="text-[10px] font-black whitespace-nowrap">語音</span>
-              <input id="voiceVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="語音音量" class="w-16 h-1.5 accent-emerald-400 cursor-pointer" />
-              <span id="voiceVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
-            </div>
-            <!-- 音樂 (BGM) 音量 -->
-            <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-sky-950/90 border border-sky-400/70 text-sky-200" title="音樂 (BGM) 音量">
-              <button id="btnMuteBgm" type="button" title="點擊靜音/恢復音樂" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎵</button>
-              <span class="text-[10px] font-black whitespace-nowrap">音樂</span>
-              <input id="bgmVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音樂音量" class="w-16 h-1.5 accent-sky-400 cursor-pointer" />
-              <span id="bgmVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
-            </div>
-          </div>
-
-          <button id="btnPauseGame" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-sky-950/90 border border-sky-400 text-sky-200 hover:bg-sky-900 transition cursor-pointer">
-            ⏸️ 暫停遊戲
-          </button>
-
-          <button id="btnBattleGuide" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-amber-950/90 border border-amber-400 text-amber-200 hover:bg-amber-900 transition cursor-pointer">
-            📖 戰鬥指南
-          </button>
-
-          <button id="btnFullscreenLandscape" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-indigo-950/90 border border-indigo-400/70 text-indigo-200 hover:bg-indigo-900 transition cursor-pointer">
-            ⛶ 全螢幕橫向
-          </button>
-        </div>
-      </header>
-
       <!-- ==================== 畫面一：選角大廳 ==================== -->
       <main id="selectScreen" class="flex-1 flex flex-col justify-center gap-4 min-h-0">
         <div class="gold-panel rounded-3xl p-5 flex-1 flex flex-col min-h-0">
@@ -651,10 +597,51 @@
                 請選擇出戰角色
               </h2>
             </div>
+
+            <!-- 移至下方框右上角的音量滑桿與快捷控制按鈕（選人畫面插槽） -->
+            <div id="selectControlsSlot">
+              <div id="sharedControls" class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                  <!-- 音效音量 -->
+                  <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-950/90 border border-amber-400/70 text-amber-200" title="音效音量">
+                    <button id="btnMuteSfx" type="button" title="點擊靜音/恢復音效" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🔔</button>
+                    <span class="text-[10px] font-black whitespace-nowrap">音效</span>
+                    <input id="sfxVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音效音量" class="w-16 h-1.5 accent-amber-400 cursor-pointer" />
+                    <span id="sfxVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
+                  </div>
+                  <!-- 語音音量 -->
+                  <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-emerald-200" title="語音音量">
+                    <button id="btnMuteVoice" type="button" title="點擊靜音/恢復語音" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎙️</button>
+                    <span class="text-[10px] font-black whitespace-nowrap">語音</span>
+                    <input id="voiceVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="語音音量" class="w-16 h-1.5 accent-emerald-400 cursor-pointer" />
+                    <span id="voiceVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
+                  </div>
+                  <!-- 音樂 (BGM) 音量 -->
+                  <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-sky-950/90 border border-sky-400/70 text-sky-200" title="音樂 (BGM) 音量">
+                    <button id="btnMuteBgm" type="button" title="點擊靜音/恢復音樂" class="text-[11px] leading-none cursor-pointer hover:scale-110 transition">🎵</button>
+                    <span class="text-[10px] font-black whitespace-nowrap">音樂</span>
+                    <input id="bgmVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" aria-label="音樂音量" class="w-16 h-1.5 accent-sky-400 cursor-pointer" />
+                    <span id="bgmVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
+                  </div>
+                </div>
+
+                <button id="btnPauseGame" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-sky-950/90 border border-sky-400 text-sky-200 hover:bg-sky-900 transition cursor-pointer">
+                  ⏸️ 暫停遊戲
+                </button>
+
+                <button id="btnBattleGuide" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-black bg-amber-950/90 border border-amber-400 text-amber-200 hover:bg-amber-900 transition cursor-pointer">
+                  📖 戰鬥指南
+                </button>
+
+                <button id="btnFullscreenLandscape" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-indigo-950/90 border border-indigo-400/70 text-indigo-200 hover:bg-indigo-900 transition cursor-pointer">
+                  ⛶ 全螢幕橫向
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- 角色選擇網格（可獨立上下滾動，固定一排 5 格） -->
-          <div id="characterGridScroll" class="my-3 h-[435px] overflow-y-auto overscroll-contain pr-2">
+          <div id="characterGridScroll" class="my-3 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2">
             <div id="characterGrid" class="grid grid-cols-5 gap-3 pb-1"></div>
           </div>
 
@@ -683,7 +670,19 @@
 
       <!-- ==================== 畫面二：雙人對戰主舞台 ==================== -->
       <section id="battleScreen" class="hidden flex-1 flex flex-col justify-center gap-3 min-h-0">
-        <div class="grid grid-cols-12 gap-3 items-stretch h-full">
+        <!-- 對戰畫面專屬上排功能列 -->
+        <header id="battleTopBar" class="gold-panel rounded-2xl px-5 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl drop-shadow">🗳️</span>
+            <h1 class="arcade-title text-2xl font-black tracking-wider leading-tight">
+              選情告急！全民連鎖大決戰
+            </h1>
+          </div>
+          <!-- 對戰畫面控制項插槽（開戰時自動移入共用滑桿與按鈕） -->
+          <div id="battleControlsSlot"></div>
+        </header>
+
+        <div class="grid grid-cols-12 gap-3 items-stretch flex-1 min-h-0">
           <!-- 左側：1P 玩家區（包含大型立繪格子 + 棋盤） -->
           <div id="panel1P" class="col-span-5 gold-panel rounded-2xl p-3 flex flex-col gap-2 min-h-0">
             <!-- 1P 頂部資訊與空間條 -->
@@ -1179,6 +1178,14 @@
       if (id) return `https://lh3.googleusercontent.com/d/${id}`;
       return url;
     };
+
+    // 優先回傳已預載至記憶體的 Blob 網址，避免切換開心/傷心立繪時重新向網路讀取
+    window.PRELOADED_SPRITE_BLOBS = {};
+    function getPreloadedSpriteUrl(rawUrl) {
+      const normalized = window.normalizeDriveImageUrl(rawUrl);
+      if (!normalized) return '';
+      return window.PRELOADED_SPRITE_BLOBS[normalized] || normalized;
+    }
 
     function applyVoiceVolume(audioObj, base = 1.0) {
       if (!audioObj) return;
@@ -3234,22 +3241,26 @@
       });
     }
 
-    function updateCharacterDisplay(slot, charId, mood = 'normal') {
+    const avatarHappyTimers = {};
+    function triggerAvatarHappy(charId, durationMs = 1000) {
       const char = CHARACTERS[charId];
-      if (!char) return;
-      const spriteEl = document.getElementById(`sprite${slot}`);
-      const quoteEl = document.getElementById(`quote${slot}`);
-      const badgeEl = document.getElementById(`moodBadge${slot}`);
-      const rawUrl = char.sprites?.[mood] || char.sprites?.normal || '';
-      if (spriteEl && rawUrl) {
-        spriteEl.src = window.normalizeDriveImageUrl(rawUrl);
+      if (!char || !char.sprites) return;
+      const happyUrl = getPreloadedSpriteUrl(char.sprites.happy || char.sprites.normal);
+      const normalUrl = getPreloadedSpriteUrl(char.sprites.normal);
+      const imgEl = document.querySelector(`[data-avatar-img="${charId}"]`);
+      if (!imgEl || !happyUrl) return;
+
+      imgEl.src = happyUrl;
+      if (avatarHappyTimers[charId]) {
+        clearTimeout(avatarHappyTimers[charId]);
       }
-      if (quoteEl && char.quotes) {
-        quoteEl.textContent = char.quotes[mood] || char.quotes.normal || '';
-      }
-      if (badgeEl) {
-        badgeEl.textContent = mood === 'happy' ? '開心' : mood === 'sad' ? '緊張' : '待機';
-      }
+      avatarHappyTimers[charId] = setTimeout(() => {
+        const currentImg = document.querySelector(`[data-avatar-img="${charId}"]`);
+        if (currentImg && normalUrl) {
+          currentImg.src = normalUrl;
+        }
+        delete avatarHappyTimers[charId];
+      }, durationMs);
     }
 
     function renderCharacterGrid() {
@@ -3284,7 +3295,7 @@
             <div class="w-full h-52 rounded-xl overflow-hidden bg-black/50 border border-amber-500/30 flex items-center justify-center mb-2 ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-300 transition'}" ${isLocked ? '' : `data-avatar="${char.id}" title="點擊試聽 ${char.name} 隨機語音"`}>
               <img
                 data-avatar-img="${char.id}"
-                src="${window.normalizeDriveImageUrl(char.sprites.normal)}"
+                src="${getPreloadedSpriteUrl(char.sprites.normal)}"
                 onerror="this.onerror=null;this.src='${fallbackThumb}';"
                 alt="${char.name}"
                 class="w-full h-full object-contain ${char.id === 'chiang' ? 'origin-[50%_25%] scale-110' : (char.id === 'lee' ? 'origin-top scale-110' : ((char.id === 'ma' || char.id === 'cks' || char.id === 'gou' || char.id === 'ko') ? 'origin-top scale-105' : (char.id === 'chen' ? 'origin-bottom scale-95' : '')))}"
@@ -3316,6 +3327,7 @@
         el.addEventListener('click', () => {
           SoundEngine.init();
           const id = el.getAttribute('data-avatar');
+          triggerAvatarHappy(id, 1000);
           playRandomSelectVoiceThenStart(id, () => {});
         });
       });
@@ -3339,10 +3351,11 @@
           }
           playRandomSelectVoiceThenStart(id, () => {});
           renderCharacterGrid();
+          triggerAvatarHappy(id, 1000);
         });
       });
 
-      const TOTAL_SLOTS = 20;
+      const TOTAL_SLOTS = 25;
       const existingCount = Object.keys(CHARACTERS).length;
       const emptySlots = Math.max(0, TOTAL_SLOTS - existingCount);
       for (let i = 0; i < emptySlots; i++) {
@@ -3366,6 +3379,54 @@
           </div>
         `;
         gridEl.appendChild(placeholder);
+      }
+    }
+
+    function updateCharacterDisplay(slot, charId, mood = 'normal') {
+      const char = CHARACTERS[charId];
+      if (!char) return;
+
+      const imgEl = document.getElementById(`sprite${slot}`);
+      const badgeEl = document.getElementById(`moodBadge${slot}`);
+      const quoteEl = document.getElementById(`quote${slot}`);
+      if (!imgEl) return;
+
+      const rawUrl = char.sprites[mood] || char.sprites.normal;
+      const normalizedUrl = getPreloadedSpriteUrl(rawUrl);
+      const driveId = window.extractDriveId(rawUrl);
+      const fallbackThumb = driveId
+        ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w480`
+        : `https://placehold.co/240x240/450a0a/fde047?text=${encodeURIComponent(char.name)}`;
+
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = fallbackThumb;
+      };
+      imgEl.src = normalizedUrl;
+
+      if (charId === 'chiang' || charId === 'ma' || charId === 'cks' || charId === 'gou' || charId === 'ko') {
+        imgEl.classList.add('origin-top', 'scale-105');
+        imgEl.classList.remove('origin-bottom', 'scale-95', 'scale-110');
+      } else if (charId === 'lee') {
+        imgEl.classList.add('origin-top', 'scale-110');
+        imgEl.classList.remove('origin-bottom', 'scale-95', 'scale-105');
+      } else if (charId === 'chen') {
+        imgEl.classList.add('origin-bottom', 'scale-95');
+        imgEl.classList.remove('origin-top', 'scale-105', 'scale-110');
+      } else {
+        imgEl.classList.remove('origin-top', 'origin-bottom', 'scale-95', 'scale-105', 'scale-110');
+      }
+
+      if (mood === 'happy') {
+        if (badgeEl) badgeEl.textContent = '連擊開心！';
+      } else if (mood === 'sad') {
+        if (badgeEl) badgeEl.textContent = '遭受攻擊！';
+      } else {
+        if (badgeEl) badgeEl.textContent = '待機';
+      }
+
+      if (quoteEl) {
+        quoteEl.textContent = char.quotes[mood] || char.quotes.normal;
       }
     }
 
@@ -3549,7 +3610,7 @@
         timeEl.textContent = `${m}:${s}`;
       }
       if (imgEl && CHARACTERS[winnerId]) {
-        imgEl.src = window.normalizeDriveImageUrl(CHARACTERS[winnerId].sprites.happy || CHARACTERS[winnerId].sprites.normal);
+        imgEl.src = getPreloadedSpriteUrl(CHARACTERS[winnerId].sprites.happy || CHARACTERS[winnerId].sprites.normal);
       }
       if (overlay) overlay.classList.remove('hidden');
       if (winnerSlot === '1P') {
@@ -3697,6 +3758,13 @@
       isPaused = false;
       battleElapsed = 0;
 
+      // 將共用音量滑桿與功能按鈕移至對戰畫面上排功能列
+      const sharedControls = document.getElementById('sharedControls');
+      const battleControlsSlot = document.getElementById('battleControlsSlot');
+      if (sharedControls && battleControlsSlot) {
+        battleControlsSlot.appendChild(sharedControls);
+      }
+
       document.getElementById('selectScreen').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
@@ -3766,6 +3834,14 @@
       stopFireworks();
       gameRunning = false;
       isPaused = false;
+
+      // 將共用音量滑桿與功能按鈕移回選人畫面選角框右上角
+      const sharedControls = document.getElementById('sharedControls');
+      const selectControlsSlot = document.getElementById('selectControlsSlot');
+      if (sharedControls && selectControlsSlot) {
+        selectControlsSlot.appendChild(sharedControls);
+      }
+
       document.getElementById('battleScreen').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
@@ -4179,7 +4255,7 @@
           }
         };
 
-        // 1) 片頭動畫 GIF 與 title.png：下載成 Blob 並解碼
+        // 1) 片頭動畫 GIF 與 title.png 預載（使用 fetch 完整下載成 Blob）
         PRELOAD_FILES.forEach((file) => {
           const url = INTRO_BASE + file;
           fetch(url)
@@ -4201,6 +4277,7 @@
                 };
                 img.onerror = resolve;
                 img.src = blobUrl;
+                setTimeout(resolve, 6000);
               });
             })
             .catch(() => new Promise((resolve) => {
@@ -4208,29 +4285,53 @@
               img.onload = resolve;
               img.onerror = resolve;
               img.src = url;
+              setTimeout(resolve, 6000);
             }))
             .finally(() => {
-              updateProgress(`正在預載片頭動畫與角色資源 (${loadedCount + 1}/${totalItems})...`);
+              updateProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`);
             });
         });
 
-        // 2) 全部角色立繪圖片預載
+        // 2) 全部角色立繪圖片預載（優先下載成 Blob 並解碼至記憶體，確保切換開心/傷心立繪零延遲）
         charSpriteUrls.forEach((url) => {
-          new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-              if (typeof img.decode === 'function') {
-                img.decode().catch(() => {}).finally(resolve);
-              } else {
-                resolve();
-              }
-            };
-            img.onerror = resolve;
-            img.src = url;
-            setTimeout(resolve, 6000);
-          }).finally(() => {
-            updateProgress(`正在預載全部角色立繪 (${loadedCount + 1}/${totalItems})...`);
-          });
+          fetch(url)
+            .then((res) => {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.blob();
+            })
+            .then((blob) => {
+              const blobUrl = URL.createObjectURL(blob);
+              window.PRELOADED_SPRITE_BLOBS[url] = blobUrl;
+              return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                  if (typeof img.decode === 'function') {
+                    img.decode().catch(() => {}).finally(resolve);
+                  } else {
+                    resolve();
+                  }
+                };
+                img.onerror = resolve;
+                img.src = blobUrl;
+                setTimeout(resolve, 6000);
+              });
+            })
+            .catch(() => new Promise((resolve) => {
+              const img = new Image();
+              img.onload = () => {
+                if (typeof img.decode === 'function') {
+                  img.decode().catch(() => {}).finally(resolve);
+                } else {
+                  resolve();
+                }
+              };
+              img.onerror = resolve;
+              img.src = url;
+              setTimeout(resolve, 6000);
+            }))
+            .finally(() => {
+              updateProgress(`正在預載全部角色立繪 (${loadedCount + 1}/${totalItems})...`);
+            });
         });
 
         // 3) 全部系統語音與角色語音預載
