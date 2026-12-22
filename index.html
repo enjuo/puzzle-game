@@ -2439,9 +2439,13 @@
         }
 
         const unsealedSet = new Set();
+        const triggeredJewelColors = [];
         for (const [r, c] of toClear) {
           const gem = this.grid[r][c];
           if (gem) {
+            if (gem.isJewel) {
+              triggeredJewelColors.push(gem.color);
+            }
             this.spawnParticles(r, c, GEM_COLORS[gem.color]?.main || '#fde047');
           }
           for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
@@ -2473,6 +2477,39 @@
             flash: 1.0,
             fromPlayerAction: true
           };
+        }
+
+        // 若本次消除或連鎖包含特殊寶石，同步觸發各色寶石的專屬能力
+        const jewelEffects = [];
+        for (const jColor of triggeredJewelColors) {
+          if (jColor === 0) {
+            this.attackBonus = 50;
+            jewelEffects.push('紅寶石・增傷滿 50%');
+          } else if (jColor === 1) {
+            const healAmt = Math.round(MAX_HP * 0.2);
+            this.heal(healAmt);
+            jewelEffects.push(`綠寶石・回復 +${healAmt}`);
+          } else if (jColor === 2) {
+            const shieldAmt = Math.round(MAX_HP * 0.1);
+            this.addShield(shieldAmt);
+            jewelEffects.push(`藍寶石・護盾 +${shieldAmt}`);
+          } else if (jColor === 3) {
+            this.defense = 30;
+            jewelEffects.push('黃寶石・防禦滿 30%');
+          } else if (jColor === 4) {
+            const drainAmt = opponent ? Math.round(opponent.hp * 0.25) : 0;
+            if (opponent && drainAmt > 0) {
+              const drained = opponent.takeDamage(drainAmt, true);
+              this.heal(drained);
+            }
+            jewelEffects.push(`紫寶石・穿盾吸血 ${drainAmt}`);
+          }
+        }
+        if (jewelEffects.length > 0) {
+          this.score += 500 * jewelEffects.length;
+          this.superFlash = 0.85;
+          this.setMood('happy', 1.6);
+          this.showSpecialBanner(`💎 ${jewelEffects[jewelEffects.length - 1]}！`);
         }
 
         const dmgMultiplier = 1 + this.attackBonus / 100;
@@ -2516,6 +2553,7 @@
         if (totalAttackBonus > 0) summaryParts.push(`增傷 +${totalAttackBonus}%`);
         if (totalDefense > 0) summaryParts.push(`防禦 +${totalDefense}%`);
         if (sealedCount > 0) summaryParts.push(`封印對手 ${sealedCount} 顆`);
+        if (jewelEffects.length > 0) summaryParts.push(...jewelEffects.map(e => `💎 ${e}`));
         const rpgSummary = summaryParts.length > 0 ? `【${summaryParts.join(' / ')}】` : '';
 
         setBattleFeed(
@@ -4672,7 +4710,7 @@
       if (btnPlayAgain) {
         btnPlayAgain.addEventListener('click', () => {
           if (lastWinnerSlot === '1P') {
-            if (winStreakCount >= 3) {
+            if (winStreakCount >= 4) {
               stopFireworks();
               document.getElementById('gameOverOverlay').classList.add('hidden');
               const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
