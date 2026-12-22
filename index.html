@@ -1095,6 +1095,52 @@
     </div>
   </div>
 
+  <!-- ==================== 覆蓋視窗 3b：連敗兩次選前沙盤推演提示 ==================== -->
+  <div id="defeatTipOverlay" class="hidden fixed inset-0 z-[55] bg-black/85 flex items-center justify-center overflow-hidden">
+    <div class="relative w-full h-full max-w-[1366px] mx-auto flex items-center justify-center gap-16 px-6">
+      <!-- 左側：固定寬度的提示文字視窗，不受右側立繪原始尺寸影響 -->
+      <div id="defeatTipBox" class="relative z-10 gold-panel rounded-3xl p-6 sm:p-8 w-[540px] shrink-0 space-y-5 shadow-2xl cursor-pointer" title="點擊可立即顯示全部文字">
+        <div id="defeatTipText" class="text-sm sm:text-base font-bold text-amber-100 leading-relaxed whitespace-pre-line min-h-[14rem]"></div>
+        <div id="defeatTipButtons" class="hidden flex-col sm:flex-row gap-2.5 pt-2">
+          <button id="btnTipPlayAgain" type="button" class="arcade-btn flex-1 py-3 rounded-2xl text-base sm:text-lg cursor-pointer">
+            🔥 再次挑戰
+          </button>
+          <button id="btnTipReturnSelect" type="button" class="flex-1 py-3 rounded-2xl text-base font-black bg-amber-950/90 border border-amber-400 text-amber-200 hover:bg-amber-900 transition cursor-pointer">
+            🎭 更換角色
+          </button>
+        </div>
+      </div>
+
+      <!-- 右側：固定寬度容器的無外框頂天立地 2P 大立繪，確保與文字框距離一致且具視覺迫力 -->
+      <div class="pointer-events-none flex items-end justify-center h-full w-[420px] shrink-0 overflow-visible z-0">
+        <img id="defeatTipSpriteImg" src="" alt="2P立繪" class="h-[98vh] w-auto max-w-none object-bottom drop-shadow-[0_0_28px_rgba(0,0,0,0.85)]" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 覆蓋視窗 3c：連勝四次隱藏角色劇情對話 ==================== -->
+  <div id="winStreakOverlay" class="hidden fixed inset-0 z-[56] bg-black/85 flex items-center justify-center overflow-hidden">
+    <div class="relative w-full h-full max-w-[1366px] mx-auto flex items-center justify-center gap-16 px-6">
+      <!-- 左側：固定寬度對話框（復用連敗介面相對位置與尺寸，文字放大至按鈕級大小） -->
+      <div id="winStreakBox" class="relative z-10 gold-panel rounded-3xl p-6 sm:p-8 w-[540px] shrink-0 space-y-6 shadow-2xl cursor-pointer" title="點擊可立即顯示全部文字">
+        <div class="space-y-3 text-left">
+          <div id="winStreakCharName" class="text-2xl sm:text-3xl font-black text-amber-300 tracking-wider leading-tight"></div>
+          <div id="winStreakText" class="text-lg sm:text-xl font-black text-amber-100 leading-relaxed whitespace-pre-line min-h-[7rem] flex items-center"></div>
+        </div>
+        <div id="winStreakButtons" class="hidden flex-col gap-2.5 pt-2">
+          <button id="btnWinStreakAction" type="button" class="arcade-btn w-full py-3.5 rounded-2xl text-lg sm:text-xl cursor-pointer">
+            開玩笑，我超勇的！
+          </button>
+        </div>
+      </div>
+
+      <!-- 右側：隨機不可選特別角色的無外框頂天立地大立繪 -->
+      <div class="pointer-events-none flex items-end justify-center h-full w-[420px] shrink-0 overflow-visible z-0">
+        <img id="winStreakSpriteImg" src="" alt="隱藏角色立繪" class="h-[98vh] w-auto max-w-none object-bottom drop-shadow-[0_0_28px_rgba(0,0,0,0.85)]" />
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 覆蓋視窗 5：手機豎屏旋轉提示遮罩 ==================== -->
   <div id="portraitOverlay" class="fixed inset-0 z-[100] bg-black/95 flex-col items-center justify-center p-6 text-center gap-5">
     <div class="rotate-phone-icon text-7xl">📱</div>
@@ -1148,6 +1194,33 @@
     let battleElapsed = 0;
     let countdownTimers = [];
     let lastWinnerSlot = '1P';
+    let lossStreakOpponentId = null;
+    let lossStreakCount = 0;
+    let winStreakCount = 0;
+    let winStreakStep = 0;
+    let winStreakTypingTimer = null;
+    const WIN_STREAK_SCRIPTS = [
+      { text: '「哎唷，連過四關了欸，你很勇喔？」', btn: '開玩笑，我超勇的！' },
+      { text: '「別以為我有那幾個好對付，後面才是真正的登 dua 郎！」', btn: '來啦，哪次不打！' },
+      { text: '「好啊，既然你這麼勇……讓我看看！」', btn: '解鎖隱藏角色？' }
+    ];
+    let defeatTipTypingTimer = null;
+    let defeatTipFullText = `連敗兩局，你這民調已經跌破盤整啦！
+算了，看在你是可敬的對手，本座免費幫你開一次選前沙盤推演：
+
+【五色玉珠作用】
+⚠️ 注意：單次消除無法觸發！必須成功引發「連鎖（Combo）」才會發動對應效果
+🔴 紅玉｜攻擊加成：提高連鎖的攻擊傷害加成。
+🟢 綠玉｜回血：回復自身 HP（血量）。
+🔵 藍玉｜護盾：累積防禦護盾，抵擋對手攻擊。
+🟡 黃玉｜防禦減傷：提升防禦力，減少受到的傷害。
+🟣 紫玉｜穿透／吸血：無視對手護盾值，直接扣除對手血量並回復玩家血量。
+
+【特殊玉珠與狀態】
+⚫ 封印灰珠：無法直接配對消除！必須靠消除周圍的彩色玉珠來解除封印。
+🔹 特殊寶石：完成特定連線（如 5 消）生成，消除時可引發強力效果。
+
+聽懂了沒？整理好心情，準備再戰一場吧！`;
     let fireworksAnimId = null;
     let fireworksParticles = [];
     let fireworksRockets = [];
@@ -2616,9 +2689,18 @@
           this.cursor = { r: best.r1, c: best.c1 };
           this.trySwap(best.r1, best.c1, best.r2, best.c2);
         } else {
-          const r = ROWS - 1 - Math.floor(Math.random() * 4);
-          const c = Math.floor(Math.random() * (COLS - 1));
-          this.trySwap(r, c, r, c + 1);
+          // 50% 機率左右交換、50% 機率上下交換，讓 AI 動作更自然
+          if (Math.random() < 0.5) {
+            const r = ROWS - 1 - Math.floor(Math.random() * 4);
+            const c = Math.floor(Math.random() * (COLS - 1));
+            this.cursor = { r, c };
+            this.trySwap(r, c, r, c + 1);
+          } else {
+            const r = ROWS - 2 - Math.floor(Math.random() * 4);
+            const c = Math.floor(Math.random() * COLS);
+            this.cursor = { r, c };
+            this.trySwap(r, c, r + 1, c);
+          }
         }
       }
 
@@ -3554,6 +3636,18 @@
       gameRunning = false;
       isPaused = false;
       lastWinnerSlot = winnerSlot;
+      if (winnerSlot === '2P') {
+        if (lossStreakOpponentId === selected2PId) {
+          lossStreakCount++;
+        } else {
+          lossStreakOpponentId = selected2PId;
+          lossStreakCount = 1;
+        }
+      } else {
+        winStreakCount++;
+        lossStreakOpponentId = null;
+        lossStreakCount = 0;
+      }
       clearBattleTimers();
       const overlay = document.getElementById('gameOverOverlay');
       const titleEl = document.getElementById('resultTitle');
@@ -3565,7 +3659,13 @@
       if (titleEl) titleEl.textContent = winnerSlot === '1P' ? '1P 大獲全勝！' : '2P 獲勝！';
       if (reasonEl) reasonEl.textContent = reasonText || '對手 HP 已歸零！';
       if (btnPlayAgainEl) {
-        btnPlayAgainEl.textContent = winnerSlot === '1P' ? '🔥 挑戰下一關' : '🔥 再次挑戰';
+        if (winnerSlot === '1P') {
+          btnPlayAgainEl.textContent = '🔥 挑戰下一關';
+        } else if (lossStreakCount >= 2 && lossStreakOpponentId === selected2PId) {
+          btnPlayAgainEl.textContent = '📖 戰鬥指南';
+        } else {
+          btnPlayAgainEl.textContent = '🔥 再次挑戰';
+        }
       }
       if (timeEl) {
         const m = String(Math.floor(battleElapsed / 60)).padStart(2, '0');
@@ -3730,6 +3830,7 @@
 
       document.getElementById('selectScreen').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('defeatTipOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('guideOverlay').classList.add('hidden');
       document.getElementById('battleScreen').classList.remove('hidden');
@@ -3807,6 +3908,7 @@
 
       document.getElementById('battleScreen').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('defeatTipOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('guideOverlay').classList.add('hidden');
       document.getElementById('btnPauseGame').classList.add('hidden');
@@ -4423,21 +4525,214 @@
       if (btnCloseGuide) btnCloseGuide.addEventListener('click', closeBattleGuide);
 
       const btnPlayAgain = document.getElementById('btnPlayAgain');
+      const formatDefeatTipHtml = (rawText) => {
+        const escaped = rawText
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        return escaped
+          .replace('【五色玉珠作用】', '<span class="text-amber-300 font-black">【五色玉珠作用】</span>')
+          .replace('【特殊玉珠與狀態】', '<span class="text-amber-300 font-black">【特殊玉珠與狀態】</span>')
+          .replace(/(⚠️ 注意：[^\n]*)/, '<span class="inline-block text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl px-2.5 py-1 my-0.5">$1</span>')
+          .replace('紅玉｜攻擊加成', '<span class="text-rose-300">紅玉｜攻擊加成</span>')
+          .replace('綠玉｜回血', '<span class="text-emerald-300">綠玉｜回血</span>')
+          .replace('藍玉｜護盾', '<span class="text-sky-300">藍玉｜護盾</span>')
+          .replace('黃玉｜防禦減傷', '<span class="text-amber-300">黃玉｜防禦減傷</span>')
+          .replace('紫玉｜穿透／吸血', '<span class="text-purple-300">紫玉｜穿透／吸血</span>')
+          .replace('封印灰珠', '<span class="text-slate-300">封印灰珠</span>')
+          .replace('特殊寶石', '<span class="text-cyan-300">特殊寶石</span>');
+      };
+
+      const finishDefeatTipTyping = () => {
+        if (defeatTipTypingTimer) {
+          clearInterval(defeatTipTypingTimer);
+          defeatTipTypingTimer = null;
+        }
+        const tipTextEl = document.getElementById('defeatTipText');
+        const tipBtnsEl = document.getElementById('defeatTipButtons');
+        if (tipTextEl) tipTextEl.innerHTML = formatDefeatTipHtml(defeatTipFullText);
+        if (tipBtnsEl) {
+          tipBtnsEl.classList.remove('hidden');
+          tipBtnsEl.classList.add('flex');
+        }
+      };
+
+      const startDefeatTipTyping = () => {
+        if (defeatTipTypingTimer) {
+          clearInterval(defeatTipTypingTimer);
+          defeatTipTypingTimer = null;
+        }
+        const tipTextEl = document.getElementById('defeatTipText');
+        const tipBtnsEl = document.getElementById('defeatTipButtons');
+        if (tipTextEl) tipTextEl.innerHTML = '';
+        if (tipBtnsEl) {
+          tipBtnsEl.classList.add('hidden');
+          tipBtnsEl.classList.remove('flex');
+        }
+        let idx = 0;
+        defeatTipTypingTimer = setInterval(() => {
+          idx++;
+          if (tipTextEl) {
+            tipTextEl.innerHTML = formatDefeatTipHtml(defeatTipFullText.slice(0, idx));
+          }
+          if (idx >= defeatTipFullText.length) {
+            finishDefeatTipTyping();
+          }
+        }, 38);
+      };
+
+      const defeatTipBox = document.getElementById('defeatTipBox');
+      if (defeatTipBox) {
+        defeatTipBox.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          if (defeatTipTypingTimer) finishDefeatTipTyping();
+        });
+      }
+
+      // 連勝四次隱藏角色三段式打字機劇情
+      const finishWinStreakTyping = () => {
+        if (winStreakTypingTimer) {
+          clearInterval(winStreakTypingTimer);
+          winStreakTypingTimer = null;
+        }
+        const script = WIN_STREAK_SCRIPTS[winStreakStep];
+        const textEl = document.getElementById('winStreakText');
+        const btnsEl = document.getElementById('winStreakButtons');
+        const actionBtn = document.getElementById('btnWinStreakAction');
+        if (textEl && script) textEl.textContent = script.text;
+        if (actionBtn && script) actionBtn.textContent = script.btn;
+        if (btnsEl) {
+          btnsEl.classList.remove('hidden');
+          btnsEl.classList.add('flex');
+        }
+      };
+
+      const startWinStreakTyping = (stepIdx) => {
+        winStreakStep = stepIdx;
+        if (winStreakTypingTimer) {
+          clearInterval(winStreakTypingTimer);
+          winStreakTypingTimer = null;
+        }
+        const script = WIN_STREAK_SCRIPTS[winStreakStep];
+        const textEl = document.getElementById('winStreakText');
+        const btnsEl = document.getElementById('winStreakButtons');
+        if (textEl) textEl.textContent = '';
+        if (btnsEl) {
+          btnsEl.classList.add('hidden');
+          btnsEl.classList.remove('flex');
+        }
+        if (!script) return;
+        let idx = 0;
+        winStreakTypingTimer = setInterval(() => {
+          idx++;
+          if (textEl) textEl.textContent = script.text.slice(0, idx);
+          if (idx >= script.text.length) {
+            finishWinStreakTyping();
+          }
+        }, 42);
+      };
+
+      const winStreakBox = document.getElementById('winStreakBox');
+      if (winStreakBox) {
+        winStreakBox.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          if (winStreakTypingTimer) finishWinStreakTyping();
+        });
+      }
+
+      const btnWinStreakAction = document.getElementById('btnWinStreakAction');
+      if (btnWinStreakAction) {
+        btnWinStreakAction.addEventListener('click', () => {
+          if (winStreakStep < WIN_STREAK_SCRIPTS.length - 1) {
+            startWinStreakTyping(winStreakStep + 1);
+          } else {
+            if (winStreakTypingTimer) {
+              clearInterval(winStreakTypingTimer);
+              winStreakTypingTimer = null;
+            }
+            winStreakCount = 0;
+            document.getElementById('winStreakOverlay').classList.add('hidden');
+            document.getElementById('battleScreen').classList.add('hidden');
+            document.getElementById('btnPauseGame').classList.add('hidden');
+            document.getElementById('btnBattleGuide').classList.add('hidden');
+            document.getElementById('selectScreen').classList.remove('hidden');
+            const sharedControls = document.getElementById('sharedControls');
+            const selectControlsSlot = document.getElementById('selectControlsSlot');
+            if (sharedControls && selectControlsSlot) {
+              selectControlsSlot.appendChild(sharedControls);
+            }
+            startIntroAnimation();
+          }
+        });
+      }
+
       if (btnPlayAgain) {
         btnPlayAgain.addEventListener('click', () => {
           if (lastWinnerSlot === '1P') {
+            if (winStreakCount >= 3) {
+              stopFireworks();
+              document.getElementById('gameOverOverlay').classList.add('hidden');
+              const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
+              const pickChar = lockedPool[Math.floor(Math.random() * lockedPool.length)];
+              const streakImg = document.getElementById('winStreakSpriteImg');
+              const streakName = document.getElementById('winStreakCharName');
+              if (streakImg && pickChar) {
+                streakImg.src = getPreloadedSpriteUrl(pickChar.sprites.normal);
+              }
+              if (streakName && pickChar) {
+                streakName.textContent = pickChar.name;
+              }
+              document.getElementById('winStreakOverlay').classList.remove('hidden');
+              startWinStreakTyping(0);
+              return;
+            }
             const candidates = Object.keys(CHARACTERS).filter(
               id => id !== selected1PId && id !== selected2PId && !CHARACTERS[id].unselectable
             );
             if (candidates.length > 0) {
               selected2PId = candidates[Math.floor(Math.random() * candidates.length)];
             }
+            startBattle();
+          } else if (lossStreakCount >= 2 && lossStreakOpponentId === selected2PId) {
+            // 對同一位對手連輸二次，關閉結算視窗並顯示沙盤推演提示（打字機逐字）
+            stopFireworks();
+            document.getElementById('gameOverOverlay').classList.add('hidden');
+            const tipImg = document.getElementById('defeatTipSpriteImg');
+            if (tipImg && CHARACTERS[selected2PId]) {
+              tipImg.src = getPreloadedSpriteUrl(CHARACTERS[selected2PId].sprites.normal);
+            }
+            document.getElementById('defeatTipOverlay').classList.remove('hidden');
+            startDefeatTipTyping();
+          } else {
+            startBattle();
           }
-          startBattle();
         });
       }
       const btnReturnSelect = document.getElementById('btnReturnSelect');
       if (btnReturnSelect) btnReturnSelect.addEventListener('click', returnToLobby);
+
+      const btnTipPlayAgain = document.getElementById('btnTipPlayAgain');
+      if (btnTipPlayAgain) {
+        btnTipPlayAgain.addEventListener('click', () => {
+          if (defeatTipTypingTimer) {
+            clearInterval(defeatTipTypingTimer);
+            defeatTipTypingTimer = null;
+          }
+          document.getElementById('defeatTipOverlay').classList.add('hidden');
+          startBattle();
+        });
+      }
+      const btnTipReturnSelect = document.getElementById('btnTipReturnSelect');
+      if (btnTipReturnSelect) {
+        btnTipReturnSelect.addEventListener('click', () => {
+          if (defeatTipTypingTimer) {
+            clearInterval(defeatTipTypingTimer);
+            defeatTipTypingTimer = null;
+          }
+          document.getElementById('defeatTipOverlay').classList.add('hidden');
+          returnToLobby();
+        });
+      }
 
       const sfxSlider = document.getElementById('sfxVolumeSlider');
       const sfxLabel = document.getElementById('sfxVolumeLabel');
