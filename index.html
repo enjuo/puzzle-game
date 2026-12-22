@@ -1100,7 +1100,10 @@
     <div class="relative w-full h-full max-w-[1366px] mx-auto flex items-center justify-center gap-16 px-6">
       <!-- 左側：固定寬度的提示文字視窗，不受右側立繪原始尺寸影響 -->
       <div id="defeatTipBox" class="relative z-10 gold-panel rounded-3xl p-6 sm:p-8 w-[540px] shrink-0 space-y-5 shadow-2xl cursor-pointer" title="點擊可立即顯示全部文字">
-        <div id="defeatTipText" class="text-sm sm:text-base font-bold text-amber-100 leading-relaxed whitespace-pre-line min-h-[14rem]"></div>
+        <div class="space-y-3 text-left">
+          <div id="defeatTipCharName" class="text-2xl sm:text-3xl font-black text-amber-300 tracking-wider leading-tight"></div>
+          <div id="defeatTipText" class="text-sm sm:text-base font-bold text-amber-100 leading-relaxed whitespace-pre-line min-h-[14rem]"></div>
+        </div>
         <div id="defeatTipButtons" class="hidden flex-col sm:flex-row gap-2.5 pt-2">
           <button id="btnTipPlayAgain" type="button" class="arcade-btn flex-1 py-3 rounded-2xl text-base sm:text-lg cursor-pointer">
             🔥 再次挑戰
@@ -1202,7 +1205,7 @@
     const WIN_STREAK_SCRIPTS = [
       { text: '「哎唷，連過四關了欸，你很勇喔？」', btn: '開玩笑，我超勇的！' },
       { text: '「別以為我有那幾個好對付，後面才是真正的登 dua 郎！」', btn: '來啦，哪次不打！' },
-      { text: '「好啊，既然你這麼勇……讓我看看！」', btn: '解鎖隱藏角色？' }
+      { text: '「想解鎖隱藏角色？來大都找我吧！」', btn: '前往大都！' }
     ];
     let defeatTipTypingTimer = null;
     let defeatTipFullText = `連敗兩局，你這民調已經跌破盤整啦！
@@ -4698,8 +4701,12 @@
             stopFireworks();
             document.getElementById('gameOverOverlay').classList.add('hidden');
             const tipImg = document.getElementById('defeatTipSpriteImg');
+            const tipName = document.getElementById('defeatTipCharName');
             if (tipImg && CHARACTERS[selected2PId]) {
               tipImg.src = getPreloadedSpriteUrl(CHARACTERS[selected2PId].sprites.normal);
+            }
+            if (tipName && CHARACTERS[selected2PId]) {
+              tipName.textContent = CHARACTERS[selected2PId].name;
             }
             document.getElementById('defeatTipOverlay').classList.remove('hidden');
             startDefeatTipTyping();
