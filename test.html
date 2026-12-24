@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Q 版侍魂風 2D 刀劍格鬥遊戲（1P vs 2P）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@500;700;900&display=swap');
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d16;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .font-arcade {
+      font-family: 'Bungee', 'Inter', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .btn-arcade {
+      transition: transform 0.06s ease, filter 0.06s ease;
+    }
+    .btn-arcade:active, .btn-arcade.active {
+      transform: scale(0.92);
+      filter: brightness(1.25);
+    }
+
+    .banner-pop {
+      animation: bannerPop 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+    @keyframes bannerPop {
+      0% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-slate-950 text-white">
+
+  <!-- 頂部功能控制列 -->
+  <div class="flex items-center justify-between px-3 sm:px-5 py-1.5 bg-slate-900/95 border-b border-amber-500/30 text-xs shrink-0 z-20">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <span class="font-arcade text-amber-400 tracking-wider text-xs sm:text-sm">SAMURAI CHIBI</span>
+      <span id="statusBadge" class="hidden sm:inline px-2 py-0.5 rounded bg-slate-800 text-rose-300 border border-slate-700 font-mono text-[11px]">拔刀對峙</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="toggleJointsBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold text-[11px] border border-amber-400/40 cursor-pointer">
+        關節：關
+      </button>
+      <button id="toggleSkeletonBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold text-[11px] border border-cyan-400/40 cursor-pointer">
+        骨架：關
+      </button>
+      <button id="toggleHitboxBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-fuchsia-300 font-semibold text-[11px] border border-fuchsia-400/40 cursor-pointer">
+        判定框：關
+      </button>
+      <button id="modeSwitchBtn" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-[11px] border border-indigo-400/50 cursor-pointer">
+        模式：元祖
+      </button>
+      <button id="stageModeBtn" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] border border-emerald-400/50 cursor-pointer">
+        過關模式
+      </button>
+      <button id="toggleAiBtn" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold text-[11px] border border-rose-400/50 cursor-pointer">
+        2P：待機（雙人同機）
+      </button>
+      <button id="aiDifficultyBtn" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px] border border-amber-400/50 cursor-pointer">
+        AI 難度：中
+      </button>
+      <button id="restartBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 font-semibold text-[11px] border border-emerald-400/40 cursor-pointer">
+        重來
+      </button>
+      <button id="soundBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold text-[11px] border border-sky-400/40 cursor-pointer">
+        音效：開
+      </button>
+    </div>
+  </div>
+
+  <!-- 遊戲主畫面容器 -->
+  <div id="canvasContainer" class="relative flex-1 w-full h-full overflow-hidden bg-slate-950">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 頂部對戰 HUD（血條、回合燈、計時器） -->
+    <div class="pointer-events-none absolute top-2 sm:top-4 left-3 sm:left-6 right-3 sm:right-6 flex items-start justify-between gap-2 sm:gap-4 z-10">
+      <!-- 1P 血條 -->
+      <div class="flex-1 flex flex-col items-end">
+        <div class="w-full flex items-center justify-between mb-1 px-0.5">
+          <div id="p1Rounds" class="flex items-center gap-1">
+            <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-amber-300 bg-slate-900/70"></span>
+            <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-amber-300 bg-slate-900/70"></span>
+          </div>
+          <span class="font-arcade text-xs sm:text-sm text-sky-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">1P</span>
+        </div>
+        <div class="relative w-full h-4 sm:h-6 bg-slate-950/90 border-2 border-amber-300/90 rounded-sm overflow-hidden shadow-[0_3px_10px_rgba(0,0,0,0.7)]">
+          <div id="p1Trail" class="absolute top-0 bottom-0 right-0 bg-red-600 transition-all duration-300" style="width: 100%;"></div>
+          <div id="p1Hp" class="absolute top-0 bottom-0 right-0 bg-gradient-to-l from-yellow-300 via-amber-400 to-orange-500" style="width: 100%;"></div>
+          <div class="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/25"></div>
+        </div>
+        <!-- 1P 副手血條 -->
+        <div class="w-4/5 flex flex-col items-end mt-1.5">
+          <div class="relative w-full h-2.5 sm:h-3.5 bg-slate-950/90 border border-sky-300/80 rounded-sm overflow-hidden shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
+            <div id="p1SubTrail" class="absolute top-0 bottom-0 right-0 bg-red-600 transition-all duration-300" style="width: 100%;"></div>
+            <div id="p1SubHp" class="absolute top-0 bottom-0 right-0 bg-gradient-to-l from-cyan-300 via-sky-400 to-blue-500" style="width: 100%;"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/25"></div>
+          </div>
+          <span class="font-arcade text-[9px] sm:text-[10px] text-sky-200/90 mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">1P SUB</span>
+        </div>
+        <div id="p1Combo" class="font-arcade text-sm sm:text-lg text-amber-300 mt-1 h-6 drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]"></div>
+      </div>
+
+      <!-- 中央倒數計時器 -->
+      <div class="flex flex-col items-center shrink-0 pt-0.5">
+        <div id="timerDisplay" class="font-arcade text-2xl sm:text-4xl text-amber-300 bg-slate-950/85 border-2 border-amber-400/90 rounded-lg px-2.5 sm:px-3.5 py-0.5 sm:py-1 shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
+          99
+        </div>
+      </div>
+
+      <!-- 2P 血條 -->
+      <div class="flex-1 flex flex-col items-start">
+        <div class="w-full flex items-center justify-between mb-1 px-0.5">
+          <span class="font-arcade text-xs sm:text-sm text-rose-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">2P</span>
+          <div id="p2Rounds" class="flex items-center gap-1">
+            <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-amber-300 bg-slate-900/70"></span>
+            <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-amber-300 bg-slate-900/70"></span>
+          </div>
+        </div>
+        <div class="relative w-full h-4 sm:h-6 bg-slate-950/90 border-2 border-amber-300/90 rounded-sm overflow-hidden shadow-[0_3px_10px_rgba(0,0,0,0.7)]">
+          <div id="p2Trail" class="absolute top-0 bottom-0 left-0 bg-red-600 transition-all duration-300" style="width: 100%;"></div>
+          <div id="p2Hp" class="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-500" style="width: 100%;"></div>
+          <div class="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/25"></div>
+        </div>
+        <!-- 2P 副手血條 -->
+        <div class="w-4/5 flex flex-col items-start mt-1.5">
+          <div class="relative w-full h-2.5 sm:h-3.5 bg-slate-950/90 border border-rose-300/80 rounded-sm overflow-hidden shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
+            <div id="p2SubTrail" class="absolute top-0 bottom-0 left-0 bg-red-600 transition-all duration-300" style="width: 100%;"></div>
+            <div id="p2SubHp" class="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-pink-300 via-rose-400 to-red-500" style="width: 100%;"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/25"></div>
+          </div>
+          <span class="font-arcade text-[9px] sm:text-[10px] text-rose-200/90 mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">2P SUB</span>
+        </div>
+        <div id="p2Combo" class="font-arcade text-sm sm:text-lg text-amber-300 mt-1 h-6 drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]"></div>
+      </div>
+    </div>
+
+    <!-- 中央對戰橫幅（ROUND / FIGHT / K.O. / WIN） -->
+    <div id="bannerOverlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-10 hidden">
+      <div id="bannerText" class="font-arcade text-4xl sm:text-7xl text-amber-300 tracking-wider drop-shadow-[0_6px_0_rgba(120,20,10,0.95)] text-center px-4">
+        ROUND 1
+      </div>
+      <div id="bannerSub" class="font-arcade text-lg sm:text-2xl text-white mt-2 drop-shadow-[0_3px_3px_rgba(0,0,0,0.9)] hidden"></div>
+    </div>
+
+    <!-- 角色模式切換暫停視窗 -->
+    <div id="modeModal" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center z-30 hidden">
+      <div class="bg-slate-900 border-2 border-amber-400/80 rounded-2xl p-5 sm:p-6 w-11/12 sm:w-[34rem] max-w-[36rem] shadow-[0_12px_40px_rgba(0,0,0,0.85)] text-center">
+        <div class="font-arcade text-amber-400 text-lg sm:text-xl tracking-wider mb-1">SELECT MODE</div>
+        <p class="text-xs text-slate-400 mb-4">遊戲已暫停 · 可分別選擇 4 名出場角色貼圖</p>
+
+        <!-- 1P 主將模式選擇 -->
+        <div class="mb-3 text-left">
+          <div class="flex items-center justify-between mb-1.5 px-0.5">
+            <span class="font-arcade text-xs text-sky-400">1P MAIN (主將)</span>
+            <span id="p1ModeLabel" class="text-[11px] font-bold text-white bg-sky-600/40 px-2 py-0.5 rounded border border-sky-400/40">元祖</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button data-player="1" data-mode="RYU" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-600 border border-sky-400/50 font-arcade text-[10px] text-white transition cursor-pointer">元祖</button>
+            <button data-player="1" data-mode="GUILE" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-emerald-600 border border-emerald-400/50 font-arcade text-[10px] text-white transition cursor-pointer">異端</button>
+            <button data-player="1" data-mode="HONDA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-orange-600 border border-orange-400/50 font-arcade text-[10px] text-white transition cursor-pointer">獨角獸</button>
+            <button data-player="1" data-mode="CHUNLI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-pink-600 border border-pink-400/50 font-arcade text-[10px] text-white transition cursor-pointer">巴巴托斯</button>
+            <button data-player="1" data-mode="OO" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-cyan-600 border border-cyan-400/50 font-arcade text-[10px] text-white transition cursor-pointer">00鋼彈</button>
+            <button data-player="1" data-mode="SAZABI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-600 border border-red-400/50 font-arcade text-[10px] text-white transition cursor-pointer">沙薩比</button>
+            <button data-player="1" data-mode="VOLTRON" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-600 border border-amber-400/50 font-arcade text-[10px] text-white transition cursor-pointer">百獸王</button>
+            <button data-player="1" data-mode="EVA01" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-purple-600 border border-purple-400/50 font-arcade text-[10px] text-white transition cursor-pointer">初號機</button>
+            <button data-player="1" data-mode="GODZILLA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-teal-600 border border-teal-400/50 font-arcade text-[10px] text-white transition cursor-pointer">哥吉拉</button>
+            <button data-player="1" data-mode="OPTIMUS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-blue-600 border border-blue-400/50 font-arcade text-[10px] text-white transition cursor-pointer">柯博文</button>
+            <button data-player="1" data-mode="MAZINGER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-yellow-600 border border-yellow-400/50 font-arcade text-[10px] text-white transition cursor-pointer">魔神Z</button>
+            <button data-player="1" data-mode="GQ" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-lime-600 border border-lime-400/50 font-arcade text-[10px] text-white transition cursor-pointer">gq</button>
+          </div>
+        </div>
+
+        <!-- 1P 副手模式選擇 -->
+        <div class="mb-3 text-left">
+          <div class="flex items-center justify-between mb-1.5 px-0.5">
+            <span class="font-arcade text-xs text-sky-300">1P SUB (副手)</span>
+            <span id="p1SubModeLabel" class="text-[11px] font-bold text-white bg-sky-600/40 px-2 py-0.5 rounded border border-sky-400/40">元祖</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button data-player="1b" data-mode="RYU" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-600 border border-sky-400/50 font-arcade text-[10px] text-white transition cursor-pointer">元祖</button>
+            <button data-player="1b" data-mode="GUILE" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-emerald-600 border border-emerald-400/50 font-arcade text-[10px] text-white transition cursor-pointer">異端</button>
+            <button data-player="1b" data-mode="HONDA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-orange-600 border border-orange-400/50 font-arcade text-[10px] text-white transition cursor-pointer">獨角獸</button>
+            <button data-player="1b" data-mode="CHUNLI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-pink-600 border border-pink-400/50 font-arcade text-[10px] text-white transition cursor-pointer">巴巴托斯</button>
+            <button data-player="1b" data-mode="OO" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-cyan-600 border border-cyan-400/50 font-arcade text-[10px] text-white transition cursor-pointer">00鋼彈</button>
+            <button data-player="1b" data-mode="SAZABI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-600 border border-red-400/50 font-arcade text-[10px] text-white transition cursor-pointer">沙薩比</button>
+            <button data-player="1b" data-mode="VOLTRON" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-600 border border-amber-400/50 font-arcade text-[10px] text-white transition cursor-pointer">百獸王</button>
+            <button data-player="1b" data-mode="EVA01" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-purple-600 border border-purple-400/50 font-arcade text-[10px] text-white transition cursor-pointer">初號機</button>
+            <button data-player="1b" data-mode="GODZILLA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-teal-600 border border-teal-400/50 font-arcade text-[10px] text-white transition cursor-pointer">哥吉拉</button>
+            <button data-player="1b" data-mode="OPTIMUS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-blue-600 border border-blue-400/50 font-arcade text-[10px] text-white transition cursor-pointer">柯博文</button>
+            <button data-player="1b" data-mode="MAZINGER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-yellow-600 border border-yellow-400/50 font-arcade text-[10px] text-white transition cursor-pointer">魔神Z</button>
+            <button data-player="1b" data-mode="GQ" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-lime-600 border border-lime-400/50 font-arcade text-[10px] text-white transition cursor-pointer">gq</button>
+          </div>
+        </div>
+
+        <!-- 2P 主將模式選擇 -->
+        <div class="mb-3 text-left">
+          <div class="flex items-center justify-between mb-1.5 px-0.5">
+            <span class="font-arcade text-xs text-rose-400">2P MAIN (主將)</span>
+            <span id="p2ModeLabel" class="text-[11px] font-bold text-white bg-rose-600/40 px-2 py-0.5 rounded border border-rose-400/40">元祖</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button data-player="2" data-mode="RYU" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-600 border border-sky-400/50 font-arcade text-[10px] text-white transition cursor-pointer">元祖</button>
+            <button data-player="2" data-mode="GUILE" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-emerald-600 border border-emerald-400/50 font-arcade text-[10px] text-white transition cursor-pointer">異端</button>
+            <button data-player="2" data-mode="HONDA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-orange-600 border border-orange-400/50 font-arcade text-[10px] text-white transition cursor-pointer">獨角獸</button>
+            <button data-player="2" data-mode="CHUNLI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-pink-600 border border-pink-400/50 font-arcade text-[10px] text-white transition cursor-pointer">巴巴托斯</button>
+            <button data-player="2" data-mode="OO" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-cyan-600 border border-cyan-400/50 font-arcade text-[10px] text-white transition cursor-pointer">00鋼彈</button>
+            <button data-player="2" data-mode="SAZABI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-600 border border-red-400/50 font-arcade text-[10px] text-white transition cursor-pointer">沙薩比</button>
+            <button data-player="2" data-mode="VOLTRON" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-600 border border-amber-400/50 font-arcade text-[10px] text-white transition cursor-pointer">百獸王</button>
+            <button data-player="2" data-mode="EVA01" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-purple-600 border border-purple-400/50 font-arcade text-[10px] text-white transition cursor-pointer">初號機</button>
+            <button data-player="2" data-mode="GODZILLA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-teal-600 border border-teal-400/50 font-arcade text-[10px] text-white transition cursor-pointer">哥吉拉</button>
+            <button data-player="2" data-mode="OPTIMUS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-blue-600 border border-blue-400/50 font-arcade text-[10px] text-white transition cursor-pointer">柯博文</button>
+            <button data-player="2" data-mode="MAZINGER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-yellow-600 border border-yellow-400/50 font-arcade text-[10px] text-white transition cursor-pointer">魔神Z</button>
+            <button data-player="2" data-mode="GQ" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-lime-600 border border-lime-400/50 font-arcade text-[10px] text-white transition cursor-pointer">gq</button>
+          </div>
+        </div>
+
+        <!-- 2P 副手模式選擇 -->
+        <div class="mb-4 text-left">
+          <div class="flex items-center justify-between mb-1.5 px-0.5">
+            <span class="font-arcade text-xs text-rose-300">2P SUB (副手)</span>
+            <span id="p2SubModeLabel" class="text-[11px] font-bold text-white bg-rose-600/40 px-2 py-0.5 rounded border border-rose-400/40">元祖</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button data-player="2b" data-mode="RYU" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-600 border border-sky-400/50 font-arcade text-[10px] text-white transition cursor-pointer">元祖</button>
+            <button data-player="2b" data-mode="GUILE" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-emerald-600 border border-emerald-400/50 font-arcade text-[10px] text-white transition cursor-pointer">異端</button>
+            <button data-player="2b" data-mode="HONDA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-orange-600 border border-orange-400/50 font-arcade text-[10px] text-white transition cursor-pointer">獨角獸</button>
+            <button data-player="2b" data-mode="CHUNLI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-pink-600 border border-pink-400/50 font-arcade text-[10px] text-white transition cursor-pointer">巴巴托斯</button>
+            <button data-player="2b" data-mode="OO" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-cyan-600 border border-cyan-400/50 font-arcade text-[10px] text-white transition cursor-pointer">00鋼彈</button>
+            <button data-player="2b" data-mode="SAZABI" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-600 border border-red-400/50 font-arcade text-[10px] text-white transition cursor-pointer">沙薩比</button>
+            <button data-player="2b" data-mode="VOLTRON" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-600 border border-amber-400/50 font-arcade text-[10px] text-white transition cursor-pointer">百獸王</button>
+            <button data-player="2b" data-mode="EVA01" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-purple-600 border border-purple-400/50 font-arcade text-[10px] text-white transition cursor-pointer">初號機</button>
+            <button data-player="2b" data-mode="GODZILLA" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-teal-600 border border-teal-400/50 font-arcade text-[10px] text-white transition cursor-pointer">哥吉拉</button>
+            <button data-player="2b" data-mode="OPTIMUS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-blue-600 border border-blue-400/50 font-arcade text-[10px] text-white transition cursor-pointer">柯博文</button>
+            <button data-player="2b" data-mode="MAZINGER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-yellow-600 border border-yellow-400/50 font-arcade text-[10px] text-white transition cursor-pointer">魔神Z</button>
+            <button data-player="2b" data-mode="GQ" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-lime-600 border border-lime-400/50 font-arcade text-[10px] text-white transition cursor-pointer">gq</button>
+          </div>
+        </div>
+
+        <button id="closeModeModalBtn" class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 border border-amber-200 cursor-pointer">套用並繼續遊戲</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 畫布、音效（Tone.js）與常數設定
+    // =========================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const container = document.getElementById("canvasContainer");
+    const statusBadge = document.getElementById("statusBadge");
+    const toggleJointsBtn = document.getElementById("toggleJointsBtn");
+    const toggleSkeletonBtn = document.getElementById("toggleSkeletonBtn");
+    const toggleHitboxBtn = document.getElementById("toggleHitboxBtn");
+    const modeSwitchBtn = document.getElementById("modeSwitchBtn");
+    const stageModeBtn = document.getElementById("stageModeBtn");
+    const modeModal = document.getElementById("modeModal");
+    const closeModeModalBtn = document.getElementById("closeModeModalBtn");
+    const toggleAiBtn = document.getElementById("toggleAiBtn");
+    const aiDifficultyBtn = document.getElementById("aiDifficultyBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const p1HpEl = document.getElementById("p1Hp");
+    const p1TrailEl = document.getElementById("p1Trail");
+    const p1SubHpEl = document.getElementById("p1SubHp");
+    const p1SubTrailEl = document.getElementById("p1SubTrail");
+    const p2HpEl = document.getElementById("p2Hp");
+    const p2TrailEl = document.getElementById("p2Trail");
+    const p2SubHpEl = document.getElementById("p2SubHp");
+    const p2SubTrailEl = document.getElementById("p2SubTrail");
+    const p1ComboEl = document.getElementById("p1Combo");
+    const p2ComboEl = document.getElementById("p2Combo");
+    const p1RoundsEl = document.getElementById("p1Rounds");
+    const p2RoundsEl = document.getElementById("p2Rounds");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const bannerOverlay = document.getElementById("bannerOverlay");
+    const bannerText = document.getElementById("bannerText");
+    const bannerSub = document.getElementById("bannerSub");
+
+    const LOGICAL_WIDTH = 960;
+    const LOGICAL_HEIGHT = 480;
+    const GROUND_Y = 412;
+    const STAGE_LEFT = 66;
+    const STAGE_RIGHT = LOGICAL_WIDTH - 66;
+    const PUSHBOX_MIN_DIST = 110;
+    const FIGHTER_SCALE = 1.5;
+    const MAX_HP = 100;
+
+    // 過關模式（橫向捲軸清版）常數與狀態（無限向右推進）
+    const STAGE_ENEMY_POOL = ["RYU", "GUILE", "HONDA", "CHUNLI", "OO", "SAZABI", "EVA01", "OPTIMUS", "MAZINGER", "VOLTRON", "GQ", "GODZILLA"];
+    let gameMode = "versus"; // "versus" (工程對戰模式) | "stage" (橫向捲軸過關模式)
+    let cameraX = 0;
+    let stageWave = 1;
+    let stageEnemies = [];
+    let stageGoArrow = false;
+    let stageNextTriggerX = 520;
+    let stageCleared = false;
+
+    // 載入背景圖片 bg1.png（讀不到時自動退回原本夕陽道場背景）
+    const bgImg = new Image();
+    let bgImgLoaded = false;
+    bgImg.onload = () => { bgImgLoaded = true; };
+    bgImg.onerror = () => { bgImgLoaded = false; };
+    bgImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/bg1.png") + "?t=" + Date.now();
+
+    // 載入底層固定背景圖片 bg0.png（繪製在 bg1.png 下層，不隨角色左右移動）
+    const bg0Img = new Image();
+    let bg0ImgLoaded = false;
+    bg0Img.onload = () => { bg0ImgLoaded = true; };
+    bg0Img.onerror = () => { bg0ImgLoaded = false; };
+    bg0Img.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/bg0.png") + "?t=" + Date.now();
+
+    // 載入頭部圖片（讀不到時自動退回原本幾何鋼彈頭）
+    const gundamHeadImg = new Image();
+    let gundamHeadLoaded = false;
+    gundamHeadImg.onload = () => { gundamHeadLoaded = true; };
+    gundamHeadImg.onerror = () => { gundamHeadLoaded = false; };
+    gundamHeadImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/頭.png");
+
+    // 載入身體圖片（讀不到時自動退回原本道服軀幹）
+    const gundamBodyImg = new Image();
+    let gundamBodyLoaded = false;
+    gundamBodyImg.onload = () => { gundamBodyLoaded = true; };
+    gundamBodyImg.onerror = () => { gundamBodyLoaded = false; };
+    gundamBodyImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/身體.png");
+
+    // 載入小腿含腳底圖片
+    const gundamCalfImg = new Image();
+    let gundamCalfLoaded = false;
+    gundamCalfImg.onload = () => { gundamCalfLoaded = true; };
+    gundamCalfImg.onerror = () => { gundamCalfLoaded = false; };
+    gundamCalfImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/小腿+.png") + "?t=" + Date.now();
+
+    // 載入左小腿含腳底圖片
+    const gundamLeftCalfImg = new Image();
+    let gundamLeftCalfLoaded = false;
+    gundamLeftCalfImg.onload = () => { gundamLeftCalfLoaded = true; };
+    gundamLeftCalfImg.onerror = () => { gundamLeftCalfLoaded = false; };
+    gundamLeftCalfImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/左小腿.png") + "?t=" + Date.now();
+
+    // 載入右大腿圖片
+    const gundamRightThighImg = new Image();
+    let gundamRightThighLoaded = false;
+    gundamRightThighImg.onload = () => { gundamRightThighLoaded = true; };
+    gundamRightThighImg.onerror = () => { gundamRightThighLoaded = false; };
+    gundamRightThighImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/右大腿.png");
+
+    // 載入左大腿圖片
+    const gundamLeftThighImg = new Image();
+    let gundamLeftThighLoaded = false;
+    gundamLeftThighImg.onload = () => { gundamLeftThighLoaded = true; };
+    gundamLeftThighImg.onerror = () => { gundamLeftThighLoaded = false; };
+    gundamLeftThighImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/左大腿.png");
+
+    // 載入左上臂圖片
+    const gundamLeftUpperArmImg = new Image();
+    let gundamLeftUpperArmLoaded = false;
+    gundamLeftUpperArmImg.onload = () => { gundamLeftUpperArmLoaded = true; };
+    gundamLeftUpperArmImg.onerror = () => { gundamLeftUpperArmLoaded = false; };
+    gundamLeftUpperArmImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/左上臂.png");
+
+    // 載入右上臂圖片
+    const gundamRightUpperArmImg = new Image();
+    let gundamRightUpperArmLoaded = false;
+    let gundamRightUpperArmTriedLower = false;
+    gundamRightUpperArmImg.onload = () => { gundamRightUpperArmLoaded = true; };
+    gundamRightUpperArmImg.onerror = () => {
+      if (!gundamRightUpperArmTriedLower) {
+        gundamRightUpperArmTriedLower = true;
+        gundamRightUpperArmImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/右上臂.png") + "?t=" + Date.now();
+      } else {
+        gundamRightUpperArmLoaded = false;
+      }
+    };
+    gundamRightUpperArmImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/右上臂.PNG") + "?t=" + Date.now();
+
+    // 載入左下臂含手圖片
+    const gundamLeftForearmImg = new Image();
+    let gundamLeftForearmLoaded = false;
+    gundamLeftForearmImg.onload = () => { gundamLeftForearmLoaded = true; };
+    gundamLeftForearmImg.onerror = () => { gundamLeftForearmLoaded = false; };
+    gundamLeftForearmImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/左下臂.png");
+
+    // 載入右下臂含手圖片
+    const gundamRightForearmImg = new Image();
+    let gundamRightForearmLoaded = false;
+    gundamRightForearmImg.onload = () => { gundamRightForearmLoaded = true; };
+    gundamRightForearmImg.onerror = () => { gundamRightForearmLoaded = false; };
+    gundamRightForearmImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/右下臂.png") + "?t=" + Date.now();
+
+    function loadPartImage(filename) {
+      const part = { img: new Image(), loaded: false };
+      part.img.onload = () => { part.loaded = true; };
+      part.img.onerror = () => { part.loaded = false; };
+      part.img.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/" + filename) + "?t=" + Date.now();
+      return part;
+    }
+
+    const barbatosParts = {
+      body: loadPartImage("巴-身體.png"),
+      head: loadPartImage("巴-頭.png"),
+      leftUpperArm: loadPartImage("巴-左上臂.png"),
+      leftForearm: loadPartImage("巴-左下臂.png"),
+      rightUpperArm: loadPartImage("巴-右上臂.png"),
+      rightForearm: loadPartImage("巴-右下臂.png"),
+      leftThigh: loadPartImage("巴-左大腿.png"),
+      leftCalf: loadPartImage("巴-左小腿.png"),
+      rightThigh: loadPartImage("巴-右大腿.png"),
+      rightCalf: loadPartImage("巴-右小腿.png"),
+    };
+
+    const unicornParts = {
+      body: loadPartImage("獨-身體.png"),
+      head: loadPartImage("獨-頭.png"),
+      leftUpperArm: loadPartImage("獨-左上臂.png"),
+      leftForearm: loadPartImage("獨-左下臂.png"),
+      rightUpperArm: loadPartImage("獨-右上臂.png"),
+      rightForearm: loadPartImage("獨-右下臂.png"),
+      leftThigh: loadPartImage("獨-左大腿.png"),
+      leftCalf: loadPartImage("獨-左小腿.png"),
+      rightThigh: loadPartImage("獨-右大腿.png"),
+      rightCalf: loadPartImage("獨-右小腿.png"),
+    };
+
+    const astrayParts = {
+      body: loadPartImage("異-身體.png"),
+      head: loadPartImage("異-頭.png"),
+      leftUpperArm: loadPartImage("異-左上臂.png"),
+      leftForearm: loadPartImage("異-左下臂.png"),
+      rightUpperArm: loadPartImage("異-右上臂.png"),
+      rightForearm: loadPartImage("異-右下臂.png"),
+      leftThigh: loadPartImage("異-左大腿.png"),
+      leftCalf: loadPartImage("異-左小腿.png"),
+      rightThigh: loadPartImage("異-右大腿.png"),
+      rightCalf: loadPartImage("異-右小腿.png"),
+    };
+
+    const sazabiParts = {
+      body: loadPartImage("沙薩比-身體.png"),
+      head: loadPartImage("沙薩比-頭.png"),
+      leftUpperArm: loadPartImage("沙薩比-左上臂.png"),
+      leftForearm: loadPartImage("沙薩比-左下臂.png"),
+      rightUpperArm: loadPartImage("沙薩比-右上臂.png"),
+      rightForearm: loadPartImage("沙薩比-右下臂.png"),
+      leftThigh: loadPartImage("沙薩比-左大腿.png"),
+      leftCalf: loadPartImage("沙薩比-左小腿.png"),
+      rightThigh: loadPartImage("沙薩比-右大腿.png"),
+      rightCalf: loadPartImage("沙薩比-右小腿.png"),
+    };
+
+    const eva01Parts = {
+      body: loadPartImage("初號機-身體.png"),
+      head: loadPartImage("初號機-頭.png"),
+      leftUpperArm: loadPartImage("初號機-左上臂.png"),
+      leftForearm: loadPartImage("初號機-左下臂.png"),
+      rightUpperArm: loadPartImage("初號機-右上臂.png"),
+      rightForearm: loadPartImage("初號機-右下臂.png"),
+      leftThigh: loadPartImage("初號機-左大腿.png"),
+      leftCalf: loadPartImage("初號機-左小腿.png"),
+      rightThigh: loadPartImage("初號機-右大腿.png"),
+      rightCalf: loadPartImage("初號機-右小腿.png"),
+    };
+
+    const ooParts = {
+      body: loadPartImage("00-身體.png"),
+      head: loadPartImage("00-頭.png"),
+      leftUpperArm: loadPartImage("00-左上臂.png"),
+      leftForearm: loadPartImage("00-左下臂.png"),
+      rightUpperArm: loadPartImage("00-右上臂.png"),
+      rightForearm: loadPartImage("00-右下臂.png"),
+      leftThigh: loadPartImage("00-左大腿.png"),
+      leftCalf: loadPartImage("00-左小腿.png"),
+      rightThigh: loadPartImage("00-右大腿.png"),
+      rightCalf: loadPartImage("00-右小腿.png"),
+    };
+
+    const optimusParts = {
+      body: loadPartImage("柯博文-身體.png"),
+      head: loadPartImage("柯博文-頭.png"),
+      leftUpperArm: loadPartImage("柯博文-左上臂.png"),
+      leftForearm: loadPartImage("柯博文-左下臂.png"),
+      rightUpperArm: loadPartImage("柯博文-右上臂.png"),
+      rightForearm: loadPartImage("柯博文-右下臂.png"),
+      leftThigh: loadPartImage("柯博文-左大腿.png"),
+      leftCalf: loadPartImage("柯博文-左小腿.png"),
+      rightThigh: loadPartImage("柯博文-右大腿.png"),
+      rightCalf: loadPartImage("柯博文-右小腿.png"),
+    };
+
+    const mazingerParts = {
+      body: loadPartImage("魔神-身體.png"),
+      head: loadPartImage("魔神-頭.png"),
+      leftUpperArm: loadPartImage("魔神-左上臂.png"),
+      leftForearm: loadPartImage("魔神-左下臂.png"),
+      rightUpperArm: loadPartImage("魔神-右上臂.png"),
+      rightForearm: loadPartImage("魔神-右下臂.png"),
+      leftThigh: loadPartImage("魔神-左大腿.png"),
+      leftCalf: loadPartImage("魔神-左小腿.png"),
+      rightThigh: loadPartImage("魔神-右大腿.png"),
+      rightCalf: loadPartImage("魔神-右小腿.png"),
+    };
+
+    const voltronParts = {
+      body: loadPartImage("百獸王-身體.png"),
+      head: loadPartImage("百獸王-頭.png"),
+      leftUpperArm: loadPartImage("百獸王-左上臂.png"),
+      leftForearm: loadPartImage("百獸王-左下臂.png"),
+      rightUpperArm: loadPartImage("百獸王-右上臂.png"),
+      rightForearm: loadPartImage("百獸王-右下臂.png"),
+      leftThigh: loadPartImage("百獸王-左大腿.png"),
+      leftCalf: loadPartImage("百獸王-左小腿.png"),
+      rightThigh: loadPartImage("百獸王-右大腿.png"),
+      rightCalf: loadPartImage("百獸王-右小腿.png"),
+    };
+
+    const gqParts = {
+      body: loadPartImage("gq-身體.png"),
+      head: loadPartImage("gq-頭.png"),
+      leftUpperArm: loadPartImage("gq-左上臂.png"),
+      leftForearm: loadPartImage("gq-左下臂.png"),
+      rightUpperArm: loadPartImage("gq-右上臂.png"),
+      rightForearm: loadPartImage("gq-右下臂.png"),
+      leftThigh: loadPartImage("gq-左大腿.png"),
+      leftCalf: loadPartImage("gq-左小腿.png"),
+      rightThigh: loadPartImage("gq-右大腿.png"),
+      rightCalf: loadPartImage("gq-右小腿.png"),
+    };
+
+    const godzillaParts = {
+      body: loadPartImage("哥吉拉-身體.png"),
+      head: loadPartImage("哥吉拉-頭.png"),
+      leftUpperArm: loadPartImage("哥吉拉-左上臂.png"),
+      leftForearm: loadPartImage("哥吉拉-左下臂.png"),
+      rightUpperArm: loadPartImage("哥吉拉-右上臂.png"),
+      rightForearm: loadPartImage("哥吉拉-右下臂.png"),
+      leftThigh: loadPartImage("哥吉拉-左大腿.png"),
+      leftCalf: loadPartImage("哥吉拉-左小腿.png"),
+      rightThigh: loadPartImage("哥吉拉-右大腿.png"),
+      rightCalf: loadPartImage("哥吉拉-右小腿.png"),
+      tail: loadPartImage("哥吉拉-尾巴.png"),
+    };
+
+    function getFighterParts(f) {
+      if (f.rigMode === "CHUNLI") return barbatosParts;
+      if (f.rigMode === "HONDA") return unicornParts;
+      if (f.rigMode === "GUILE") return astrayParts;
+      if (f.rigMode === "SAZABI") return sazabiParts;
+      if (f.rigMode === "EVA01") return eva01Parts;
+      if (f.rigMode === "OO") return ooParts;
+      if (f.rigMode === "OPTIMUS") return optimusParts;
+      if (f.rigMode === "MAZINGER") return mazingerParts;
+      if (f.rigMode === "VOLTRON") return voltronParts;
+      if (f.rigMode === "GQ") return gqParts;
+      if (f.rigMode === "GODZILLA") return godzillaParts;
+      return {
+        body: { img: gundamBodyImg, loaded: gundamBodyLoaded },
+        head: { img: gundamHeadImg, loaded: gundamHeadLoaded },
+        leftUpperArm: { img: gundamLeftUpperArmImg, loaded: gundamLeftUpperArmLoaded },
+        leftForearm: { img: gundamLeftForearmImg, loaded: gundamLeftForearmLoaded },
+        rightUpperArm: { img: gundamRightUpperArmImg, loaded: gundamRightUpperArmLoaded },
+        rightForearm: { img: gundamRightForearmImg, loaded: gundamRightForearmLoaded },
+        leftThigh: { img: gundamLeftThighImg, loaded: gundamLeftThighLoaded },
+        leftCalf: { img: gundamLeftCalfImg, loaded: gundamLeftCalfLoaded },
+        rightThigh: { img: gundamRightThighImg, loaded: gundamRightThighLoaded },
+        rightCalf: { img: gundamCalfImg, loaded: gundamCalfLoaded },
+      };
+    }
+
+    let soundEnabled = true;
+    let audioReady = false;
+    let hitSynth = null;
+    let clashSynth = null;
+    let koSynth = null;
+    let fireSynth = null;
+
+    const BGM_URLS = [
+      encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/trailer.mp3"),
+      encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/trailer.mp3"),
+    ];
+    let bgmUrlIndex = 0;
+    const bgmAudio = new Audio();
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.5;
+    bgmAudio.preload = "auto";
+    bgmAudio.src = BGM_URLS[bgmUrlIndex];
+
+    bgmAudio.addEventListener("error", () => {
+      if (bgmUrlIndex + 1 < BGM_URLS.length) {
+        bgmUrlIndex += 1;
+        bgmAudio.src = BGM_URLS[bgmUrlIndex];
+        bgmAudio.load();
+        if (soundEnabled) startBgm();
+      }
+    });
+
+    function startBgm() {
+      if (!soundEnabled) return;
+      if (bgmAudio.paused) bgmAudio.play().catch(() => {});
+    }
+
+    function stopBgm() { bgmAudio.pause(); }
+
+    window.addEventListener("pointerdown", () => { if (soundEnabled) initAudio(); });
+    window.addEventListener("keydown", () => { if (soundEnabled) initAudio(); });
+
+    function initAudio() {
+      startBgm();
+      if (audioReady) return;
+      try {
+        if (typeof Tone !== "undefined") {
+          Tone.start();
+          hitSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.05, octaves: 4, oscillator: { type: "triangle" },
+            envelope: { attack: 0.005, decay: 0.16, sustain: 0 }
+          }).toDestination();
+          hitSynth.volume.value = -6;
+          clashSynth = new Tone.NoiseSynth({
+            noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.09, sustain: 0 }
+          }).toDestination();
+          clashSynth.volume.value = -10;
+          koSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.12, octaves: 6, envelope: { attack: 0.01, decay: 0.45, sustain: 0 }
+          }).toDestination();
+          koSynth.volume.value = -4;
+          fireSynth = new Tone.NoiseSynth({
+            noise: { type: "pink" }, envelope: { attack: 0.01, decay: 0.18, sustain: 0 }
+          }).toDestination();
+          fireSynth.volume.value = -12;
+          audioReady = true;
+        }
+      } catch (e) {}
+    }
+
+    function playHitSfx(heavy = false) {
+      if (!soundEnabled || !audioReady || !hitSynth) return;
+      try { hitSynth.triggerAttackRelease(heavy ? "A1" : "E2", heavy ? "8n" : "16n"); } catch (e) {}
+    }
+    function playClashSfx() {
+      if (!soundEnabled || !audioReady || !clashSynth) return;
+      try { clashSynth.triggerAttackRelease("16n"); } catch (e) {}
+    }
+    function playFireSfx() {
+      if (!soundEnabled || !audioReady || !fireSynth) return;
+      try { fireSynth.triggerAttackRelease("8n"); } catch (e) {}
+    }
+    function playKoSfx() {
+      if (!soundEnabled || !audioReady || !koSynth) return;
+      try { koSynth.triggerAttackRelease("G1", "4n"); } catch (e) {}
+    }
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "音效：開" : "音效：關";
+      if (soundEnabled) initAudio();
+      else stopBgm();
+    });
+
+    let isPaused = false;
+    const p1ModeLabel = document.getElementById("p1ModeLabel");
+    const p1SubModeLabel = document.getElementById("p1SubModeLabel");
+    const p2ModeLabel = document.getElementById("p2ModeLabel");
+    const p2SubModeLabel = document.getElementById("p2SubModeLabel");
+
+    function formatModeLabel(mode) {
+      const map = {
+        RYU: "元祖", GUILE: "異端", HONDA: "獨角獸", CHUNLI: "巴巴托斯",
+        OO: "00鋼彈", SAZABI: "沙薩比", VOLTRON: "百獸王", EVA01: "初號機",
+        GODZILLA: "哥吉拉", OPTIMUS: "柯博文", MAZINGER: "魔神Z", GQ: "gq",
+      };
+      return map[mode] || mode;
+    }
+
+    function updateModeUI() {
+      const m1 = formatModeLabel(p1.rigMode);
+      const m1b = formatModeLabel(p1Partner.rigMode);
+      const m2 = formatModeLabel(p2.rigMode);
+      const m2b = formatModeLabel(p2Partner.rigMode);
+      p1ModeLabel.textContent = m1;
+      p1SubModeLabel.textContent = m1b;
+      p2ModeLabel.textContent = m2;
+      p2SubModeLabel.textContent = m2b;
+      modeSwitchBtn.textContent = `模式：4人切換`;
+      statusBadge.textContent = `1P:${m1}/${m1b} vs 2P:${m2}/${m2b}`;
+
+      document.querySelectorAll(".mode-option-btn").forEach((btn) => {
+        const player = btn.getAttribute("data-player");
+        const mode = btn.getAttribute("data-mode");
+        const active =
+          (player === "1" && p1.rigMode === mode) ||
+          (player === "1b" && p1Partner.rigMode === mode) ||
+          (player === "2" && p2.rigMode === mode) ||
+          (player === "2b" && p2Partner.rigMode === mode);
+        btn.classList.toggle("ring-2", active);
+        btn.classList.toggle("ring-amber-300", active);
+        btn.classList.toggle("bg-slate-700", active);
+        btn.classList.toggle("bg-slate-800", !active);
+      });
+    }
+
+    function openModeModal() { isPaused = true; updateModeUI(); modeModal.classList.remove("hidden"); }
+    function closeModeModal() { isPaused = false; modeModal.classList.add("hidden"); }
+
+    modeSwitchBtn.addEventListener("click", () => { initAudio(); openModeModal(); });
+    closeModeModalBtn.addEventListener("click", closeModeModal);
+
+    document.querySelectorAll(".mode-option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const player = btn.getAttribute("data-player");
+        const mode = btn.getAttribute("data-mode");
+        if (player === "1") p1.rigMode = mode;
+        else if (player === "1b") p1Partner.rigMode = mode;
+        else if (player === "2") p2.rigMode = mode;
+        else if (player === "2b") p2Partner.rigMode = mode;
+        updateModeUI();
+      });
+    });
+
+    restartBtn.addEventListener("click", () => {
+      initAudio(); closeModeModal();
+      if (gameMode === "stage") startStageMode();
+      else resetMatch();
+    });
+
+    stageModeBtn.addEventListener("click", () => {
+      initAudio(); closeModeModal();
+      if (gameMode === "versus") {
+        gameMode = "stage";
+        stageModeBtn.textContent = "返回工程模式";
+        stageModeBtn.classList.remove("bg-emerald-600", "hover:bg-emerald-500");
+        stageModeBtn.classList.add("bg-amber-600", "hover:bg-amber-500");
+        startStageMode();
+      } else {
+        gameMode = "versus";
+        cameraX = 0; stageEnemies = []; stageGoArrow = false;
+        stageModeBtn.textContent = "過關模式";
+        stageModeBtn.classList.remove("bg-amber-600", "hover:bg-amber-500");
+        stageModeBtn.classList.add("bg-emerald-600", "hover:bg-emerald-500");
+        resetMatch();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code in keys) { e.preventDefault(); setKeyState(e.code, false); }
+    });
+
+    // =========================================================
+    // 4. 遊戲狀態、角色建立與輸入控制
+    // =========================================================
+    let showJoints = false;
+    let skeletonMode = false;
+    let showHitboxes = false;
+    let aiEnabled = false;
+    let aiDifficulty = "medium";
+    let gamePhase = "intro";
+    let phaseTimer = 0;
+    let roundTimer = 99;
+    let roundNumber = 1;
+    let hitstopTimer = 0;
+    let explodeShakeTimer = 0;
+
+    const projectiles = [];
+    const hitSparks = [];
+    const thrusterSparks = [];
+    const landingRings = [];
+    const explosionBlasts = [];
+    const explodeParts = [];
+
+    function spawnLandingRing(f) {
+      if (!f || f.exploded) return;
+      landingRings.push({ x: f.x, y: GROUND_Y, life: 0.28, maxLife: 0.28, rx: 26, ry: 7 });
+    }
+
+    function spawnThrusterSparks(f, dirX, dirY, count = 10) {
+      if (!f || f.exploded) return;
+      const p = f.currentPose;
+      const rigScale = (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE;
+      const hipY = -58 + p.bodyOffsetY * 0.85;
+      const midLocalX = Math.sin(p.torsoAngle) * 24;
+      const midLocalY = hipY - Math.cos(p.torsoAngle) * 24;
+      const ox = f.x + midLocalX * f.facing * rigScale * p.breathScaleX;
+      const oy = f.y + midLocalY * rigScale * p.breathScaleY;
+      const baseAngle = Math.atan2(dirY, dirX);
+
+      // 噴口點火瞬間的白橘爆閃（再放大 50%）
+      thrusterSparks.push({
+        type: "flash", x: ox, y: oy,
+        vx: Math.cos(baseAngle) * 40, vy: Math.sin(baseAngle) * 40,
+        life: 0.09, maxLife: 0.09, size: 76 * 1.5,
+      });
+
+      // 多層次精美火花（尺寸再放大 50%）
+      const colors = ["#ffffff", "#fef08a", "#facc15", "#fb923c", "#f97316", "#ea580c"];
+      for (let i = 0; i < count; i++) {
+        const spread = (Math.random() - 0.5) * 0.95;
+        const angle = baseAngle + spread;
+        const speed = 180 + Math.random() * 320;
+        const isBig = Math.random() < 0.45;
+        thrusterSparks.push({
+          type: "spark",
+          x: ox + (Math.random() - 0.5) * 20, y: oy + (Math.random() - 0.5) * 14,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          life: 0.20 + Math.random() * 0.18, maxLife: 0.38,
+          size: ((isBig ? 10 : 6) + Math.random() * (isBig ? 12 : 6)) * 2 * 1.5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        });
+      }
+    }
+
+    function spawnRobotExplosion(f) {
+      if (f.exploded) return;
+      f.exploded = true;
+      const parts = getFighterParts(f);
+      const rigScale = (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE;
+      const cx = f.x;
+      const cy = f.y - 115 * (rigScale / FIGHTER_SCALE);
+      const partDefs = [
+        { key: "head",          ox: 0,   oy: -42, vx:  (Math.random() - 0.5) * 90, vy: -520, w: 62, h: 62, vr: (Math.random() > 0.5 ? 1 : -1) * 9 },
+        { key: "body",          ox: 0,   oy: 0,   vx:  (Math.random() - 0.5) * 70, vy: -260, w: 52, h: 64, vr: (Math.random() > 0.5 ? 1 : -1) * 5 },
+        { key: "leftUpperArm",  ox: -28, oy: -24, vx: -280, vy: -390, w: 34, h: 38, vr: -11 },
+        { key: "leftForearm",   ox: -42, oy: -6,  vx: -390, vy: -250, w: 30, h: 42, vr: -14 },
+        { key: "rightUpperArm", ox:  28, oy: -24, vx:  280, vy: -390, w: 34, h: 38, vr:  11 },
+        { key: "rightForearm",  ox:  42, oy: -6,  vx:  390, vy: -250, w: 30, h: 42, vr:  14 },
+        { key: "leftThigh",     ox: -16, oy:  28, vx: -190, vy: -180, w: 34, h: 38, vr: -9 },
+        { key: "leftCalf",      ox: -26, oy:  52, vx: -310, vy: -120, w: 36, h: 40, vr: -13 },
+        { key: "rightThigh",    ox:  16, oy:  28, vx:  190, vy: -180, w: 34, h: 38, vr:  9 },
+        { key: "rightCalf",     ox:  26, oy:  52, vx:  310, vy: -120, w: 36, h: 40, vr:  13 },
+      ];
+      for (const d of partDefs) {
+        const p = parts[d.key];
+        const aspect = p && p.loaded && p.img.naturalWidth && p.img.naturalHeight ? p.img.naturalWidth / p.img.naturalHeight : d.w / d.h;
+        explodeParts.push({
+          img: p && p.loaded ? p.img : null,
+          x: cx + d.ox * rigScale * 0.7, y: cy + d.oy * rigScale * 0.7,
+          vx: d.vx * f.facing + (Math.random() - 0.5) * 60, vy: d.vy + (Math.random() - 0.5) * 50,
+          angle: 0, vr: d.vr + (Math.random() - 0.5) * 3,
+          h: d.h * rigScale * 0.9, w: d.h * aspect * rigScale * 0.9,
+          settled: false, kickCooldown: 0, color: f.palette.gi,
+        });
+      }
+      spawnHitSpark(cx, cy, 2.1, false);
+      spawnHitSpark(cx - 24, cy - 20, 1.5, false);
+      spawnHitSpark(cx + 24, cy + 16, 1.6, false);
+      explodeShakeTimer = 0.22;
+      explosionBlasts.push({ x: cx, y: cy, life: 0.34, maxLife: 0.34, radius: 135 });
+    }
+
+    function createEmptyPose() {
+      return {
+        bodyOffsetY: 14, torsoAngle: 0.26, headAngle: -0.18,
+        frontArmUpper: 0.12, frontArmLower: -1.68,
+        backArmUpper: -0.58, backArmLower: -1.35,
+        frontThigh: -0.68, frontCalf: 0.58,
+        backThigh: 0.52, backCalf: -0.22,
+        bodyFlipAngle: 0, breathScaleX: 1, breathScaleY: 1,
+        punchPower: 0, kickPower: 0,
+      };
+    }
+
+    function createFighter(x, facing, palette) {
+      return {
+        x, y: GROUND_Y, vx: 0, vy: 0, facing, onGround: true,
+        hp: MAX_HP, maxHp: MAX_HP, roundsWon: 0, rigMode: "RYU", palette,
+        animTime: 0, speed: 250, dashSpeed: 640, dashDuration: 0.18, dashTimer: 0, dashDir: facing,
+        jumpVelocity: -640, jumpHorizSpeed: 280, jumpDir: 0, jumpPrepTimer: 0, airJumpsLeft: 1,
+        turnTimer: 0, turnDuration: 0.16, turnCooldown: 0, lastFacing: facing,
+        gravity: 1650, landTimer: 0, isKo: false, exploded: false,
+        isCrouching: false, isHoldingBack: false, isBlockingStance: false, blockTimer: 0, blockType: "stand",
+        hitTimer: 0, hitFlashTimer: 0, hitType: "high", knockbackTimer: 0, recoilTimer: 0, recoilDuration: 0.473,
+        punchTimer: 0, punchDuration: 0.22, punchCooldown: 0,
+        kickTimer: 0, kickDuration: 0.28, kickCooldown: 0,
+        heavyTimer: 0, heavyDuration: 0.42, heavyCooldown: 0,
+        hadoukenTimer: 0, hadoukenDuration: 0.44, hadoukenFired: false,
+        hurricaneTimer: 0, hurricaneDuration: 0.68, hurricaneCooldown: 0, hurricaneSpinTime: 0, hurricaneHitCooldown: 0,
+        airAttack: null, airDashDone: false, canCancel: false, cancelDelayTimer: 0, lastAttackType: null,
+        hitTargets: new Set(), combo: 0, comboTimer: 0,
+        aiDecisionTimer: 0, aiDecision: "approach", aiCooldown: 0,
+        victoryPose: null, victoryTimer: 0,
+        currentPose: createEmptyPose(),
+      };
+    }
+
+    const p1 = createFighter(260, 1, { gi: "#f8fafc", giShadow: "#cbd5e1", belt: "#0f172a", glove: "#dc2626", fireInner: "#e0f2fe", fireOuter: "#38bdf8" });
+    const p2 = createFighter(700, -1, { gi: "#ef4444", giShadow: "#b91c1c", belt: "#0f172a", glove: "#1e293b", fireInner: "#fef08a", fireOuter: "#f97316" });
+    const p1Partner = createFighter(150, 1, { gi: "#bae6fd", giShadow: "#7dd3fc", belt: "#0f172a", glove: "#0284c7", fireInner: "#e0f2fe", fireOuter: "#38bdf8" });
+    const p2Partner = createFighter(810, -1, { gi: "#fda4af", giShadow: "#fb7185", belt: "#0f172a", glove: "#be123c", fireInner: "#fef08a", fireOuter: "#f97316" });
+
+    const keys = {
+      KeyA: false, KeyD: false, KeyW: false, KeyS: false,
+      KeyJ: false, KeyK: false, KeyL: false, Semicolon: false, Quote: false, KeyU: false, KeyI: false,
+      ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false,
+      Numpad1: false, Numpad2: false, Numpad3: false,
+    };
+
+    const lastTapTime = { KeyA: 0, KeyD: 0, ArrowLeft: 0, ArrowRight: 0 };
+    const DOUBLE_TAP_WINDOW = 260;
+
+    function triggerDash(f, dir) {
+      if (f.rigMode === "GODZILLA") return;
+      if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
+      if (f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.hadoukenTimer > 0 || f.hurricaneTimer > 0 || f.airAttack) return;
+      if (!f.onGround && f.airDashDone) return;
+      const baseDur = f.dashDuration || 0.18;
+      if (f.onGround && !f.isCrouching) {
+        // 站立（非蹲下）地面衝刺作用時間：在原本減半基礎上再加長 50%（0.5 * 1.5 = 0.75）
+        f.dashTimer = baseDur * 0.75;
+      } else {
+        f.dashTimer = baseDur;
+      }
+      f.dashDir = dir;
+      if (!f.onGround) f.airDashDone = true;
+      spawnThrusterSparks(f, -dir, 0.08, 12);
+    }
+
+    function triggerJump(f) {
+      if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
+      if (f.onGround && f.jumpPrepTimer <= 0 && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0 && f.hadoukenTimer <= 0 && f.hurricaneTimer <= 0) {
+        f.jumpPrepTimer = 0.05;
+      }
+    }
+
+    function triggerDoubleJump(f, moveLeft, moveRight) {
+      if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
+      if (f.onGround || f.airJumpsLeft <= 0) return;
+      if (f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.hadoukenTimer > 0 || f.hurricaneTimer > 0 || f.airAttack) return;
+      f.airJumpsLeft -= 1;
+      f.vy = f.jumpVelocity * 0.92;
+      f.jumpDir = moveRight && !moveLeft ? 1 : (moveLeft && !moveRight ? -1 : 0);
+      f.vx = f.jumpDir * f.jumpHorizSpeed;
+      f.dashTimer = 0;
+      if (f.rigMode !== "GODZILLA") {
+        spawnThrusterSparks(f, -f.jumpDir * 0.65, 1, 10);
+      }
+    }
+
+    function triggerPunch(f) {
+      if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
+      if (!f.onGround) {
+        if (!f.airAttack && f.hurricaneTimer <= 0) {
+          f.airAttack = "punch"; f.punchTimer = 0.24; f.hitTargets = new Set();
+        }
+        return;
+      }
+      if (f.dashTimer > 0 && !f.airAttack && f.hurricaneTimer <= 0) {
+        f.punchTimer = f.punchDuration; f.punchCooldown = 0.18;
+        f.kickTimer = 0; f.heavyTimer = 0; f.canCancel = false; f.lastAttackType = "punch"; f.hitTargets = new Set();
+        return;
+      }
+      if (f.punchCooldown <= 0 && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0) {
+        f.punchTimer = f.punchDuration; f.punchCooldown = 0.18;
+        f.kickTimer = 0; f.heavyTimer = 0; f.canCancel = false; f.lastAttackType = "punch"; f.hitTargets = new Set();
+      }
+    }
+
+    function triggerKick(f) {
+      if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
+      if (!f.onGround) {
+        if ((!f.airAttack || f.airAttack === "punch") && f.hurricaneTimer <= 0) { f.airAttack = "kick"; f.punchTimer = 0; f.kickTimer = 0.28; f.hitTargets = new Set(); }
+        return;
+      }
+      if (f.dashTimer > 0 && (!f.airAttack || f.airAttack === "punch") && f.hurricaneTimer <= 0) {
+        f.kickTimer = f.kickDuration; f.kickCooldown = 0.22;
+        f.punchTimer = 0; f.heavyTimer = 0; f.canCancel = false; f.lastAttackType = "kick"; f.hitTargets = new Set();
+        return;
+      }
+      const canCancelFromPunch = f.lastAttackType === "punch" && f.canCancel && f.cancelDelayTimer <= 0;
+      if (f.kickCooldown <= 0 && ((f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0) || canCancelFromPunch)) {
+        f.kickTimer = f.kickDuration; f.kickCooldown = 0.22;
+        f.punchTimer = 0; f.heavyTimer = 0; f.canCancel = false; f.lastAttackType = "kick"; f.hitTargets = new Set();
+      }
+    }
+
+    function triggerHeavy(f) {
+      if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
+      if (!f.onGround) {
+        if ((!f.airAttack || f.airAttack === "kick") && f.hurricaneTimer <= 0) { f.airAttack = "heavy"; f.punchTimer = 0; f.kickTimer = 0; f.heavyTimer = 0.32; f.hitTargets = new Set(); }
+        return;
+      }
+      if (f.dashTimer > 0 && (!f.airAttack || f.airAttack === "kick") && f.hurricaneTimer <= 0) {
+        f.airAttack = "heavy"; f.punchTimer = 0; f.kickTimer = 0; f.heavyTimer = 0.32; f.heavyCooldown = 0.34;
+        f.canCancel = false; f.lastAttackType = "heavy"; f.hitTargets = new Set();
+        return;
+      }
+      const canCancelFromKick = f.lastAttackType === "kick" && f.canCancel && f.cancelDelayTimer <= 0;
+      if (f.heavyCooldown <= 0 && ((f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0) || canCancelFromKick)) {
+        f.heavyTimer = f.heavyDuration; f.heavyCooldown = 0.34;
+        f.punchTimer = 0; f.kickTimer = 0; f.canCancel = false; f.lastAttackType = "heavy"; f.hitTargets = new Set();
+      }
+    }
+
+    function setKeyState(code, isDown) {
+      const wasDown = keys[code];
+      keys[code] = isDown;
+      if (!isDown) return;
+      if (!wasDown && (code === "KeyA" || code === "KeyD" || code === "ArrowLeft" || code === "ArrowRight")) {
+        const now = performance.now();
+        if (now - lastTapTime[code] <= DOUBLE_TAP_WINDOW) {
+          if (code === "KeyA") triggerDash(p1, -1);
+          else if (code === "KeyD") triggerDash(p1, 1);
+          else if (!aiEnabled && code === "ArrowLeft") triggerDash(p2, -1);
+          else if (!aiEnabled && code === "ArrowRight") triggerDash(p2, 1);
+          lastTapTime[code] = 0;
+        } else lastTapTime[code] = now;
+      }
+      if (code === "KeyL") triggerPunch(p1);
+      if (code === "Semicolon") triggerKick(p1);
+      if (code === "Quote") triggerHeavy(p1);
+      if (!wasDown && code === "KeyW" && !p1.onGround) triggerDoubleJump(p1, keys.KeyA, keys.KeyD);
+      if (!aiEnabled) {
+        if (code === "Numpad1") triggerPunch(p2);
+        if (code === "Numpad2") triggerKick(p2);
+        if (code === "Numpad3") triggerHeavy(p2);
+        if (!wasDown && code === "ArrowUp" && !p2.onGround) triggerDoubleJump(p2, keys.ArrowLeft, keys.ArrowRight);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code in keys) { e.preventDefault(); setKeyState(e.code, true); }
+    });
+
+    toggleJointsBtn.addEventListener("click", () => { showJoints = !showJoints; toggleJointsBtn.textContent = showJoints ? "關節：開" : "關節：關"; });
+    toggleSkeletonBtn.addEventListener("click", () => { skeletonMode = !skeletonMode; toggleSkeletonBtn.textContent = skeletonMode ? "骨架：開" : "骨架：關"; });
+    toggleHitboxBtn.addEventListener("click", () => { showHitboxes = !showHitboxes; toggleHitboxBtn.textContent = showHitboxes ? "判定框：開" : "判定框：關"; });
+    toggleAiBtn.addEventListener("click", () => { aiEnabled = !aiEnabled; toggleAiBtn.textContent = aiEnabled ? "2P：AI 對戰" : "2P：待機（雙人同機）"; });
+    aiDifficultyBtn.addEventListener("click", () => {
+      const order = ["low", "medium", "high"];
+      const labels = { low: "低", medium: "中", high: "高" };
+      const next = order[(order.indexOf(aiDifficulty) + 1) % order.length];
+      aiDifficulty = next;
+      aiDifficultyBtn.textContent = `AI 難度：${labels[next]}`;
+    });
+
+    // =========================================================
+    // 5. 碰撞、頓點、扣血、受擊框與勝利動作派發
+    // =========================================================
+    function spawnHitSpark(x, y, scale = 1.0, isBlock = false) {
+      hitSparks.push({ x, y, life: isBlock ? 0.16 : 0.14, maxLife: isBlock ? 0.16 : 0.14, scale, isBlock });
+    }
+
+    function assignVictoryPose(f) {
+      if (!f || f.isKo) return;
+      f.victoryTimer = 0;
+      if (f.rigMode === "GODZILLA") {
+        f.victoryPose = Math.random() < 0.5 ? "roar" : "stomp";
+      } else if (f.rigMode === "GUILE") {
+        f.victoryPose = "flip_sheathe";
+      } else if (f.rigMode === "SAZABI") {
+        f.victoryPose = "cross_arms";
+      } else {
+        const pool = ["cheer", "saber", "fist", "spin_hover", "double_slash"];
+        f.victoryPose = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
+
+    function getHurtboxBounds(f, isCrouching) {
+      const sizeScale = (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? (1.2 * 1.3 * 1.1) : 1;
+      return {
+        boxHalfW: 46 * sizeScale,
+        boxTop: f.y - (isCrouching ? 150 : 215) * sizeScale,
+        boxBottom: f.y - 10,
+      };
+    }
+
+    function isOpponentAttacking(defender) {
+      if (gameMode === "stage") {
+        if (defender === p1) {
+          return stageEnemies.some((e) => !e.isKo && (e.punchTimer > 0 || e.kickTimer > 0 || e.heavyTimer > 0 || e.airAttack !== null || e.hurricaneTimer > 0)) || projectiles.some((pr) => pr.owner !== p1);
+        }
+        return p1.punchTimer > 0 || p1.kickTimer > 0 || p1.heavyTimer > 0 || p1.airAttack !== null || p1.hurricaneTimer > 0 || projectiles.some((pr) => pr.owner === p1);
+      }
+      const opp = defender === p1 ? p2 : p1;
+      return opp.punchTimer > 0 || opp.kickTimer > 0 || opp.heavyTimer > 0 || opp.airAttack !== null || opp.hurricaneTimer > 0 || projectiles.some((pr) => pr.owner === opp);
+    }
+
+    function canFighterBlock(f) {
+      if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0) return false;
+      if (f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.hadoukenTimer > 0 || f.hurricaneTimer > 0 || f.airAttack) return false;
+      return f.isHoldingBack && isOpponentAttacking(f);
+    }
+
+    function applyHit(attacker, defender, hitX, hitY, damage, isKick, isLow) {
+      const canBlockState = defender.blockTimer > 0 || canFighterBlock(defender);
+      const isAirAttack = !attacker.onGround && attacker.hurricaneTimer <= 0;
+      const defendType = !defender.onGround ? "air" : (defender.isCrouching ? "crouch" : "stand");
+      let isBlocking = false;
+      if (canBlockState) {
+        if (isLow) isBlocking = defendType === "crouch";
+        else if (isAirAttack) isBlocking = defendType === "stand" || defendType === "air";
+        else isBlocking = true;
+      }
+      attacker.canCancel = true;
+      attacker.cancelDelayTimer = 0.05;
+      const pushDir = attacker.x <= defender.x ? 1 : -1;
+      const minBound = gameMode === "stage" ? cameraX + 46 : STAGE_LEFT;
+      const maxBound = gameMode === "stage" ? cameraX + LOGICAL_WIDTH - 46 : STAGE_RIGHT;
+      const defenderCornered = (pushDir === 1 && defender.x >= maxBound - 8) || (pushDir === -1 && defender.x <= minBound + 8);
+
+      if (isBlocking) {
+        defender.blockTimer = isKick ? 0.24 : 0.18;
+        defender.blockType = !defender.onGround ? "air" : (defender.isCrouching ? "crouch" : "stand");
+        defender.dashTimer = 0;
+        if (attacker.rigMode !== "GODZILLA" && (attacker.airAttack === "heavy" || (attacker.onGround && attacker.heavyTimer > 0))) {
+          attacker.recoilTimer = attacker.recoilDuration;
+          attacker.airAttack = null;
+          attacker.heavyTimer = 0; attacker.punchTimer = 0; attacker.kickTimer = 0;
+          attacker.hadoukenTimer = 0; attacker.hurricaneTimer = 0; attacker.dashTimer = 0;
+          attacker.canCancel = false; attacker.lastAttackType = null; attacker.cancelDelayTimer = 0;
+          attacker.vx = -pushDir * 240;
+        }
+        const blockKnockSpeed = isKick ? 210 : 145;
+        if (defenderCornered) {
+          defender.vx = 0;
+          if (!isAirAttack) { attacker.vx = -pushDir * blockKnockSpeed * 0.85; attacker.knockbackTimer = 0.16; }
+        } else defender.vx = pushDir * blockKnockSpeed;
+        hitstopTimer = 0.05;
+        spawnHitSpark(hitX, hitY, isKick ? 1.05 : 0.9, true);
+        playClashSfx();
+        return;
+      }
+
+      defender.hp = Math.max(0, defender.hp - damage);
+      defender.hitTimer = isKick ? 0.28 : 0.22;
+      defender.hitFlashTimer = 0.14;
+      defender.hitType = isLow ? "low" : "high";
+      defender.dashTimer = 0;
+      defender.knockbackTimer = 0.16;
+      const knockSpeed = isKick ? 260 : 175;
+      if (defenderCornered) {
+        defender.vx = 0;
+        if (!isAirAttack) { attacker.vx = -pushDir * knockSpeed * 0.7; attacker.knockbackTimer = 0.16; }
+      } else defender.vx = pushDir * knockSpeed;
+      attacker.combo += 1;
+      attacker.comboTimer = 1.6;
+      hitstopTimer = isKick ? 0.07 : 0.045;
+      spawnHitSpark(hitX, hitY, isKick ? 1.25 : 1.0, false);
+      playHitSfx(isKick);
+
+      if (gameMode === "versus" && (defender === p1 || defender === p2) && defender.hp <= 0 && gamePhase === "fighting") {
+        endRound(attacker === p1 || attacker === p1Partner ? p1 : p2);
+      } else if (gameMode === "stage") {
+        if (defender === p1 && defender.hp <= 0 && gamePhase === "fighting") {
+          gamePhase = "match_over"; p1.isKo = true; spawnRobotExplosion(p1); playKoSfx();
+          for (const e of stageEnemies) { if (!e.isKo) assignVictoryPose(e); }
+          showBanner("GAME OVER", "點擊右上「重來」再戰");
+        } else if (defender !== p1 && defender.hp <= 0) {
+          defender.isKo = true; spawnRobotExplosion(defender); playKoSfx();
+        }
+      }
+      updateHud();
+    }
+
+    function showBanner(title, sub = "") {
+      bannerText.textContent = title;
+      if (sub) { bannerSub.textContent = sub; bannerSub.classList.remove("hidden"); }
+      else bannerSub.classList.add("hidden");
+      bannerOverlay.classList.remove("hidden");
+      bannerText.classList.remove("banner-pop");
+      void bannerText.offsetWidth;
+      bannerText.classList.add("banner-pop");
+    }
+    function hideBanner() { bannerOverlay.classList.add("hidden"); }
+
+    function updateHud() {
+      const p1Pct = Math.max(0, Math.min(100, (p1.hp / (p1.maxHp || MAX_HP)) * 100));
+      const p2Pct = Math.max(0, Math.min(100, (p2.hp / (p2.maxHp || MAX_HP)) * 100));
+      p1HpEl.style.width = `${p1Pct}%`; p1TrailEl.style.width = `${p1Pct}%`;
+      p2HpEl.style.width = `${p2Pct}%`; p2TrailEl.style.width = `${p2Pct}%`;
+      if (p1SubHpEl && p1Partner) {
+        const p1sPct = Math.max(0, Math.min(100, (p1Partner.hp / (p1Partner.maxHp || MAX_HP)) * 100));
+        p1SubHpEl.style.width = `${p1sPct}%`; p1SubTrailEl.style.width = `${p1sPct}%`;
+      }
+      if (p2SubHpEl && p2Partner) {
+        const p2sPct = Math.max(0, Math.min(100, (p2Partner.hp / (p2Partner.maxHp || MAX_HP)) * 100));
+        p2SubHpEl.style.width = `${p2sPct}%`; p2SubTrailEl.style.width = `${p2sPct}%`;
+      }
+      p1ComboEl.textContent = p1.combo >= 2 ? `${p1.combo} HITS!` : "";
+      p2ComboEl.textContent = p2.combo >= 2 ? `${p2.combo} HITS!` : "";
+      if (p1RoundsEl) Array.from(p1RoundsEl.children).forEach((dot, idx) => { dot.classList.toggle("bg-amber-400", idx < p1.roundsWon); dot.classList.toggle("bg-slate-900/70", idx >= p1.roundsWon); });
+      if (p2RoundsEl) Array.from(p2RoundsEl.children).forEach((dot, idx) => { dot.classList.toggle("bg-amber-400", idx < p2.roundsWon); dot.classList.toggle("bg-slate-900/70", idx >= p2.roundsWon); });
+    }
+
+    function resetFighterForRound(f, x, facing) {
+      f.x = x; f.y = GROUND_Y; f.vx = 0; f.vy = 0; f.facing = facing; f.onGround = true;
+      f.hp = f.maxHp || MAX_HP; f.isKo = false; f.exploded = false;
+      f.victoryPose = null; f.victoryTimer = 0;
+      f.isCrouching = false; f.isHoldingBack = false; f.isBlockingStance = false;
+      f.punchTimer = 0; f.punchCooldown = 0; f.kickTimer = 0; f.kickCooldown = 0; f.heavyTimer = 0; f.heavyCooldown = 0;
+      f.hadoukenTimer = 0; f.hadoukenFired = false; f.hurricaneTimer = 0; f.hurricaneCooldown = 0; f.hurricaneHitCooldown = 0;
+      f.hitTimer = 0; f.hitFlashTimer = 0; f.knockbackTimer = 0; f.recoilTimer = 0; f.blockTimer = 0;
+      f.dashTimer = 0; f.landTimer = 0; f.jumpPrepTimer = 0; f.airJumpsLeft = 1; f.airAttack = null; f.airDashDone = false;
+      f.canCancel = false; f.cancelDelayTimer = 0; f.lastAttackType = null; f.hitTargets = new Set(); f.combo = 0; f.comboTimer = 0;
+    }
+
+    function startRound() {
+      resetFighterForRound(p1, 260, 1); resetFighterForRound(p2, 700, -1);
+      resetFighterForRound(p1Partner, 150, 1); resetFighterForRound(p2Partner, 810, -1);
+      projectiles.length = 0; hitSparks.length = 0; thrusterSparks.length = 0; landingRings.length = 0; explosionBlasts.length = 0; explodeParts.length = 0;
+      explodeShakeTimer = 0; roundTimer = 99; timerDisplay.textContent = "99"; gamePhase = "intro"; phaseTimer = 1.4;
+      showBanner(`ROUND ${roundNumber}`); updateHud();
+    }
+
+    function resetMatch() { p1.roundsWon = 0; p2.roundsWon = 0; roundNumber = 1; startRound(); }
+
+    function spawnStageWave() {
+      stageEnemies = []; stageGoArrow = false;
+      const count = stageWave >= 3 ? 3 : 2;
+      for (let i = 0; i < count; i++) {
+        const randomMode = STAGE_ENEMY_POOL[Math.floor(Math.random() * STAGE_ENEMY_POOL.length)];
+        const spawnX = cameraX + LOGICAL_WIDTH + 90 + i * 150;
+        const enemy = createFighter(spawnX, -1, { gi: "#ef4444", giShadow: "#b91c1c", belt: "#0f172a", glove: "#1e293b", fireInner: "#fef08a", fireOuter: "#f97316" });
+        enemy.rigMode = randomMode; enemy.hp = (randomMode === "SAZABI" || randomMode === "GODZILLA") ? 45 : 30; enemy.maxHp = enemy.hp; enemy.speed = 190;
+        stageEnemies.push(enemy);
+      }
+      showBanner(`WAVE ${stageWave}`, `敵人出現 x${count}`);
+      setTimeout(() => { if (gameMode === "stage" && gamePhase === "fighting") hideBanner(); }, 1100);
+    }
+
+    function startStageMode() {
+      resetFighterForRound(p1, 180, 1); p1.hp = MAX_HP;
+      projectiles.length = 0; hitSparks.length = 0; thrusterSparks.length = 0; landingRings.length = 0; explosionBlasts.length = 0; explodeParts.length = 0;
+      explodeShakeTimer = 0; cameraX = 0; stageWave = 1; stageEnemies = []; stageGoArrow = true; stageNextTriggerX = 480; stageCleared = false;
+      roundTimer = 99; timerDisplay.textContent = "STG"; gamePhase = "fighting";
+      statusBadge.textContent = "過關模式：向右前進！";
+      showBanner("STAGE 1", "GO! →");
+      setTimeout(() => { if (gameMode === "stage" && gamePhase === "fighting") hideBanner(); }, 1200);
+      updateHud();
+    }
+
+    function endRound(winner) {
+      gamePhase = "ko"; phaseTimer = 2.4; playKoSfx(); hitstopTimer = 0.22;
+      if (winner === p1) {
+        p2.isKo = true; spawnRobotExplosion(p2); p1.roundsWon += 1;
+        assignVictoryPose(p1); assignVictoryPose(p1Partner);
+        showBanner("K.O.!", "1P RYU WINS");
+      } else if (winner === p2) {
+        p1.isKo = true; spawnRobotExplosion(p1); p2.roundsWon += 1;
+        assignVictoryPose(p2); assignVictoryPose(p2Partner);
+        showBanner("K.O.!", "2P KEN WINS");
+      } else showBanner("DRAW", "TIME OVER");
+    }
+
+    function resolvePairPushbox(a, b) {
+      if ((!a.onGround || !b.onGround) && Math.abs(a.y - b.y) > 45) return;
+      const minX = gameMode === "stage" ? cameraX + 46 : STAGE_LEFT;
+      const maxX = gameMode === "stage" ? cameraX + LOGICAL_WIDTH - 46 : STAGE_RIGHT;
+      const dx = b.x - a.x; const absDx = Math.abs(dx);
+      if (absDx < PUSHBOX_MIN_DIST) {
+        const overlap = (PUSHBOX_MIN_DIST - absDx) * 0.5; const dir = dx >= 0 ? 1 : -1;
+        a.x -= dir * overlap; b.x += dir * overlap;
+        if (a.x < minX) { const push = minX - a.x; a.x = minX; b.x = Math.min(maxX, b.x + push); }
+        if (b.x > maxX) { const push = b.x - maxX; b.x = maxX; a.x = Math.max(minX, a.x - push); }
+        if (b.x < minX) { const push = minX - b.x; b.x = minX; a.x = Math.min(maxX, a.x + push); }
+        if (a.x > maxX) { const push = a.x - maxX; a.x = maxX; b.x = Math.max(minX, b.x - push); }
+      }
+    }
+
+    function resolvePushbox() {
+      const team1 = [p1, p1Partner]; const team2 = [p2, p2Partner];
+      for (const a of team1) for (const b of team2) resolvePairPushbox(a, b);
+    }
+
+    function getAttackHitbox(f) {
+      const cp = f.currentPose; const hipY = -58 + cp.bodyOffsetY * 0.85;
+      const rigScale = (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE;
+      const toWorld = (lx, ly) => ({ x: f.x + lx * f.facing * rigScale, y: f.y + ly * rigScale });
+      if (f.airAttack === "heavy" || (f.onGround && f.heavyTimer > 0)) {
+        const elbowX = 12 - Math.sin(cp.backArmUpper) * 22; const elbowY = hipY - 36 + Math.cos(cp.backArmUpper) * 22;
+        const total = cp.backArmUpper + cp.backArmLower;
+        return { pos: toWorld(elbowX - Math.sin(total) * 76, elbowY + Math.cos(total) * 76), radius: 42, isKick: true, isHeavy: true };
+      }
+      if (f.airAttack === "kick" || (f.onGround && f.kickTimer > 0) || f.hurricaneTimer > 0) {
+        const kneeX = 12 - Math.sin(cp.frontThigh) * 28; const kneeY = hipY + Math.cos(cp.frontThigh) * 28;
+        const total = cp.frontThigh + cp.frontCalf;
+        return { pos: toWorld(kneeX - Math.sin(total) * 36, kneeY + Math.cos(total) * 36), radius: 36, isKick: true, isHeavy: false };
+      }
+      const elbowX = 12 - Math.sin(cp.backArmUpper) * 22; const elbowY = hipY - 36 + Math.cos(cp.backArmUpper) * 22;
+      const total = cp.backArmUpper + cp.backArmLower;
+      return { pos: toWorld(elbowX - Math.sin(total) * 28, elbowY + Math.cos(total) * 28), radius: 32, isKick: false, isHeavy: false };
+    }
+
+    function checkMeleeHit(attacker, defender, attackerCrouching, defenderCrouching) {
+      if (defender.isKo) return;
+      if (attacker.hurricaneTimer > 0) {
+        if (attacker.hurricaneHitCooldown > 0) return;
+        if (Math.abs(attacker.x - defender.x) < 118 && Math.abs((attacker.y - 110) - (defender.y - 110)) < 120) {
+          attacker.hurricaneHitCooldown = 0.22;
+          applyHit(attacker, defender, (attacker.x + defender.x) / 2, attacker.y - 115, 7, true, false);
+        }
+        return;
+      }
+      if (!(attacker.punchTimer > 0 || attacker.kickTimer > 0 || attacker.heavyTimer > 0 || attacker.airAttack) || attacker.hitTargets.has(defender)) return;
+      let isActiveFrame = false;
+      if (!attacker.onGround) {
+        if (attacker.airAttack === "heavy") { const p = 1 - attacker.heavyTimer / 0.32; isActiveFrame = p >= 0.32 && p <= 0.64; }
+        else if (attacker.airAttack === "punch") isActiveFrame = (1 - attacker.punchTimer / 0.24) >= 0.15;
+        else if (attacker.airAttack === "kick") isActiveFrame = (1 - attacker.kickTimer / 0.28) >= 0.15;
+      } else if (attacker.heavyTimer > 0) {
+        const p = 1 - attacker.heavyTimer / attacker.heavyDuration;
+        isActiveFrame = attackerCrouching ? (p >= 0.48 && p <= 0.74) : (p >= 0.28 && p <= 0.58);
+      } else if (attacker.punchTimer > 0) {
+        const p = 1 - attacker.punchTimer / attacker.punchDuration; isActiveFrame = p >= 0.22 && p <= 0.55;
+      } else if (attacker.kickTimer > 0) {
+        const p = 1 - attacker.kickTimer / attacker.kickDuration; isActiveFrame = p >= 0.25 && p <= 0.58;
+      }
+      if (!isActiveFrame) return;
+      const hb = getAttackHitbox(attacker);
+      const { boxHalfW, boxTop, boxBottom } = getHurtboxBounds(defender, defenderCrouching);
+      const closestX = Math.max(defender.x - boxHalfW, Math.min(hb.pos.x, defender.x + boxHalfW));
+      const closestY = Math.max(boxTop, Math.min(hb.pos.y, boxBottom));
+      const dx = hb.pos.x - closestX; const dy = hb.pos.y - closestY;
+      if (dx * dx + dy * dy <= hb.radius * hb.radius) {
+        attacker.hitTargets.add(defender);
+        const damage = hb.isHeavy ? 4 : (hb.isKick ? 3 : 2);
+        applyHit(attacker, defender, (hb.pos.x + closestX) / 2, (hb.pos.y + closestY) / 2, damage, hb.isKick, attackerCrouching);
+      }
+    }
+
+    function checkExplodePartsHit(attacker) {
+      if (explodeParts.length === 0 || attacker.isKo || attacker.exploded) return;
+      if (!(attacker.punchTimer > 0 || attacker.kickTimer > 0 || attacker.heavyTimer > 0 || attacker.airAttack || attacker.hurricaneTimer > 0)) return;
+      const hb = getAttackHitbox(attacker); const hitDir = attacker.facing;
+      for (const ep of explodeParts) {
+        if (ep.kickCooldown > 0) continue;
+        const dx = ep.x - hb.pos.x; const dy = ep.y - hb.pos.y;
+        const hitDist = hb.radius + Math.max(ep.w, ep.h) * 0.42;
+        if (dx * dx + dy * dy <= hitDist * hitDist) {
+          ep.settled = false; ep.kickCooldown = 0.2;
+          if (hb.isHeavy) { ep.vx = hitDir * (280 + Math.random() * 140); ep.vy = -(430 + Math.random() * 120); ep.vr = hitDir * (14 + Math.random() * 6); spawnHitSpark(ep.x, ep.y, 0.72, false); }
+          else if (hb.isKick) { ep.vx = hitDir * (220 + Math.random() * 120); ep.vy = -(250 + Math.random() * 90); ep.vr = hitDir * (10 + Math.random() * 5); }
+          else { ep.vx = hitDir * (120 + Math.random() * 70); ep.vy = -(160 + Math.random() * 60); ep.vr = hitDir * (6 + Math.random() * 4); }
+        }
+      }
+    }
+
+    // =========================================================
+    // 6. 角色物理與姿態更新（含哥吉拉獨立函式）
+    // =========================================================
+    function updateFighterPhysics(f, dt, moveLeft, moveRight, crouching) {
+      f.animTime += dt * 3.2;
+      if (f.punchTimer > 0) f.punchTimer = Math.max(0, f.punchTimer - dt);
+      if (f.punchCooldown > 0) f.punchCooldown = Math.max(0, f.punchCooldown - dt);
+      if (f.kickTimer > 0) f.kickTimer = Math.max(0, f.kickTimer - dt);
+      if (f.kickCooldown > 0) f.kickCooldown = Math.max(0, f.kickCooldown - dt);
+      if (f.heavyTimer > 0) f.heavyTimer = Math.max(0, f.heavyTimer - dt);
+      if (f.heavyCooldown > 0) f.heavyCooldown = Math.max(0, f.heavyCooldown - dt);
+      if (f.hurricaneCooldown > 0) f.hurricaneCooldown = Math.max(0, f.hurricaneCooldown - dt);
+      if (f.hurricaneHitCooldown > 0) f.hurricaneHitCooldown = Math.max(0, f.hurricaneHitCooldown - dt);
+      if (f.landTimer > 0) f.landTimer = Math.max(0, f.landTimer - dt);
+      if (f.hitTimer > 0) f.hitTimer = Math.max(0, f.hitTimer - dt);
+      if (f.hitFlashTimer > 0) f.hitFlashTimer = Math.max(0, f.hitFlashTimer - dt);
+      if (f.knockbackTimer > 0) f.knockbackTimer = Math.max(0, f.knockbackTimer - dt);
+      if (f.recoilTimer > 0) f.recoilTimer = Math.max(0, f.recoilTimer - dt);
+      if (f.blockTimer > 0) f.blockTimer = Math.max(0, f.blockTimer - dt);
+      if (f.cancelDelayTimer > 0) f.cancelDelayTimer = Math.max(0, f.cancelDelayTimer - dt);
+      if (f.turnTimer > 0) f.turnTimer = Math.max(0, f.turnTimer - dt);
+      if (f.turnCooldown > 0) f.turnCooldown = Math.max(0, f.turnCooldown - dt);
+      if (f.facing !== f.lastFacing && f.hurricaneTimer <= 0) {
+        const p = f.currentPose;
+        const rigScale = (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE;
+        const headLocalX = Math.sin(p.torsoAngle) * 48 + Math.cos(p.torsoAngle) * 2;
+        const centerLocalX = headLocalX * 0.5;
+        const centerShiftWorld = 2 * f.lastFacing * centerLocalX * rigScale * p.breathScaleX;
+        const minBound = gameMode === "stage" ? cameraX + 46 : STAGE_LEFT;
+        const maxBound = gameMode === "stage" ? cameraX + LOGICAL_WIDTH - 46 : STAGE_RIGHT;
+        f.x = Math.max(minBound, Math.min(maxBound, f.x + centerShiftWorld));
+        f.turnTimer = f.turnDuration; f.turnCooldown = 0.35; f.lastFacing = f.facing;
+      }
+      if (f.comboTimer > 0) { f.comboTimer -= dt; if (f.comboTimer <= 0) { f.combo = 0; updateHud(); } }
+      f.isCrouching = crouching;
+      f.isHoldingBack = (f.facing === 1 && moveLeft && !moveRight) || (f.facing === -1 && moveRight && !moveLeft);
+      f.isBlockingStance = f.blockTimer > 0 || canFighterBlock(f);
+      if (f.isBlockingStance && f.blockTimer <= 0) f.blockType = !f.onGround ? "air" : (crouching ? "crouch" : "stand");
+
+      if (f.jumpPrepTimer > 0) {
+        f.jumpPrepTimer = Math.max(0, f.jumpPrepTimer - dt);
+        if (f.jumpPrepTimer <= 0 && f.onGround) {
+          f.onGround = false; f.vy = f.jumpVelocity;
+          f.jumpDir = moveRight && !moveLeft ? 1 : (moveLeft && !moveRight ? -1 : 0);
+          f.vx = f.jumpDir * f.jumpHorizSpeed;
+          if (f.rigMode !== "GODZILLA") {
+            spawnThrusterSparks(f, -f.jumpDir * 0.65, 1, 12);
+          }
+        }
+      }
+      if (f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0 && f.hadoukenTimer <= 0 && f.hurricaneTimer <= 0 && !f.airAttack) {
+        f.canCancel = false; f.lastAttackType = null; f.cancelDelayTimer = 0;
+      }
+      const isAttacking = f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.hadoukenTimer > 0 || f.hurricaneTimer > 0;
+      if (f.onGround) {
+        if (f.isBlockingStance && f.blockTimer <= 0) {
+          f.vx = 0;
+        } else if (f.hitTimer > 0 || f.recoilTimer > 0 || f.blockTimer > 0 || f.isKo || gamePhase !== "fighting") {
+          f.vx *= Math.pow(0.05, dt);
+        } else if (f.dashTimer > 0 && f.airAttack) {
+          f.dashTimer = Math.max(0, f.dashTimer - dt);
+          f.vx = f.dashDir * f.dashSpeed * 0.85;
+        } else if (f.dashTimer > 0 && (f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0)) {
+          // 前前／後後中輸入輕拳、輕腿或重攻都保留慣性滑行，不馬上停下
+          f.dashTimer = Math.max(0, f.dashTimer - dt);
+          f.vx = f.dashDir * f.dashSpeed * 0.85;
+        } else if (isAttacking) {
+          if (f.knockbackTimer > 0) f.vx *= Math.pow(0.05, dt);
+          else if (f.dashTimer > 0) { f.dashTimer = Math.max(0, f.dashTimer - dt); f.vx *= Math.pow(0.08, dt); }
+          else f.vx = 0;
+        } else if (f.dashTimer > 0) { f.dashTimer = Math.max(0, f.dashTimer - dt); f.vx = f.dashDir * f.dashSpeed; }
+        else if (f.jumpPrepTimer <= 0 && !crouching) { f.vx = 0; if (moveLeft) f.vx = -f.speed; if (moveRight) f.vx = f.speed; }
+        else f.vx = 0;
+      } else if (f.dashTimer > 0) { f.dashTimer = Math.max(0, f.dashTimer - dt); f.vx = f.dashDir * f.dashSpeed; f.vy = 0; }
+
+      f.x += f.vx * dt;
+      if (!f.onGround && f.dashTimer <= 0) { f.vy += f.gravity * dt; f.y += f.vy * dt; }
+      if (gameMode === "stage") {
+        const minX = f === p1 ? cameraX + 46 : cameraX - 240;
+        if (f === p1 && stageEnemies.length > 0) {
+          f.x = Math.max(minX, Math.min(cameraX + LOGICAL_WIDTH - 46, f.x));
+        } else {
+          f.x = Math.max(minX, f.x);
+        }
+      } else {
+        f.x = Math.max(STAGE_LEFT, Math.min(STAGE_RIGHT, f.x));
+      }
+      if (f.y >= GROUND_Y) {
+        if (!f.onGround) {
+          f.onGround = true; f.vy = 0; f.airJumpsLeft = 1; f.airAttack = null; f.airDashDone = false; f.landTimer = 0.08;
+          spawnLandingRing(f);
+          if (f.rigMode === "GODZILLA" || f.rigMode === "SAZABI") {
+            explodeShakeTimer = Math.max(explodeShakeTimer, 0.14);
+          }
+        }
+        f.y = GROUND_Y;
+      }
+    }
+
+    function updateFighterPose(f, dt, crouching) {
+      const breath = Math.sin(f.animTime);
+      const pose = createEmptyPose();
+      if (f.isKo) {
+        pose.bodyOffsetY = 66; pose.torsoAngle = -1.45; pose.headAngle = -0.3;
+        pose.frontArmUpper = -1.1; pose.frontArmLower = -0.2; pose.backArmUpper = -0.9; pose.backArmLower = -0.3;
+        pose.frontThigh = -1.35; pose.frontCalf = 0.08; pose.backThigh = -1.2; pose.backCalf = 0.1;
+      } else if (f.victoryPose) {
+        const prevVt = f.victoryTimer || 0;
+        f.victoryTimer = prevVt + dt;
+        const vt = f.victoryTimer;
+        if (f.victoryPose === "roar") {
+          // 哥吉拉專屬：仰天咆哮
+          pose.bodyOffsetY = 12 - Math.sin(vt * 7) * 3;
+          pose.torsoAngle = -0.38 + Math.sin(vt * 14) * 0.06;
+          pose.headAngle = -0.52 + Math.sin(vt * 18) * 0.08;
+          pose.frontArmUpper = -1.35; pose.frontArmLower = -0.55;
+          pose.backArmUpper = -1.15; pose.backArmLower = -0.45;
+          pose.frontThigh = -0.55; pose.frontCalf = 0.45;
+          pose.backThigh = 0.42; pose.backCalf = -0.15;
+          if (Math.random() < 0.08) spawnThrusterSparks(f, 0.2, -1, 3);
+        } else if (f.victoryPose === "stomp") {
+          // 哥吉拉專屬：高舉右腳重踏地面震波
+          if (vt < 0.55) {
+            const k = Math.sin((vt / 0.55) * (Math.PI / 2));
+            pose.bodyOffsetY = 14 - 8 * k;
+            pose.torsoAngle = -0.22 * k;
+            pose.headAngle = -0.18 * k;
+            pose.frontThigh = -0.68 - 1.15 * k;
+            pose.frontCalf = 0.58 + 0.65 * k;
+            pose.backArmUpper = -0.9; pose.frontArmUpper = -0.7;
+          } else {
+            if (prevVt < 0.55) {
+              spawnLandingRing(f);
+              explodeShakeTimer = Math.max(explodeShakeTimer, 0.24);
+            }
+            const after = Math.min(1, (vt - 0.55) / 0.22);
+            pose.bodyOffsetY = 6 + 22 * after;
+            pose.torsoAngle = -0.22 + 0.52 * after;
+            pose.headAngle = -0.18 + 0.1 * after;
+            pose.frontThigh = -1.83 + 1.25 * after;
+            pose.frontCalf = 1.23 - 0.65 * after;
+            pose.backArmUpper = -0.9; pose.frontArmUpper = -0.7;
+          }
+        } else if (f.victoryPose === "flip_sheathe") {
+          // 異端專屬：空中前空翻著地＋單膝蹲低帥氣收刀
+          if (vt < 0.62) {
+            const k = vt / 0.62;
+            pose.bodyOffsetY = 14 - Math.sin(k * Math.PI) * 78;
+            pose.bodyFlipAngle = k * Math.PI * 2;
+            pose.frontThigh = -1.35; pose.frontCalf = 1.65;
+            pose.backThigh = -1.15; pose.backCalf = 1.55;
+            pose.backArmUpper = -1.4; pose.frontArmUpper = -0.8;
+          } else {
+            if (prevVt < 0.62) spawnLandingRing(f);
+            pose.bodyOffsetY = 44;
+            pose.bodyFlipAngle = 0;
+            pose.torsoAngle = 0.32;
+            pose.headAngle = -0.24;
+            pose.backArmUpper = 0.58; pose.backArmLower = -0.35;
+            pose.frontArmUpper = -0.75; pose.frontArmLower = -1.25;
+            pose.frontThigh = -1.42; pose.frontCalf = 1.48;
+            pose.backThigh = 0.42; pose.backCalf = 1.28;
+          }
+        } else if (f.victoryPose === "cross_arms") {
+          // 沙薩比專屬：雙手抱胸／交叉護胸＋微後仰＋偶爾噴射待機火花
+          pose.bodyOffsetY = 14;
+          pose.torsoAngle = -0.12 + Math.sin(vt * 2.4) * 0.025;
+          pose.headAngle = -0.18 + Math.sin(vt * 2.4) * 0.02;
+          pose.frontArmUpper = -0.82; pose.frontArmLower = -2.05;
+          pose.backArmUpper = -0.98; pose.backArmLower = -1.92;
+          pose.frontThigh = -0.48; pose.frontCalf = 0.38;
+          pose.backThigh = 0.42; pose.backCalf = -0.12;
+          if (Math.random() < 0.03) spawnThrusterSparks(f, -f.facing * 0.3, 0.8, 2);
+        } else if (f.victoryPose === "spin_hover") {
+          // 隨機池：原地 360 度旋轉噴射起飛／浮空
+          pose.bodyOffsetY = 14 - Math.min(48, vt * 42) + Math.sin(vt * 5) * 8;
+          pose.bodyFlipAngle = Math.sin(vt * 3) * 0.12;
+          pose.torsoAngle = 0.05;
+          pose.headAngle = -0.08;
+          pose.frontArmUpper = -2.1; pose.frontArmLower = -0.25;
+          pose.backArmUpper = -2.1; pose.backArmLower = -0.25;
+          pose.frontThigh = -0.3; pose.frontCalf = 0.55;
+          pose.backThigh = 0.25; pose.backCalf = 0.45;
+          if (Math.random() < 0.18) spawnThrusterSparks(f, -f.facing * 0.15, 1, 3);
+        } else if (f.victoryPose === "double_slash") {
+          // 隨機池：連揮兩刀慶祝＋最後指天
+          if (vt < 0.32) {
+            const k = vt / 0.32;
+            pose.torsoAngle = 0.38 * Math.sin(k * Math.PI);
+            pose.backArmUpper = -2.4 + 2.8 * k;
+            pose.backArmLower = -0.15;
+          } else if (vt < 0.64) {
+            const k = (vt - 0.32) / 0.32;
+            pose.torsoAngle = -0.22 + 0.62 * k;
+            pose.backArmUpper = 0.4 - 2.9 * k;
+            pose.backArmLower = -0.15;
+          } else {
+            pose.bodyOffsetY = 12;
+            pose.torsoAngle = -0.12;
+            pose.headAngle = -0.22;
+            pose.backArmUpper = -2.85; pose.backArmLower = -0.08;
+            pose.frontArmUpper = 0.2; pose.frontArmLower = -1.6;
+          }
+        } else if (f.victoryPose === "saber") {
+          // 隨機池：高舉光劍
+          pose.bodyOffsetY = 12;
+          pose.torsoAngle = -0.08;
+          pose.headAngle = -0.22;
+          pose.backArmUpper = -2.85; pose.backArmLower = -0.08;
+          pose.frontArmUpper = 0.22; pose.frontArmLower = -1.55;
+        } else if (f.victoryPose === "fist") {
+          // 隨機池：單手握拳點頭
+          pose.bodyOffsetY = 14;
+          pose.torsoAngle = 0.16;
+          pose.headAngle = Math.sin(vt * 4) * 0.12;
+          pose.backArmUpper = -1.45; pose.backArmLower = -0.65;
+          pose.frontArmUpper = 0.15; pose.frontArmLower = -1.7;
+        } else {
+          // 隨機池預設 cheer：歡呼小跳
+          const hop = Math.abs(Math.sin(vt * 6.5)) * 22;
+          pose.bodyOffsetY = 14 - hop;
+          pose.torsoAngle = 0.08;
+          pose.headAngle = -0.2;
+          pose.frontArmUpper = -2.45; pose.frontArmLower = -0.25;
+          pose.backArmUpper = -2.45; pose.backArmLower = -0.25;
+        }
+      } else if (f.hitTimer > 0) {
+        if (crouching) {
+          pose.bodyOffsetY = 44; pose.torsoAngle = -0.32; pose.headAngle = -0.24;
+          pose.frontArmUpper = -0.85; pose.frontArmLower = -0.55; pose.backArmUpper = -1.05; pose.backArmLower = -0.45;
+          pose.frontThigh = -1.42; pose.frontCalf = 1.48; pose.backThigh = 0.42; pose.backCalf = 1.28;
+        } else if (f.hitType === "low") {
+          pose.bodyOffsetY = 16; pose.torsoAngle = 0.72; pose.headAngle = 0.18;
+          pose.frontArmUpper = 0.35; pose.frontArmLower = -1.68; pose.backArmUpper = -1.08; pose.backArmLower = -0.22;
+          pose.frontThigh = -0.82; pose.frontCalf = 0.62; pose.backThigh = -0.18; pose.backCalf = 0.28;
+        } else {
+          pose.bodyOffsetY = 12; pose.torsoAngle = -0.34; pose.headAngle = -0.25;
+          pose.frontArmUpper = -0.95; pose.frontArmLower = -0.45; pose.backArmUpper = -1.15; pose.backArmLower = -0.35;
+          pose.frontThigh = -0.42; pose.frontCalf = 0.45; pose.backThigh = 0.38; pose.backCalf = 0.15;
+        }
+      } else if (f.recoilTimer > 0) {
+        const p = 1 - f.recoilTimer / f.recoilDuration;
+        pose.bodyOffsetY = crouching ? 44 : 18;
+        pose.torsoAngle = (crouching ? 0.18 : 0) - 0.30 * Math.sin(p * Math.PI);
+        pose.headAngle = 0.12 * Math.sin(p * Math.PI);
+        pose.backArmUpper = -1.05 - 2.4 * Math.sin(p * Math.PI); pose.backArmLower = -0.7;
+        pose.frontArmUpper = -0.9; pose.frontArmLower = -1.35;
+        if (crouching) { pose.frontThigh = -1.42; pose.frontCalf = 1.48; pose.backThigh = 0.42; pose.backCalf = 1.28; }
+      } else if (f.isBlockingStance) {
+        pose.bodyOffsetY = f.blockType === "crouch" ? 44 : 16;
+        pose.torsoAngle = f.blockType === "stand" ? -0.06 : 0.16;
+        pose.frontArmUpper = -0.58; pose.frontArmLower = -2.18; pose.backArmUpper = -0.95; pose.backArmLower = -2.02;
+        if (f.blockType === "crouch") { pose.frontThigh = -1.42; pose.frontCalf = 1.48; pose.backThigh = 0.42; pose.backCalf = 1.28; }
+        else if (f.blockType === "air") { pose.frontThigh = -1.32; pose.frontCalf = 1.62; pose.backThigh = -0.92; pose.backCalf = 1.48; }
+      } else if (!f.onGround) {
+        if (f.airAttack === "heavy") {
+          const p = 1 - f.heavyTimer / 0.32;
+          if (p < 0.28) {
+            // 階段 1：雙手將光劍高舉至頭後上方蓄力
+            const k = Math.sin((p / 0.28) * (Math.PI / 2));
+            pose.bodyOffsetY = 8 - 4 * k;
+            pose.torsoAngle = -0.18 - 0.14 * k;
+            pose.headAngle = 0.08 + 0.06 * k;
+            pose.backArmUpper = -2.45 - 0.35 * k;
+            pose.backArmLower = -0.25;
+            pose.frontArmUpper = -2.15 - 0.25 * k;
+            pose.frontArmLower = -0.45;
+            pose.frontThigh = -0.58;
+            pose.frontCalf = 0.72;
+            pose.backThigh = 0.28;
+            pose.backCalf = 0.65;
+          } else if (p < 0.58) {
+            // 階段 2：順暢加速下劈至身前斜下方
+            const k = Math.sin(((p - 0.28) / 0.30) * (Math.PI / 2));
+            pose.bodyOffsetY = 4 + 12 * k;
+            pose.torsoAngle = -0.32 + 0.84 * k;
+            pose.headAngle = 0.14 - 0.38 * k;
+            pose.backArmUpper = -2.80 + 2.38 * k;
+            pose.backArmLower = -0.25 + 0.15 * k;
+            pose.frontArmUpper = -2.40 + 2.15 * k;
+            pose.frontArmLower = -0.45 - 0.25 * k;
+            pose.frontThigh = -0.58 - 0.68 * k;
+            pose.frontCalf = 0.72 + 0.82 * k;
+            pose.backThigh = 0.28 - 1.15 * k;
+            pose.backCalf = 0.65 + 0.88 * k;
+          } else {
+            // 階段 3：劈過壓低跟進，維持此揮劍動作直到落地
+            const k = Math.min(1, (p - 0.58) / 0.22);
+            pose.bodyOffsetY = 16 + 4 * k;
+            pose.torsoAngle = 0.52 + 0.22 * k;
+            pose.headAngle = -0.24 - 0.08 * k;
+            pose.backArmUpper = -0.42 + 0.58 * k;
+            pose.backArmLower = -0.10;
+            pose.frontArmUpper = -0.25 + 0.45 * k;
+            pose.frontArmLower = -0.70 - 0.18 * k;
+            pose.frontThigh = -1.26 - 0.12 * k;
+            pose.frontCalf = 1.54 + 0.08 * k;
+            pose.backThigh = -0.87 - 0.12 * k;
+            pose.backCalf = 1.53 + 0.06 * k;
+          }
+        } else if (f.airAttack === "punch") {
+          pose.bodyOffsetY = 10;
+          pose.torsoAngle = 0.32;
+          pose.headAngle = -0.18;
+          pose.backArmUpper = -1.35;
+          pose.backArmLower = -0.05;
+          pose.frontArmUpper = 0.25;
+          pose.frontArmLower = -1.65;
+          pose.frontThigh = -1.15;
+          pose.frontCalf = 1.42;
+          pose.backThigh = -0.35;
+          pose.backCalf = 1.15;
+        } else if (f.airAttack === "kick") {
+          if (f.jumpDir === 0) {
+            // 垂直跳踢
+            pose.bodyOffsetY = 8;
+            pose.torsoAngle = -0.32;
+            pose.headAngle = 0.22;
+            pose.frontArmUpper = 0.25;
+            pose.frontArmLower = -1.65;
+            pose.backArmUpper = -0.65;
+            pose.backArmLower = -1.25;
+            pose.frontThigh = -1.78;
+            pose.frontCalf = 0.08;
+            pose.backThigh = -0.55;
+            pose.backCalf = 1.45;
+          } else {
+            // 斜跳飛踢
+            pose.bodyOffsetY = 12;
+            pose.torsoAngle = -0.45;
+            pose.headAngle = 0.32;
+            pose.frontArmUpper = 0.32;
+            pose.frontArmLower = -1.55;
+            pose.backArmUpper = -0.82;
+            pose.backArmLower = -0.95;
+            pose.frontThigh = -1.28;
+            pose.frontCalf = 0.06;
+            pose.backThigh = -1.15;
+            pose.backCalf = 1.62;
+          }
+        } else if (f.dashTimer > 0) {
+          if (f.dashDir !== f.facing) {
+            // 空中後衝
+            pose.bodyOffsetY = 24;
+            pose.torsoAngle = 0.24;
+            pose.headAngle = -0.18;
+            pose.frontArmUpper = -0.95;
+            pose.frontArmLower = -0.35;
+            pose.backArmUpper = 0.22;
+            pose.backArmLower = -1.95;
+            pose.frontThigh = -0.78;
+            pose.frontCalf = 0.08;
+            pose.backThigh = 0.88;
+            pose.backCalf = -0.82;
+          } else {
+            // 空中前衝
+            pose.bodyOffsetY = 20;
+            pose.torsoAngle = 0.62;
+            pose.headAngle = -0.35;
+            pose.frontArmUpper = -0.78;
+            pose.frontArmLower = -1.52;
+            pose.backArmUpper = 1.15;
+            pose.backArmLower = -0.45;
+            pose.frontThigh = -1.25;
+            pose.frontCalf = 1.25;
+            pose.backThigh = 0.92;
+            pose.backCalf = 0.08;
+          }
+        } else if (f.airDashDone) {
+          // 空中衝刺收招：護頭收膝下落姿態直到落地
+          pose.bodyOffsetY = 12;
+          pose.torsoAngle = 0.08;
+          pose.headAngle = -0.05;
+          pose.frontArmUpper = -0.65;
+          pose.frontArmLower = -2.15;
+          pose.backArmUpper = -1.15;
+          pose.backArmLower = -1.95;
+          pose.frontThigh = -1.35;
+          pose.frontCalf = 1.65;
+          pose.backThigh = 0.12;
+          pose.backCalf = 0.18;
+        } else {
+          // 垂直起跳 / 最高點縮腿 / 跳躍下落伸腿
+          const nearApex = Math.abs(f.vy) < 190;
+          if (nearApex) {
+            pose.bodyOffsetY = 18;
+            pose.torsoAngle = 0.48;
+            pose.headAngle = 0.14;
+            pose.frontArmUpper = 0.05;
+            pose.frontArmLower = -0.45;
+            pose.backArmUpper = -0.35;
+            pose.backArmLower = -0.35;
+            pose.frontThigh = -1.42;
+            pose.frontCalf = 1.82;
+            pose.backThigh = -1.28;
+            pose.backCalf = 1.78;
+          } else {
+            pose.bodyOffsetY = 6;
+            pose.torsoAngle = 0.18;
+            pose.headAngle = -0.12;
+            pose.frontArmUpper = -0.15;
+            pose.frontArmLower = -1.85;
+            pose.backArmUpper = -0.85;
+            pose.backArmLower = -1.2;
+            pose.frontThigh = -1.55;
+            pose.frontCalf = 1.45;
+            pose.backThigh = 0.08;
+            pose.backCalf = 0.15;
+          }
+        }
+      } else if (f.landTimer > 0) {
+        pose.bodyOffsetY = 30; pose.torsoAngle = 0.34; pose.frontThigh = -0.95; pose.frontCalf = 0.98; pose.backThigh = 0.72; pose.backCalf = 0.12;
+      } else if (f.dashTimer > 0) {
+        pose.bodyOffsetY = 26; pose.torsoAngle = f.dashDir !== f.facing ? 0.24 : 0.62;
+        pose.frontThigh = f.dashDir !== f.facing ? -0.78 : -1.25; pose.frontCalf = f.dashDir !== f.facing ? 0.08 : 1.25;
+        pose.backThigh = 0.88; pose.backCalf = f.dashDir !== f.facing ? -0.82 : 0.08;
+        if (f.punchTimer > 0) {
+          const progress = 1 - f.punchTimer / f.punchDuration;
+          const thrust = progress < 0.22 ? Math.sin((progress / 0.22) * (Math.PI / 2)) : (progress < 0.5 ? 1 : Math.max(0, Math.cos(((progress - 0.5) / 0.5) * (Math.PI / 2))));
+          pose.backArmUpper = -0.58 + (-1.57 - -0.58) * thrust;
+          pose.backArmLower = -1.35 * (1 - thrust);
+        } else if (f.kickTimer > 0) {
+          const progress = 1 - f.kickTimer / f.kickDuration;
+          const thrust = progress < 0.25 ? Math.sin((progress / 0.25) * (Math.PI / 2)) : (progress < 0.52 ? 1 : Math.max(0, Math.cos(((progress - 0.52) / 0.48) * (Math.PI / 2))));
+          pose.bodyOffsetY = 14 - 10 * thrust;
+          pose.torsoAngle = 0.26 + (-0.48 - 0.26) * thrust;
+          pose.frontThigh = -0.68 + (-2.05 - -0.68) * thrust;
+          pose.frontCalf = 0.58 * (1 - thrust);
+        }
+      } else if (crouching) {
+        pose.bodyOffsetY = 44; pose.torsoAngle = 0.35;
+        pose.frontThigh = -1.42; pose.frontCalf = 1.48; pose.backThigh = 0.42; pose.backCalf = 1.28;
+        if (f.kickTimer > 0) { pose.frontThigh = -1.52; pose.frontCalf = 0.06; pose.torsoAngle = -0.25; }
+        else if (f.punchTimer > 0) { pose.backArmUpper = -1.57; pose.backArmLower = 0; }
+        else if (f.heavyTimer > 0) {
+          const p = 1 - f.heavyTimer / f.heavyDuration;
+          if (p < 0.28) {
+            // 階段 1：身體後傾，把光劍往後拉蓄力
+            const k = Math.sin((p / 0.28) * (Math.PI / 2));
+            pose.bodyOffsetY = 44 + 4 * k;
+            pose.torsoAngle = 0.35 - 0.58 * k;
+            pose.headAngle = -0.18 + 0.18 * k;
+            pose.backArmUpper = -0.58 + 1.15 * k;
+            pose.backArmLower = -1.35 + 0.25 * k;
+            pose.frontArmUpper = 0.12 - 0.55 * k;
+            pose.frontArmLower = -1.68 + 0.22 * k;
+          } else if (p < 0.62) {
+            // 階段 2：猛然向前突刺到底（帶微停頓展現力量感）
+            const k = Math.sin(Math.min(1, (p - 0.28) / 0.16) * (Math.PI / 2));
+            pose.bodyOffsetY = 48 - 2 * k;
+            pose.torsoAngle = -0.23 + 0.85 * k;
+            pose.headAngle = -0.28 * k;
+            pose.backArmUpper = 0.57 - 2.18 * k;
+            pose.backArmLower = -1.10 * (1 - k);
+            pose.frontArmUpper = -0.43 + 0.85 * k;
+            pose.frontArmLower = -1.46 + 0.48 * k;
+          } else {
+            // 階段 3：流暢收劍回到蹲姿待機
+            const k = (p - 0.62) / 0.38;
+            pose.bodyOffsetY = 46 - 2 * k;
+            pose.torsoAngle = 0.62 - 0.27 * k;
+            pose.headAngle = -0.28 + 0.10 * k;
+            pose.backArmUpper = -1.61 + 1.03 * k;
+            pose.backArmLower = -1.35 * k;
+            pose.frontArmUpper = 0.42 - 0.30 * k;
+            pose.frontArmLower = -0.98 - 0.70 * k;
+          }
+        }
+      } else if (f.heavyTimer > 0) {
+        const p = 1 - f.heavyTimer / f.heavyDuration;
+        if (p < 0.22) { pose.torsoAngle = -0.22; pose.backArmUpper = -2.6; pose.backArmLower = -0.35; }
+        else if (p < 0.50) { pose.torsoAngle = 0.45; pose.backArmUpper = -0.9; pose.backArmLower = -0.12; }
+        else { pose.torsoAngle = 0.52; pose.backArmUpper = 0.5; pose.backArmLower = -0.1; }
+      } else if (f.punchTimer > 0) {
+        const progress = 1 - f.punchTimer / f.punchDuration;
+        const thrust = progress < 0.22 ? Math.sin((progress / 0.22) * (Math.PI / 2)) : (progress < 0.5 ? 1 : Math.max(0, Math.cos(((progress - 0.5) / 0.5) * (Math.PI / 2))));
+        pose.backArmUpper = -0.58 + (-1.57 - -0.58) * thrust; pose.backArmLower = -1.35 * (1 - thrust);
+      } else if (f.kickTimer > 0) {
+        const progress = 1 - f.kickTimer / f.kickDuration;
+        const thrust = progress < 0.25 ? Math.sin((progress / 0.25) * (Math.PI / 2)) : (progress < 0.52 ? 1 : Math.max(0, Math.cos(((progress - 0.52) / 0.48) * (Math.PI / 2))));
+        pose.bodyOffsetY = 14 - 10 * thrust; pose.torsoAngle = 0.26 + (-0.48 - 0.26) * thrust;
+        pose.frontThigh = -0.68 + (-2.05 - -0.68) * thrust; pose.frontCalf = 0.58 * (1 - thrust);
+      } else if (Math.abs(f.vx) > 10) {
+        const w = Math.sin(f.animTime * 2.8);
+        pose.bodyOffsetY = 16 + Math.abs(w) * 4; pose.torsoAngle = f.vx * f.facing > 0 ? 0.42 : -0.10;
+        pose.frontThigh = -0.45 + w * 0.45; pose.frontCalf = 0.35 + Math.max(0, -w) * 0.35;
+        pose.backThigh = 0.45 - w * 0.45; pose.backCalf = 0.35 + Math.max(0, w) * 0.35;
+      } else {
+        pose.bodyOffsetY = 14; pose.breathScaleX = 1 - breath * 0.015; pose.breathScaleY = 1 + breath * 0.032;
+        pose.torsoAngle = 0.26 + breath * 0.02; pose.headAngle = -0.18 - breath * 0.02;
+        pose.frontArmUpper = 0.12 + breath * 0.04; pose.frontArmLower = -1.68 - breath * 0.03;
+      }
+
+      const t = 1 - Math.exp(-36 * dt);
+      for (const k in pose) {
+        if (k === "bodyFlipAngle") f.currentPose[k] = pose[k];
+        else f.currentPose[k] += (pose[k] - f.currentPose[k]) * t;
+      }
+      const isPunching = (f.onGround && f.punchTimer > 0) || f.airAttack === "punch";
+      const isKicking = (f.onGround && f.kickTimer > 0) || f.airAttack === "kick" || f.hurricaneTimer > 0;
+      if (f.onGround && f.dashTimer <= 0 && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0) {
+        f.airAttack = null;
+      }
+      f.currentPose.punchPower = isPunching ? 1 : f.currentPose.punchPower * Math.pow(0.01, dt);
+      f.currentPose.kickPower = isKicking ? 1 : f.currentPose.kickPower * Math.pow(0.01, dt);
+    }
+
+    function updateFighterAi(f, target, dt) {
+      let left = false, right = false, crouch = false;
+      if (gamePhase !== "fighting" || f.isKo || f.hitTimer > 0 || f.recoilTimer > 0) return { left, right, crouch };
+      const dist = Math.abs(target.x - f.x);
+      f.aiDecisionTimer -= dt;
+      f.aiCooldown = Math.max(0, f.aiCooldown - dt);
+      if (dist > 160) { left = target.x < f.x; right = target.x > f.x; }
+      else if (f.aiCooldown <= 0) {
+        const r = Math.random();
+        if (r < 0.45) triggerPunch(f);
+        else if (r < 0.78) triggerKick(f);
+        else triggerHeavy(f);
+        f.aiCooldown = 0.55;
+      }
+      return { left, right, crouch };
+    }
+
+    function updateAi(dt) { return updateFighterAi(p2, p1, dt); }
+
+    function update(dt) {
+      if (isPaused) return;
+      if (explodeShakeTimer > 0) explodeShakeTimer = Math.max(0, explodeShakeTimer - dt);
+      for (let i = hitSparks.length - 1; i >= 0; i--) {
+        hitSparks[i].life -= dt;
+        if (hitSparks[i].life <= 0) hitSparks.splice(i, 1);
+      }
+      for (let i = landingRings.length - 1; i >= 0; i--) {
+        landingRings[i].life -= dt;
+        if (landingRings[i].life <= 0) landingRings.splice(i, 1);
+      }
+      for (let i = explosionBlasts.length - 1; i >= 0; i--) {
+        explosionBlasts[i].life -= dt;
+        if (explosionBlasts[i].life <= 0) explosionBlasts.splice(i, 1);
+      }
+      for (let i = thrusterSparks.length - 1; i >= 0; i--) {
+        const sp = thrusterSparks[i];
+        sp.life -= dt;
+        if (sp.life <= 0) { thrusterSparks.splice(i, 1); continue; }
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+        sp.vx *= Math.pow(0.18, dt); sp.vy *= Math.pow(0.18, dt);
+      }
+      for (let i = explodeParts.length - 1; i >= 0; i--) {
+        const ep = explodeParts[i];
+        if (ep.kickCooldown > 0) ep.kickCooldown = Math.max(0, ep.kickCooldown - dt);
+        if (gameMode === "stage" && ep.x < cameraX - 240) { explodeParts.splice(i, 1); continue; }
+        if (!ep.settled) {
+          ep.vy += 1250 * dt; ep.x += ep.vx * dt; ep.y += ep.vy * dt; ep.angle += ep.vr * dt;
+          if (ep.y >= GROUND_Y - 10) {
+            ep.y = GROUND_Y - 10; ep.vy = -ep.vy * 0.42; ep.vx *= 0.76; ep.vr *= 0.74;
+            if (Math.abs(ep.vy) < 35 && Math.abs(ep.vx) < 18) { ep.vy = 0; ep.vx = 0; ep.vr = 0; ep.settled = true; }
+          }
+        }
+      }
+      if (hitstopTimer > 0) { hitstopTimer = Math.max(0, hitstopTimer - dt); return; }
+
+      if (gameMode === "stage") {
+        const p1Crouch = keys.KeyS && p1.onGround && gamePhase === "fighting";
+        if (keys.KeyW) triggerJump(p1);
+        updateFighterPhysics(p1, dt, keys.KeyA, keys.KeyD, p1Crouch);
+        if (stageEnemies.length === 0) { const desiredCamX = Math.max(cameraX, p1.x - 320); cameraX += (desiredCamX - cameraX) * Math.min(1, dt * 8); }
+        if (gamePhase === "fighting" && !stageCleared && stageEnemies.length === 0 && p1.x >= stageNextTriggerX) spawnStageWave();
+        for (let i = stageEnemies.length - 1; i >= 0; i--) {
+          const e = stageEnemies[i];
+          if (e.isKo) { stageEnemies.splice(i, 1); continue; }
+          if (e.onGround && e.hurricaneTimer <= 0) e.facing = p1.x >= e.x ? 1 : -1;
+          const ai = updateFighterAi(e, p1, dt);
+          updateFighterPhysics(e, dt, ai.left, ai.right, ai.crouch);
+          if (gamePhase === "fighting") {
+            checkMeleeHit(p1, e, p1Crouch, ai.crouch); checkMeleeHit(e, p1, ai.crouch, p1Crouch);
+            checkExplodePartsHit(p1); checkExplodePartsHit(e); resolvePairPushbox(p1, e);
+          }
+          updateFighterPose(e, dt, ai.crouch);
+        }
+        if (stageEnemies.length === 0 && !stageGoArrow && !stageCleared && gamePhase === "fighting") {
+          stageWave += 1; stageGoArrow = true; stageNextTriggerX = p1.x + 480; showBanner("GO! →", "繼續前進！");
+          setTimeout(() => { if (gameMode === "stage" && gamePhase === "fighting") hideBanner(); }, 900);
+        }
+        if (p1.onGround && p1.hurricaneTimer <= 0) {
+          if (stageEnemies.length > 0 && p1.turnCooldown <= 0) {
+            let minFrontDist = Infinity, minBackDist = Infinity;
+            for (const e of stageEnemies) {
+              const dx = e.x - p1.x; const d = Math.abs(dx);
+              if (dx * p1.facing >= 0) { if (d < minFrontDist) minFrontDist = d; }
+              else { if (d < minBackDist) minBackDist = d; }
+            }
+            if (minFrontDist === Infinity || minBackDist + 40 < minFrontDist) p1.facing = -p1.facing;
+          } else if (stageEnemies.length === 0) p1.facing = 1;
+        }
+        updateFighterPose(p1, dt, p1Crouch);
+        return;
+      }
+
+      if (gamePhase === "intro") {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0.55 && bannerText.textContent !== "FIGHT!") showBanner("FIGHT!");
+        if (phaseTimer <= 0) { gamePhase = "fighting"; hideBanner(); }
+      } else if (gamePhase === "fighting") {
+        timerDisplay.textContent = "99";
+      } else if (gamePhase === "ko") {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) {
+          if (p1.roundsWon >= 2 || p2.roundsWon >= 2) { gamePhase = "match_over"; showBanner(p1.roundsWon >= 2 ? "1P CHAMPION" : "2P CHAMPION", "點擊右上「重來」再戰"); }
+          else { roundNumber += 1; startRound(); }
+        }
+      }
+      if (p1.onGround && p1.hurricaneTimer <= 0) p1.facing = p2.x >= p1.x ? 1 : -1;
+      if (p2.onGround && p2.hurricaneTimer <= 0) p2.facing = p1.x >= p2.x ? 1 : -1;
+      const p1Crouch = keys.KeyS && p1.onGround && gamePhase === "fighting";
+      let p2Left = keys.ArrowLeft, p2Right = keys.ArrowRight, p2Crouch = keys.ArrowDown && p2.onGround && gamePhase === "fighting";
+      let p1SubLeft = false, p1SubRight = false, p1SubCrouch = false, p2SubLeft = false, p2SubRight = false, p2SubCrouch = false;
+      if (aiEnabled) {
+        const ai = updateAi(dt); p2Left = ai.left; p2Right = ai.right; p2Crouch = ai.crouch;
+        const ai1Sub = updateFighterAi(p1Partner, p2, dt); p1SubLeft = ai1Sub.left; p1SubRight = ai1Sub.right; p1SubCrouch = ai1Sub.crouch;
+        const ai2Sub = updateFighterAi(p2Partner, p1, dt); p2SubLeft = ai2Sub.left; p2SubRight = ai2Sub.right; p2SubCrouch = ai2Sub.crouch;
+      }
+      if (keys.KeyW) triggerJump(p1);
+      if (!aiEnabled && keys.ArrowUp) triggerJump(p2);
+      updateFighterPhysics(p1, dt, keys.KeyA, keys.KeyD, p1Crouch);
+      updateFighterPhysics(p2, dt, p2Left, p2Right, p2Crouch);
+      updateFighterPhysics(p1Partner, dt, p1SubLeft, p1SubRight, p1SubCrouch);
+      updateFighterPhysics(p2Partner, dt, p2SubLeft, p2SubRight, p2SubCrouch);
+      if (gamePhase === "fighting") {
+        const team1 = [{ f: p1, crouch: p1Crouch }, { f: p1Partner, crouch: p1Partner.isCrouching }];
+        const team2 = [{ f: p2, crouch: p2Crouch }, { f: p2Partner, crouch: p2Partner.isCrouching }];
+        for (const a of team1) for (const d of team2) checkMeleeHit(a.f, d.f, a.crouch, d.crouch);
+        for (const a of team2) for (const d of team1) checkMeleeHit(a.f, d.f, a.crouch, d.crouch);
+        checkExplodePartsHit(p1); checkExplodePartsHit(p2); checkExplodePartsHit(p1Partner); checkExplodePartsHit(p2Partner);
+      }
+      resolvePushbox();
+      updateFighterPose(p1, dt, p1Crouch); updateFighterPose(p2, dt, p2Crouch);
+      if (p1Partner.onGround && p1Partner.hurricaneTimer <= 0) p1Partner.facing = p2.x >= p1Partner.x ? 1 : -1;
+      if (p2Partner.onGround && p2Partner.hurricaneTimer <= 0) p2Partner.facing = p1.x >= p2Partner.x ? 1 : -1;
+      updateFighterPose(p1Partner, dt, p1SubCrouch); updateFighterPose(p2Partner, dt, p2SubCrouch);
+    }
+
+    // =========================================================
+    // 7. 繪製背景（bg1.png）、角色（完全保留備份 61 精準比例）與特效
+    // =========================================================
+    function drawStage(viewLeft = 0, viewWidth = LOGICAL_WIDTH) {
+      if (bgImgLoaded && bgImg.naturalWidth > 0 && bgImg.naturalHeight > 0) {
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        ctx.beginPath(); ctx.rect(viewLeft, 0, viewWidth, LOGICAL_HEIGHT); ctx.clip();
+        const imgW = bgImg.naturalWidth; const imgH = bgImg.naturalHeight;
+        const scale = Math.max(LOGICAL_WIDTH / imgW, LOGICAL_HEIGHT / imgH);
+        const drawW = Math.ceil(imgW * scale); const drawH = Math.ceil(imgH * scale);
+        const drawY = LOGICAL_HEIGHT - drawH;
+        if (bg0ImgLoaded && bg0Img.naturalWidth > 0 && bg0Img.naturalHeight > 0) {
+          const bg0Scale = Math.max(scale * 1.05, viewWidth / bg0Img.naturalWidth);
+          const bg0W = Math.ceil(bg0Img.naturalWidth * bg0Scale); const bg0H = Math.ceil(bg0Img.naturalHeight * bg0Scale);
+          ctx.drawImage(bg0Img, Math.floor((LOGICAL_WIDTH - bg0W) * 0.5), 0, bg0W, bg0H);
+        }
+        const scrollX = gameMode === "stage" ? cameraX : 0;
+        const startOffset = ((Math.floor(viewLeft) + scrollX) % drawW + drawW) % drawW;
+        for (let x = Math.floor(viewLeft) - startOffset - drawW; x < viewLeft + viewWidth + drawW; x += drawW) {
+          ctx.drawImage(bgImg, Math.floor(x) - 1, drawY, drawW + 2, drawH);
+        }
+        ctx.restore(); return;
+      }
+      const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      sky.addColorStop(0, "#1e1b4b"); sky.addColorStop(0.45, "#9a3412"); sky.addColorStop(0.85, "#ea580c"); sky.addColorStop(1, "#fdba74");
+      ctx.fillStyle = sky; ctx.fillRect(viewLeft, 0, viewWidth, GROUND_Y);
+    }
+
+    function drawBeamSaber(bladeLen) {
+      ctx.fillStyle = "#475569"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+      ctx.fillRect(-4, 16, 8, 18); ctx.strokeRect(-4, 16, 8, 18);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(-7, 32, 14, 4);
+      ctx.save(); ctx.shadowColor = "#fb7185"; ctx.shadowBlur = 18; ctx.fillStyle = "rgba(244, 63, 94, 0.85)";
+      ctx.beginPath(); ctx.moveTo(-6, 36); ctx.lineTo(6, 36); ctx.lineTo(4, 36 + bladeLen - 8); ctx.lineTo(0, 36 + bladeLen + 8); ctx.lineTo(-4, 36 + bladeLen - 8); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.moveTo(-2.5, 36); ctx.lineTo(2.5, 36); ctx.lineTo(1.5, 36 + bladeLen - 4); ctx.lineTo(0, 36 + bladeLen + 3); ctx.lineTo(-1.5, 36 + bladeLen - 4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLimb(len, width, color) {
+      ctx.fillStyle = color; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(-width / 2, -6, width, len + 12, width / 2); ctx.fill(); ctx.stroke();
+    }
+
+    function drawJointDot(color = "#22d3ee") {
+      if (!showJoints && !skeletonMode) return;
+      ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = color; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, skeletonMode ? 4.8 : 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+
+    function drawBoneSegment(len, color = "#22d3ee") {
+      if (!showJoints && !skeletonMode) return;
+      ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = skeletonMode ? 6.5 : 4.5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, len); ctx.stroke();
+      ctx.strokeStyle = color; ctx.lineWidth = skeletonMode ? 3.5 : 2.2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, len); ctx.stroke(); ctx.restore();
+    }
+
+    function drawFighter(f) {
+      if (f.exploded) return;
+      const p = f.currentPose; const pal = f.palette; const parts = getFighterParts(f); const skin = "#f7c296";
+      const rigScale = (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE;
+      ctx.save();
+      const shouldShake = (f.recoilTimer > 0 || f.hitTimer > 0) && hitstopTimer <= 0;
+      const shakeX = shouldShake ? Math.sin(performance.now() * 0.09) * 4.5 : 0;
+      const shakeY = shouldShake ? Math.cos(performance.now() * 0.12) * 2.5 : 0;
+      ctx.translate(f.x + shakeX, f.y + shakeY);
+      const spinFlip = f.hurricaneTimer > 0 ? (Math.floor(f.hurricaneSpinTime / 0.09) % 2 === 0 ? 1 : -1) : 1;
+      const turnProg = f.turnTimer > 0 && f.hurricaneTimer <= 0 ? 1 - f.turnTimer / f.turnDuration : 1;
+      const turnWave = Math.sin(turnProg * Math.PI);
+      const turnHeadDelay = turnProg < 0.35 ? -1 : 1;
+      ctx.scale(f.facing * spinFlip * rigScale, rigScale);
+      ctx.save(); ctx.fillStyle = "rgba(0,0,0,0.42)";
+      const shadowScale = Math.max(0.42, 1 - (GROUND_Y - f.y) / 280);
+      ctx.beginPath(); ctx.ellipse(0, (GROUND_Y - f.y) / rigScale, 44 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+      const hipY = -58 + p.bodyOffsetY * 0.85;
+      ctx.translate(0, hipY); ctx.rotate(p.bodyFlipAngle);
+      const punchStretch = 1 + p.punchPower * 0.28; const punchSize = 1 + p.punchPower * 0.42;
+      const kickStretch = 1 + p.kickPower * 0.26; const kickSize = 1 + p.kickPower * 0.36;
+      if (skeletonMode) { ctx.save(); ctx.globalAlpha = 0.32; }
+
+      // 哥吉拉專屬尾巴（掛在胯部後方，放在身體與雙腿最底層，會隨呼吸輕微上下擺動）
+      if (f.rigMode === "GODZILLA") {
+        ctx.save();
+        ctx.translate(-16, -44);
+        const tailWag = Math.sin(f.animTime * 1.4) * 0.08 + (f.isKo ? 0.25 : 0);
+        ctx.rotate(tailWag);
+        if (parts.tail && parts.tail.loaded) {
+          const tailH = 72 * 2;
+          const tailAspect = parts.tail.img.naturalWidth && parts.tail.img.naturalHeight
+            ? parts.tail.img.naturalWidth / parts.tail.img.naturalHeight
+            : 1.8;
+          const tailW = tailH * tailAspect;
+          ctx.drawImage(parts.tail.img, -tailW + 18, -tailH * 0.55, tailW, tailH);
+        }
+        drawBoneSegment(-56, "#2dd4bf");
+        drawJointDot("#2dd4bf");
+        ctx.restore();
+      }
+
+      ctx.save(); ctx.scale(p.breathScaleX, p.breathScaleY);
+      ctx.save(); ctx.translate(12 - turnWave * 16, -36 + turnWave * 2); ctx.rotate(p.backArmUpper + turnWave * 0.25);
+      if (parts.rightUpperArm.loaded) {
+        const armScale = f.rigMode === "GODZILLA" ? 0.72 : (f.rigMode === "CHUNLI" ? 1.1 : (f.rigMode === "GUILE" ? 1.1 * 1.2 : (f.rigMode === "HONDA" ? 1.2 : (f.rigMode === "GQ" ? 1.2 * 1.1 : (f.rigMode === "OPTIMUS" ? 1.3 : (f.rigMode === "EVA01" ? 1.4 * 1.1 : (f.rigMode === "OO" || f.rigMode === "SAZABI" ? 1.5 : 1)))))));
+        const uh = 32 * armScale * punchStretch;
+        const uw = (f.rigMode === "HONDA" || f.rigMode === "GUILE" || f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "EVA01" || f.rigMode === "OO" || f.rigMode === "OPTIMUS" || f.rigMode === "GQ") && parts.rightUpperArm.img.naturalWidth && parts.rightUpperArm.img.naturalHeight
+          ? uh * (parts.rightUpperArm.img.naturalWidth / parts.rightUpperArm.img.naturalHeight)
+          : 28 * armScale;
+        const rightUpperArmX = f.rigMode === "GODZILLA" ? -uw * 0.35 : (f.rigMode === "SAZABI" ? -uw * 0.24 : (f.rigMode === "OO" ? -uw * 0.36 : (f.rigMode === "OPTIMUS" || f.rigMode === "GQ" ? -uw * 0.42 : -uw * 0.72)));
+        const rightUpperArmY = f.rigMode === "EVA01" ? -28 : (f.rigMode === "OO" ? -26 : (f.rigMode === "OPTIMUS" ? -22 : (f.rigMode === "SAZABI" || f.rigMode === "GQ" ? -14 : (f.rigMode === "GODZILLA" ? -8 : (f.rigMode === "CHUNLI" ? -16 : -12)))));
+        const rightUpperArmDeg = f.rigMode === "GODZILLA" ? 18 : (f.rigMode === "SAZABI" ? 15 : (f.rigMode === "OO" || f.rigMode === "GQ" ? 10 : -10));
+        ctx.save(); ctx.rotate(rightUpperArmDeg * Math.PI / 180); ctx.drawImage(parts.rightUpperArm.img, rightUpperArmX, rightUpperArmY, uw, uh); ctx.restore();
+      } else drawLimb(22 * punchStretch, 20, skin);
+      drawBoneSegment(22 * punchStretch, "#f472b6"); drawJointDot("#f472b6");
+      ctx.translate(0, 22 * punchStretch); ctx.rotate(p.backArmLower);
+      if (f.rigMode !== "GODZILLA" && (f.heavyTimer > 0 || f.airAttack === "heavy" || f.recoilTimer > 0 || f.victoryPose === "saber" || f.victoryPose === "double_slash")) drawBeamSaber(68);
+      if (parts.rightForearm.loaded) {
+        const forearmScale = f.rigMode === "GODZILLA" ? 0.78 : (f.rigMode === "HONDA" ? 1.2 * 1.2 : (f.rigMode === "CHUNLI" ? 1.2 * 1.1 : (f.rigMode === "GUILE" ? 1.2 : (f.rigMode === "OO" ? 1.1 : (f.rigMode === "OPTIMUS" ? 1.05 : 1)))));
+        const fh = 38 * forearmScale * punchStretch;
+        const aspect = parts.rightForearm.img.naturalWidth && parts.rightForearm.img.naturalHeight ? parts.rightForearm.img.naturalWidth / parts.rightForearm.img.naturalHeight : 0.65;
+        const fw = fh * aspect * punchSize;
+        ctx.save();
+        const rightForearmDeg = f.rigMode === "CHUNLI" || f.rigMode === "OPTIMUS" ? 30 : (f.rigMode === "HONDA" || f.rigMode === "VOLTRON" ? 25 : 35);
+        const rightForearmX = f.rigMode === "CHUNLI" ? -fw * 0.44 : (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "OO" ? -fw * 0.34 : (f.rigMode === "HONDA" || f.rigMode === "GUILE" || f.rigMode === "OPTIMUS" || f.rigMode === "VOLTRON" ? -fw * 0.36 : -fw * 0.22));
+        const rightForearmY = f.rigMode === "HONDA" ? -24 : (f.rigMode === "OO" ? -16 : (f.rigMode === "CHUNLI" || f.rigMode === "GUILE" ? -15 : (f.rigMode === "OPTIMUS" ? -14 : -9)));
+        ctx.rotate(rightForearmDeg * Math.PI / 180); ctx.drawImage(parts.rightForearm.img, rightForearmX, rightForearmY, fw, fh); ctx.restore();
+      } else { drawLimb(20 * punchStretch, 18, skin); ctx.fillStyle = pal.glove; ctx.beginPath(); ctx.arc(0, 23 * punchStretch, 12.5 * punchSize, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      drawBoneSegment(22 * punchStretch, "#f472b6"); drawJointDot("#f472b6"); ctx.restore();
+      ctx.restore();
+
+      ctx.save(); ctx.translate(12, 0); ctx.rotate(p.frontThigh);
+      if (f.rigMode === "GODZILLA") {
+        // 哥吉拉：右小腿圖層在右大腿之下，且右大腿與右小腿皆往右移
+        ctx.save(); ctx.translate(0, 28 * kickStretch); ctx.rotate(p.frontCalf);
+        if (parts.rightCalf.loaded) {
+          const ch = 40 * 1.18 * kickStretch;
+          const aspect = parts.rightCalf.img.naturalWidth && parts.rightCalf.img.naturalHeight ? parts.rightCalf.img.naturalWidth / parts.rightCalf.img.naturalHeight : 0.9;
+          const cw = ch * aspect * kickSize;
+          ctx.save(); ctx.rotate(5 * Math.PI / 180); ctx.drawImage(parts.rightCalf.img, -cw * 0.28, -8, cw, ch); ctx.restore();
+        } else drawLimb(24 * kickStretch, 26, pal.gi);
+        drawBoneSegment(28 * kickStretch, "#4ade80"); drawJointDot("#4ade80"); ctx.restore();
+        if (parts.rightThigh.loaded) {
+          const th = 38 * 1.18 * kickStretch;
+          const tw = parts.rightThigh.img.naturalWidth && parts.rightThigh.img.naturalHeight ? th * (parts.rightThigh.img.naturalWidth / parts.rightThigh.img.naturalHeight) : 36;
+          ctx.save(); ctx.rotate(10 * Math.PI / 180); ctx.drawImage(parts.rightThigh.img, -tw / 2 + 8, -6, tw, th); ctx.restore();
+        } else drawLimb(28 * kickStretch, 30, pal.gi);
+        drawBoneSegment(28 * kickStretch, "#4ade80"); drawJointDot("#4ade80");
+        ctx.restore();
+      } else {
+        if (parts.rightThigh.loaded) {
+          const thighScale = 1;
+          const th = 38 * thighScale * kickStretch;
+          const tw = f.rigMode === "SAZABI" && parts.rightThigh.img.naturalWidth && parts.rightThigh.img.naturalHeight ? th * (parts.rightThigh.img.naturalWidth / parts.rightThigh.img.naturalHeight) : 36;
+          const rightThighX = f.rigMode === "HONDA" ? -tw / 2 + 4 : -tw / 2;
+          ctx.save(); ctx.rotate(10 * Math.PI / 180); ctx.drawImage(parts.rightThigh.img, rightThighX, -6, tw, th); ctx.restore();
+        } else drawLimb(28 * kickStretch, 30, pal.gi);
+        drawBoneSegment(28 * kickStretch, "#4ade80"); drawJointDot("#4ade80");
+        ctx.save(); ctx.translate(0, 28 * kickStretch); ctx.rotate(p.frontCalf);
+        if (parts.rightCalf.loaded) {
+          const calfScale = 1;
+          const ch = 40 * calfScale * kickStretch;
+          const aspect = parts.rightCalf.img.naturalWidth && parts.rightCalf.img.naturalHeight ? parts.rightCalf.img.naturalWidth / parts.rightCalf.img.naturalHeight : 0.9;
+          const cw = ch * aspect * kickSize;
+          const rightCalfX = f.rigMode === "SAZABI" ? -cw * 0.42 : (f.rigMode === "VOLTRON" ? -cw * 0.38 : -cw * 0.28);
+          ctx.save(); ctx.rotate(10 * Math.PI / 180); ctx.drawImage(parts.rightCalf.img, rightCalfX, -8, cw, ch); ctx.restore();
+        } else drawLimb(24 * kickStretch, 26, pal.gi);
+        drawBoneSegment(28 * kickStretch, "#4ade80"); drawJointDot("#4ade80"); ctx.restore(); ctx.restore();
+      }
+
+      ctx.save(); ctx.translate(-8, 0); ctx.rotate(p.backThigh);
+      if (f.rigMode !== "GODZILLA") {
+        if (parts.leftThigh.loaded) {
+          const th = 38;
+          const tw = f.rigMode === "SAZABI" && parts.leftThigh.img.naturalWidth && parts.leftThigh.img.naturalHeight ? th * (parts.leftThigh.img.naturalWidth / parts.leftThigh.img.naturalHeight) : 34;
+          const leftThighX = f.rigMode === "VOLTRON" ? -tw * 0.62 : -tw * 0.52;
+          ctx.save(); ctx.rotate(-20 * Math.PI / 180); ctx.drawImage(parts.leftThigh.img, leftThighX, -6, tw, th); ctx.restore();
+        } else drawLimb(28, 28, pal.giShadow);
+        drawBoneSegment(28, "#38bdf8"); drawJointDot("#38bdf8");
+      }
+      ctx.save(); ctx.translate(0, 28); ctx.rotate(p.backCalf);
+      const useRightCalfForLeft = (
+        f.rigMode !== "VOLTRON" &&
+        ((f.onGround && Math.abs(f.vx) > 10) || f.dashTimer > 0) &&
+        f.hitTimer <= 0 && f.recoilTimer <= 0 && !f.isBlockingStance &&
+        f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0 && !f.isCrouching && !f.isKo
+      );
+      if (useRightCalfForLeft && parts.rightCalf.loaded) {
+        const calfScale = f.rigMode === "GODZILLA" ? 1.18 : 1;
+        const ch = 40 * calfScale;
+        const aspect = parts.rightCalf.img.naturalWidth && parts.rightCalf.img.naturalHeight ? parts.rightCalf.img.naturalWidth / parts.rightCalf.img.naturalHeight : 0.9;
+        const cw = ch * aspect;
+        const rightCalfX = (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? -cw * 0.42 : -cw * 0.28;
+        ctx.save(); ctx.rotate(10 * Math.PI / 180); ctx.drawImage(parts.rightCalf.img, rightCalfX, -8, cw, ch); ctx.restore();
+      } else if (parts.leftCalf.loaded) {
+        const calfScale = f.rigMode === "GODZILLA" ? 1.18 : 1;
+        const ch = 40 * calfScale;
+        const aspect = parts.leftCalf.img.naturalWidth && parts.leftCalf.img.naturalHeight ? parts.leftCalf.img.naturalWidth / parts.leftCalf.img.naturalHeight : 0.9;
+        const cw = ch * aspect;
+        ctx.save();
+        const leftCalfDeg = f.rigMode === "OPTIMUS" ? -15 : -20;
+        ctx.rotate(leftCalfDeg * Math.PI / 180);
+        const flipLeftCalf = (f.isCrouching && f.onGround) || (!f.onGround && f.airAttack !== null);
+        const isVoltronMoving = (
+          f.rigMode === "VOLTRON" &&
+          ((f.onGround && Math.abs(f.vx) > 10) || f.dashTimer > 0) &&
+          f.hitTimer <= 0 && f.recoilTimer <= 0 && !f.isBlockingStance &&
+          f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0 && !f.isCrouching && !f.isKo
+        );
+        if (flipLeftCalf) {
+          ctx.rotate(40 * Math.PI / 180); ctx.scale(-1, 1);
+          const leftCalfFlipX = f.rigMode === "VOLTRON" ? -cw * 0.52 : -cw * 0.62;
+          ctx.drawImage(parts.leftCalf.img, leftCalfFlipX, -8, cw, ch);
+        } else if (isVoltronMoving) {
+          ctx.rotate(20 * Math.PI / 180); ctx.scale(-1, 1);
+          ctx.drawImage(parts.leftCalf.img, -cw * 0.48, -8, cw, ch);
+        } else {
+          const leftCalfX = f.rigMode === "VOLTRON" ? -cw * 0.62 : -cw * 0.72;
+          ctx.drawImage(parts.leftCalf.img, leftCalfX, -8, cw, ch);
+        }
+        ctx.restore();
+      } else drawLimb(24, 24, pal.giShadow);
+      drawBoneSegment(28, "#38bdf8"); drawJointDot("#38bdf8"); ctx.restore(); ctx.restore();
+
+      ctx.save(); ctx.scale(p.breathScaleX, p.breathScaleY);
+      ctx.save(); ctx.rotate(p.torsoAngle);
+      if (parts.body.loaded) {
+        const baseBh = 68;
+        const aspect = parts.body.img.naturalWidth && parts.body.img.naturalHeight ? parts.body.img.naturalWidth / parts.body.img.naturalHeight : 0.72;
+        const bodyScale = f.rigMode === "GODZILLA" ? 1.28 * 1.1 : (f.rigMode === "VOLTRON" ? 1.05 : 1);
+        const bw = baseBh * aspect * bodyScale;
+        const bh = (f.rigMode === "HONDA" ? baseBh * 0.9 : baseBh) * bodyScale;
+        const bodyY = f.rigMode === "GODZILLA" ? -bh + 24 : (f.rigMode === "SAZABI" ? -bh + 18 : -bh + 14);
+        if (f.rigMode === "GODZILLA") {
+          ctx.save();
+          ctx.rotate(-20 * Math.PI / 180);
+          ctx.drawImage(parts.body.img, -bw / 2, bodyY, bw, bh);
+          ctx.restore();
+        } else {
+          ctx.drawImage(parts.body.img, -bw / 2, bodyY, bw, bh);
+        }
+      } else { ctx.fillStyle = pal.gi; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(-24, -50, 48, 56, 12); ctx.fill(); ctx.stroke(); }
+      drawBoneSegment(-48, "#facc15"); drawJointDot("#facc15");
+      const headOffsetX = f.rigMode === "GODZILLA" ? 16 : 2;
+      ctx.save(); ctx.translate(headOffsetX - turnWave * 6, -48); ctx.rotate(p.headAngle + (f.turnTimer > 0 ? turnWave * 0.12 : 0));
+      if (f.turnTimer > 0 && f.hurricaneTimer <= 0) ctx.scale(turnHeadDelay, 1);
+      drawBoneSegment(-28, "#facc15"); drawJointDot("#facc15");
+      drawGundamHead(f); ctx.restore(); ctx.restore();
+
+      if (f.rigMode === "GODZILLA") {
+        // 哥吉拉：左大腿圖層在身體與左小腿之上，並往左移
+        ctx.save(); ctx.translate(-8, 0); ctx.rotate(p.backThigh);
+        if (parts.leftThigh.loaded) {
+          const th = 38 * 1.18;
+          const tw = parts.leftThigh.img.naturalWidth && parts.leftThigh.img.naturalHeight ? th * (parts.leftThigh.img.naturalWidth / parts.leftThigh.img.naturalHeight) : 34;
+          ctx.save(); ctx.rotate(-20 * Math.PI / 180); ctx.drawImage(parts.leftThigh.img, -tw * 0.68, -6, tw, th); ctx.restore();
+        } else drawLimb(28, 28, pal.giShadow);
+        drawBoneSegment(28, "#38bdf8"); drawJointDot("#38bdf8");
+        ctx.restore();
+      }
+
+      ctx.save(); ctx.translate(-10 + turnWave * 18, -36 + turnWave * 2); ctx.rotate(p.frontArmUpper - turnWave * 0.22);
+      if (parts.leftUpperArm.loaded) {
+        const armScale = f.rigMode === "GODZILLA" ? 0.72 : (f.rigMode === "CHUNLI" ? 1.1 : (f.rigMode === "GUILE" ? 1.1 * 1.2 : (f.rigMode === "HONDA" ? 1.2 : (f.rigMode === "GQ" ? 1.2 * 1.1 : (f.rigMode === "OPTIMUS" ? 1.3 : (f.rigMode === "EVA01" ? 1.4 * 1.1 : (f.rigMode === "OO" || f.rigMode === "SAZABI" ? 1.5 : 1)))))));
+        const uh = 32 * armScale;
+        const uw = (f.rigMode === "HONDA" || f.rigMode === "GUILE" || f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "EVA01" || f.rigMode === "OO" || f.rigMode === "OPTIMUS" || f.rigMode === "GQ") && parts.leftUpperArm.img.naturalWidth && parts.leftUpperArm.img.naturalHeight
+          ? uh * (parts.leftUpperArm.img.naturalWidth / parts.leftUpperArm.img.naturalHeight)
+          : 28 * armScale;
+        ctx.save();
+        const leftUpperArmDeg = f.rigMode === "CHUNLI" ? -20 : (f.rigMode === "OPTIMUS" || f.rigMode === "GQ" ? -15 : -10);
+        const leftUpperArmX = f.rigMode === "GODZILLA" ? -uw / 2 : (f.rigMode === "OO" || f.rigMode === "SAZABI" ? -uw / 2 - 12 : (f.rigMode === "CHUNLI" || f.rigMode === "OPTIMUS" || f.rigMode === "VOLTRON" || f.rigMode === "GQ" ? -uw / 2 - 4 : (f.rigMode === "HONDA" ? -uw / 2 - 5 : -uw / 2)));
+        const leftUpperArmY = f.rigMode === "GODZILLA" ? -4 : (f.rigMode === "EVA01" || f.rigMode === "SAZABI" ? -22 : (f.rigMode === "OO" ? -20 : (f.rigMode === "OPTIMUS" ? -18 : (f.rigMode === "GQ" ? -16 : (f.rigMode === "CHUNLI" ? -14 : -6)))));
+        ctx.rotate(leftUpperArmDeg * Math.PI / 180); ctx.drawImage(parts.leftUpperArm.img, leftUpperArmX, leftUpperArmY, uw, uh); ctx.restore();
+      } else drawLimb(22, 22, skin);
+      drawBoneSegment(22, "#fb923c"); drawJointDot("#fb923c");
+      ctx.translate(0, 22); ctx.rotate(p.frontArmLower);
+      if (parts.leftForearm.loaded) {
+        const forearmScale = f.rigMode === "GODZILLA" ? 0.78 : (f.rigMode === "HONDA" ? 1.2 * 1.2 : (f.rigMode === "CHUNLI" ? 1.2 * 1.1 : (f.rigMode === "GUILE" ? 1.2 : (f.rigMode === "OO" ? 1.1 : (f.rigMode === "OPTIMUS" ? 1.05 : 1)))));
+        const fh = 38 * forearmScale;
+        const aspect = parts.leftForearm.img.naturalWidth && parts.leftForearm.img.naturalHeight ? parts.leftForearm.img.naturalWidth / parts.leftForearm.img.naturalHeight : 0.65;
+        const fw = fh * aspect;
+        ctx.save();
+        const leftForearmDeg = f.rigMode === "OO" || f.rigMode === "OPTIMUS" ? 5 : (f.rigMode === "HONDA" ? -10 : (f.rigMode === "GQ" ? 10 : (f.rigMode === "CHUNLI" || f.rigMode === "GUILE" || f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "EVA01" || f.rigMode === "VOLTRON" ? 0 : 20)));
+        const leftForearmX = f.rigMode === "HONDA" || f.rigMode === "VOLTRON" ? -fw * 0.58 : (f.rigMode === "GQ" ? -fw * 0.36 : -fw * 0.48);
+        const leftForearmY = f.rigMode === "HONDA" ? -22 : (f.rigMode === "CHUNLI" ? -12 : (f.rigMode === "GUILE" || f.rigMode === "OO" ? -14 : (f.rigMode === "OPTIMUS" ? -11 : -6)));
+        ctx.rotate(leftForearmDeg * Math.PI / 180); ctx.drawImage(parts.leftForearm.img, leftForearmX, leftForearmY, fw, fh); ctx.restore();
+      } else drawLimb(20, 19, skin);
+      drawBoneSegment(22, "#fb923c"); drawJointDot("#fb923c"); ctx.restore();
+      ctx.restore();
+      if (skeletonMode) ctx.restore();
+      ctx.restore();
+    }
+
+    function drawGundamHead(f) {
+      const headPart = getFighterParts(f).head;
+      if (headPart.loaded) {
+        ctx.save();
+        if (f.rigMode === "GODZILLA") {
+          const baseH = 56 * 0.8;
+          const aspect = headPart.img.naturalWidth && headPart.img.naturalHeight ? headPart.img.naturalWidth / headPart.img.naturalHeight : 1;
+          const w = baseH * aspect;
+          ctx.drawImage(headPart.img, -w / 2, -baseH + 14, w, baseH);
+          ctx.restore();
+          return;
+        }
+        const baseH = f.rigMode === "VOLTRON" ? 64 * 0.95 : (f.rigMode === "OPTIMUS" ? 64 * 1.05 : (f.rigMode === "CHUNLI" ? 64 * 1.1 : (f.rigMode === "GQ" ? 64 * 1.1 * 0.98 : (f.rigMode === "HONDA" ? 64 * 1.2 * 0.95 : (f.rigMode === "GUILE" || f.rigMode === "OO" ? 64 * 1.2 : (f.rigMode === "EVA01" ? 64 * 1.4 : 64))))));
+        const h = f.rigMode === "SAZABI" ? (baseH / (1.2 * 1.3 * 1.1)) * 1.3 * 1.05 : baseH;
+        const w = (f.rigMode === "HONDA" || f.rigMode === "GUILE" || f.rigMode === "SAZABI" || f.rigMode === "EVA01" || f.rigMode === "OO" || f.rigMode === "OPTIMUS" || f.rigMode === "VOLTRON" || f.rigMode === "GQ") && headPart.img.naturalWidth && headPart.img.naturalHeight
+          ? h * (headPart.img.naturalWidth / headPart.img.naturalHeight)
+          : h;
+        ctx.drawImage(headPart.img, -w / 2, -h + 12, w, h);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = f.palette.gi;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, -18, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function drawHitSparks() {
+      for (const s of hitSparks) {
+        const progress = 1 - s.life / s.maxLife; const alpha = Math.max(0, 1 - progress);
+        ctx.save(); ctx.translate(s.x, s.y);
+        if (s.isBlock) {
+          const rx = (8 + progress * 22) * s.scale; const ry = (26 + progress * 72) * s.scale;
+          ctx.globalAlpha = alpha * 0.92; ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = Math.max(1.5, 6 * alpha);
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = alpha * 0.65; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = Math.max(1, 3 * alpha);
+          ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          const r = (18 + progress * 34) * s.scale;
+          ctx.globalAlpha = alpha; ctx.fillStyle = "#fef08a"; ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const ang = (i * Math.PI) / 4; const rad = i % 2 === 0 ? r : r * 0.42;
+            const px = Math.cos(ang) * rad; const py = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawLandingRings() {
+      for (const r of landingRings) {
+        const progress = 1 - r.life / r.maxLife; const alpha = Math.max(0, 1 - progress);
+        const rx = r.rx + progress * 64; const ry = r.ry + progress * 14;
+        ctx.save(); ctx.translate(r.x, r.y);
+        ctx.globalAlpha = alpha * 0.9; ctx.strokeStyle = "#fef9c3"; ctx.lineWidth = Math.max(1.5, 5.5 * alpha);
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = alpha * 0.6; ctx.strokeStyle = "#fdba74"; ctx.lineWidth = Math.max(1, 2.8 * alpha);
+        ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawThrusterSparks() {
+      for (const sp of thrusterSparks) {
+        const progress = 1 - sp.life / sp.maxLife; const alpha = Math.max(0, 1 - progress);
+        ctx.save(); ctx.translate(sp.x, sp.y);
+        if (sp.type === "flash") {
+          const r = sp.size * (0.45 + 0.75 * progress); ctx.globalAlpha = alpha * 0.9;
+          const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+          grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.35, "rgba(254, 240, 138, 0.9)");
+          grad.addColorStop(0.75, "rgba(249, 115, 22, 0.5)"); grad.addColorStop(1, "rgba(249, 115, 22, 0)");
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const angle = Math.atan2(sp.vy, sp.vx); const speed = Math.hypot(sp.vx, sp.vy);
+          const len = Math.max(sp.size * 1.4, speed * 0.34 * alpha); const w = sp.size * (0.38 + 0.45 * alpha);
+          ctx.rotate(angle); ctx.globalAlpha = alpha; ctx.shadowColor = sp.color || "#f97316"; ctx.shadowBlur = 14;
+          ctx.fillStyle = sp.color || "#facc15";
+          ctx.beginPath(); ctx.moveTo(w * 0.9, 0); ctx.lineTo(0, w * 0.48); ctx.lineTo(-len, 0); ctx.lineTo(0, -w * 0.48); ctx.closePath(); ctx.fill();
+          ctx.shadowBlur = 0; ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.ellipse(w * 0.15, 0, w * 0.45, w * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawExplosionBlasts() {
+      for (const b of explosionBlasts) {
+        const progress = 1 - b.life / b.maxLife; const alpha = Math.max(0, 1 - progress);
+        const r = b.radius * (0.28 + 0.85 * Math.sin(progress * Math.PI * 0.5));
+        ctx.save(); ctx.translate(b.x, b.y);
+        ctx.globalAlpha = alpha * 0.92;
+        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, r);
+        grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.32, "rgba(254, 240, 138, 0.95)");
+        grad.addColorStop(0.68, "rgba(249, 115, 22, 0.75)"); grad.addColorStop(1, "rgba(220, 38, 38, 0)");
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = alpha * 0.8; ctx.strokeStyle = "#fef08a"; ctx.lineWidth = Math.max(1.5, 8 * alpha);
+        ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawExplodeParts() {
+      for (const ep of explodeParts) {
+        ctx.save(); ctx.translate(ep.x, ep.y); ctx.rotate(ep.angle);
+        if (ep.img) ctx.drawImage(ep.img, -ep.w / 2, -ep.h / 2, ep.w, ep.h);
+        else { ctx.fillStyle = ep.color; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.fillRect(-ep.w / 2, -ep.h / 2, ep.w, ep.h); ctx.strokeRect(-ep.w / 2, -ep.h / 2, ep.w, ep.h); }
+        ctx.restore();
+      }
+    }
+
+    function drawEnemyHealthBar(e) {
+      if (e.isKo || e.exploded) return;
+      const barW = (e.rigMode === "SAZABI" || e.rigMode === "GODZILLA") ? 84 : 62; const barH = 5;
+      const x = e.x - barW / 2; const y = GROUND_Y + 10;
+      const pct = Math.max(0, Math.min(1, e.hp / (e.maxHp || 30)));
+      const stageNameMap = {
+        RYU: "RX-78-2 Gundam", GUILE: "Gundam Astray", HONDA: "Unicorn Gundam", OO: "GN-0000",
+        SAZABI: "MSN-04 Sazabi", EVA01: "EVA-01", CHUNLI: "Barbatos", OPTIMUS: "Optimus Prime",
+        MAZINGER: "Mazinger Z", VOLTRON: "Voltron", GQ: "gq", GODZILLA: "Godzilla",
+      };
+      const label = stageNameMap[e.rigMode] || formatModeLabel(e.rigMode);
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)"; ctx.fillRect(x - 1, y - 1, barW + 2, barH + 2);
+      ctx.fillStyle = pct > 0.5 ? "#22c55e" : (pct > 0.25 ? "#facc15" : "#ef4444"); ctx.fillRect(x, y, barW * pct, barH);
+      ctx.font = "700 11px Inter, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillStyle = "#f8fafc"; ctx.fillText(label, e.x, y + barH + 4); ctx.restore();
+    }
+
+    function drawFloor(viewLeft = 0, viewWidth = LOGICAL_WIDTH) {
+      if (bgImgLoaded && bgImg.naturalWidth > 0 && bgImg.naturalHeight > 0) return;
+      const startX = gameMode === "stage" ? cameraX + viewLeft : viewLeft;
+      const floorGrad = ctx.createLinearGradient(0, GROUND_Y, 0, LOGICAL_HEIGHT);
+      floorGrad.addColorStop(0, "#78350f"); floorGrad.addColorStop(1, "#1c1917");
+      ctx.fillStyle = floorGrad; ctx.fillRect(startX, GROUND_Y, viewWidth, LOGICAL_HEIGHT - GROUND_Y);
+    }
+
+    function drawDebugOverlay(f1, f2) {
+      if (!showHitboxes) return;
+      const drawFighterBoxes = (f) => {
+        if (!f || f.isKo || f.exploded) return;
+        const { boxHalfW, boxTop, boxBottom } = getHurtboxBounds(f, f.isCrouching && f.onGround);
+        ctx.save();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.14)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+        ctx.fillRect(f.x - boxHalfW, boxTop, boxHalfW * 2, boxBottom - boxTop);
+        ctx.strokeRect(f.x - boxHalfW, boxTop, boxHalfW * 2, boxBottom - boxTop);
+        if (f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.airAttack) {
+          const hb = getAttackHitbox(f);
+          ctx.fillStyle = "rgba(244, 63, 94, 0.28)"; ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(hb.pos.x, hb.pos.y, hb.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ffe4e6"; ctx.font = "700 12px monospace"; ctx.textAlign = "center";
+          ctx.fillText(`r=${hb.radius}`, hb.pos.x, hb.pos.y - hb.radius - 6);
+        }
+        ctx.restore();
+      };
+      drawFighterBoxes(f1);
+      if (f2) {
+        drawFighterBoxes(f2);
+        const dist = Math.round(Math.abs(f2.x - f1.x)); const inAiGuardRange = dist < 210; const lineY = GROUND_Y - 120;
+        ctx.save(); ctx.strokeStyle = inAiGuardRange ? "#4ade80" : "#facc15"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(f1.x, lineY); ctx.lineTo(f2.x, lineY); ctx.stroke(); ctx.setLineDash([]);
+        const midX = (f1.x + f2.x) * 0.5;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)"; ctx.fillRect(midX - 78, lineY - 22, 156, 20);
+        ctx.fillStyle = inAiGuardRange ? "#4ade80" : "#facc15"; ctx.font = "700 12px monospace"; ctx.textAlign = "center";
+        ctx.fillText(`dist:${dist}px / AI:210`, midX, lineY - 8); ctx.restore();
+      }
+    }
+
+    function render() {
+      const cw = canvas.width; const ch = canvas.height;
+      ctx.save(); ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, cw, ch);
+      const scale = Math.min(cw / LOGICAL_WIDTH, ch / LOGICAL_HEIGHT);
+      const offsetX = (cw - LOGICAL_WIDTH * scale) / 2; const offsetY = (ch - LOGICAL_HEIGHT * scale) / 2;
+      const shakePower = explodeShakeTimer > 0 ? (explodeShakeTimer / 0.22) * 10 : 0;
+      const shakeX = shakePower > 0 ? (Math.random() - 0.5) * 2 * shakePower : 0;
+      const shakeY = shakePower > 0 ? (Math.random() - 0.5) * 2 * shakePower : 0;
+      ctx.translate(offsetX + shakeX, offsetY + shakeY); ctx.scale(scale, scale);
+      const viewLeft = -offsetX / scale; const viewWidth = cw / scale;
+      ctx.beginPath(); ctx.rect(viewLeft, 0, viewWidth, LOGICAL_HEIGHT); ctx.clip();
+      drawStage(viewLeft, viewWidth);
+      if (gameMode === "stage") {
+        ctx.save(); ctx.translate(-cameraX, 0);
+        drawFloor(viewLeft, viewWidth); drawExplodeParts(); drawLandingRings(); drawThrusterSparks();
+        for (const e of stageEnemies) { drawFighter(e); drawEnemyHealthBar(e); }
+        drawFighter(p1); drawHitSparks(); drawExplosionBlasts();
+        drawDebugOverlay(p1, stageEnemies[0] || null);
+        ctx.restore();
+        if (stageGoArrow && gamePhase === "fighting") {
+          ctx.save(); ctx.globalAlpha = Math.sin(performance.now() / 160) * 0.35 + 0.65;
+          ctx.fillStyle = "#fde047"; ctx.font = "900 42px Bungee, Inter, sans-serif"; ctx.textAlign = "right";
+          ctx.fillText("GO! →", LOGICAL_WIDTH - 40, 195); ctx.restore();
+        }
+      } else {
+        drawFloor(viewLeft, viewWidth); drawExplodeParts(); drawLandingRings(); drawThrusterSparks();
+        drawFighter(p2Partner); drawFighter(p1Partner); drawFighter(p2); drawFighter(p1); drawHitSparks(); drawExplosionBlasts();
+        drawDebugOverlay(p1, p2);
+      }
+      ctx.restore();
+    }
+
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+      update(dt); render(); requestAnimationFrame(gameLoop);
+    }
+
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+    }
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("load", () => { resizeCanvas(); startRound(); requestAnimationFrame(gameLoop); });
+  </script>
+</body>
+</html>
