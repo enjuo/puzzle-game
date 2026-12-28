@@ -656,18 +656,31 @@
       land: "落地.wav",
     };
     const sfxBank = {};
+    const sfxPool = {};
     for (const [key, filename] of Object.entries(sfxFiles)) {
       const audio = new Audio(encodeURI(SFX_BASE_URL + filename));
       audio.preload = "auto";
       sfxBank[key] = audio;
+      sfxPool[key] = [];
     }
 
     function playSfx(key, volume = 0.85) {
       if (!soundEnabled) return;
       const base = sfxBank[key];
-      if (!base) return;
+      const pool = sfxPool[key];
+      if (!base || !pool) return;
       try {
-        const inst = base.cloneNode();
+        // 使用物件池限制每種音效最多同時 6 個實例，避免記憶體不斷累積
+        let inst = pool.find((a) => a.paused || a.ended);
+        if (!inst) {
+          if (pool.length < 6) {
+            inst = base.cloneNode();
+            pool.push(inst);
+          } else {
+            inst = pool[0];
+          }
+        }
+        inst.currentTime = 0;
         inst.volume = volume;
         inst.play().catch(() => {});
       } catch (e) {}
@@ -746,17 +759,31 @@
     const HIT_SPARK_GIF_URL = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/黃火花.gif");
     const hitSparkBaseImg = new Image();
     let hitSparkGifLoaded = false;
+    let hitSparkBlob = null;
     hitSparkBaseImg.onload = () => { hitSparkGifLoaded = true; };
     hitSparkBaseImg.onerror = () => { hitSparkGifLoaded = false; };
     hitSparkBaseImg.src = HIT_SPARK_GIF_URL;
+    fetch(HIT_SPARK_GIF_URL)
+      .then((r) => r.blob())
+      .then((blob) => {
+        hitSparkBlob = blob;
+      })
+      .catch(() => {});
 
     // 載入防守成功效果 GIF：藍火花.gif（黑底，同樣透過 lighten 濾掉黑底）
     const BLOCK_SPARK_GIF_URL = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/藍火花.gif");
     const blockSparkBaseImg = new Image();
     let blockSparkGifLoaded = false;
+    let blockSparkBlob = null;
     blockSparkBaseImg.onload = () => { blockSparkGifLoaded = true; };
     blockSparkBaseImg.onerror = () => { blockSparkGifLoaded = false; };
     blockSparkBaseImg.src = BLOCK_SPARK_GIF_URL;
+    fetch(BLOCK_SPARK_GIF_URL)
+      .then((r) => r.blob())
+      .then((blob) => {
+        blockSparkBlob = blob;
+      })
+      .catch(() => {});
 
     // 載入光劍貼圖：光劍.png（讀不到時自動退回原本幾何光劍）
     const beamSaberImg = new Image();
@@ -1780,11 +1807,19 @@
 
     function spawnHitSpark(x, y, scale = 1, isBlock = false) {
       let el = null;
+      let blobUrlToRevoke = null;
       if (hitSparkLayer) {
-        const gifUrl = isBlock ? BLOCK_SPARK_GIF_URL : HIT_SPARK_GIF_URL;
+        // 每次從已快取的 Blob 建立臨時 URL，確保連打再快都從第 1 幀重播，並在播完後立刻 revoke 釋放記憶體
+        const blob = isBlock ? blockSparkBlob : hitSparkBlob;
+        let gifUrl;
+        if (blob) {
+          gifUrl = URL.createObjectURL(blob);
+          blobUrlToRevoke = gifUrl;
+        } else {
+          gifUrl = isBlock ? BLOCK_SPARK_GIF_URL : HIT_SPARK_GIF_URL;
+        }
         el = document.createElement("img");
-        // 加上時間戳記確保每次擊中/格擋都從 GIF 第 1 幀開始播放
-        el.src = `${gifUrl}?r=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        el.src = gifUrl;
         el.style.position = "absolute";
         el.style.pointerEvents = "none";
         el.style.transformOrigin = "center center";
@@ -1799,6 +1834,7 @@
         isBlock,
         rotation: isBlock ? 0 : (Math.random() * 2 - 1) * Math.PI, // 藍火花不旋轉，黃火花隨機正／逆時針旋轉
         el,
+        blobUrlToRevoke,
       });
     }
 
@@ -2130,7 +2166,11 @@
     function startRound() {
       explodeParts.length = 0;
       for (const s of hitSparks) {
-        if (s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el);
+        if (s.el && s.el.parentNode) {
+          s.el.src = "";
+          s.el.parentNode.removeChild(s.el);
+        }
+        if (s.blobUrlToRevoke) URL.revokeObjectURL(s.blobUrlToRevoke);
       }
       hitSparks.length = 0;
       thrusterSparks.length = 0;
@@ -3116,7 +3156,11 @@
         hitSparks[i].life -= dt;
         if (hitSparks[i].life <= 0) {
           if (hitSparks[i].el && hitSparks[i].el.parentNode) {
+            hitSparks[i].el.src = "";
             hitSparks[i].el.parentNode.removeChild(hitSparks[i].el);
+          }
+          if (hitSparks[i].blobUrlToRevoke) {
+            URL.revokeObjectURL(hitSparks[i].blobUrlToRevoke);
           }
           hitSparks.splice(i, 1);
         }
