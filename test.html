@@ -644,11 +644,11 @@
     // 音效系統：載入 GitHub 上的 .wav 音效檔（每次播放使用 cloneNode 支援重疊音效）
     const SFX_BASE_URL = "https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/";
     const sfxFiles = {
+      lightPunch: "輕全.wav",
+      lightKick: "輕腿.wav",
       lightHit: "輕攻及.wav",
       kickHit: "腿攻及.wav",
       heavyHit: "重攻及.wav",
-      lightPunch: "輕全.wav",
-      lightKick: "輕腿.wav",
       dash: "衝刺.wav",
       explode: "暴炸.wav",
       saber: "光劍.wav",
@@ -657,63 +657,103 @@
     };
     const sfxBank = {};
     const sfxPool = {};
-    for (const [key, filename] of Object.entries(sfxFiles)) {
-      const audio = new Audio(encodeURI(SFX_BASE_URL + filename));
-      audio.preload = "auto";
-      sfxBank[key] = audio;
-      sfxPool[key] = [];
+    for (const [k, filename] of Object.entries(sfxFiles)) {
+      const a = new Audio(encodeURI(SFX_BASE_URL + filename));
+      a.preload = "auto";
+      sfxBank[k] = a;
+      sfxPool[k] = [a];
+    }
+
+    // 過關模式背景音樂：voices/gundambgm.mp3（循環播放，使用 Web Audio API 支援超過 1.0 的音量增益）
+    const stageBgm = new Audio(encodeURI(SFX_BASE_URL + "gundambgm.mp3"));
+    stageBgm.crossOrigin = "anonymous";
+    stageBgm.loop = true;
+    stageBgm.volume = 1.0;
+    stageBgm.preload = "auto";
+    let bgmAudioCtx = null;
+    let bgmGainNode = null;
+
+    function initStageBgmGain() {
+      if (bgmAudioCtx) {
+        if (bgmAudioCtx.state === "suspended") bgmAudioCtx.resume().catch(() => {});
+        return;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        bgmAudioCtx = new AudioCtx();
+        const source = bgmAudioCtx.createMediaElementSource(stageBgm);
+        bgmGainNode = bgmAudioCtx.createGain();
+        bgmGainNode.gain.value = 1.4;
+        source.connect(bgmGainNode);
+        bgmGainNode.connect(bgmAudioCtx.destination);
+      } catch (e) {
+        stageBgm.volume = 1.0;
+      }
+    }
+
+    function syncStageBgm() {
+      if (gameMode === "stage" && soundEnabled) {
+        initStageBgmGain();
+        stageBgm.play().catch(() => {});
+      } else {
+        stageBgm.pause();
+      }
     }
 
     function playSfx(key, volume = 0.85) {
       if (!soundEnabled) return;
       const base = sfxBank[key];
+      if (!base) return;
       const pool = sfxPool[key];
-      if (!base || !pool) return;
-      try {
-        // 使用物件池限制每種音效最多同時 6 個實例，避免記憶體不斷累積
-        let inst = pool.find((a) => a.paused || a.ended);
-        if (!inst) {
-          if (pool.length < 6) {
-            inst = base.cloneNode();
-            pool.push(inst);
-          } else {
-            inst = pool[0];
-          }
+      let audio = pool.find((a) => a.paused || a.ended);
+      if (!audio) {
+        if (pool.length < 6) {
+          audio = base.cloneNode();
+          pool.push(audio);
+        } else {
+          audio = pool[0];
         }
-        inst.currentTime = 0;
-        inst.volume = volume;
-        inst.play().catch(() => {});
-      } catch (e) {}
+      }
+      audio.volume = volume;
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
     }
 
-    function playHitSfx(isKick = false, isHeavy = false) {
-      if (!soundEnabled) return;
+    function playHitSfx(isKick, isHeavy) {
       if (isHeavy) playSfx("heavyHit", 0.9);
       else if (isKick) playSfx("kickHit", 0.85);
-      else playSfx("lightHit", 0.85);
+      else playSfx("lightHit", 0.8);
     }
+
     function playClashSfx() {
       playSfx("block", 0.85);
     }
+
     function playKoSfx() {
       playSfx("explode", 0.95);
     }
-    function spawnThrusterSparks(f, dirX = -1, dirY = 0, count = 8, sizeScale = 3.0) {
-      const fireColors = ["#ef4444", "#dc2626", "#f97316"];
+
+    function spawnThrusterSparks(f, dirX = 0, dirY = 1, count = 8, scale = 1) {
+      const originX = f.x - dirX * 14;
+      const originY = f.y - 68;
       for (let i = 0; i < count; i++) {
+        const spread = (Math.random() - 0.5) * 1.1;
+        const baseAng = Math.atan2(dirY, dirX);
+        const speed = (140 + Math.random() * 240) * scale;
         thrusterSparks.push({
-          x: f.x - f.facing * 12 + (Math.random() - 0.5) * 14 * sizeScale,
-          y: f.y - 80 + (Math.random() - 0.5) * 20 * sizeScale,
-          vx: (dirX * 180 + (Math.random() - 0.5) * 120) * (sizeScale > 1 ? 1.35 : 1),
-          vy: (dirY * 140 + (Math.random() - 0.5) * 100) * (sizeScale > 1 ? 1.35 : 1),
-          life: (0.16 + Math.random() * 0.12) * (sizeScale > 1 ? 1.25 : 1),
-          maxLife: 0.28 * (sizeScale > 1 ? 1.25 : 1),
-          size: (8 + Math.random() * 8) * sizeScale,
-          color: fireColors[Math.floor(Math.random() * fireColors.length)],
-          type: i === 0 ? "flash" : "spark",
+          x: originX + (Math.random() - 0.5) * 16,
+          y: originY + (Math.random() - 0.5) * 16,
+          vx: Math.cos(baseAng + spread) * speed,
+          vy: Math.sin(baseAng + spread) * speed,
+          size: (5 + Math.random() * 7) * scale,
+          life: 0.22 + Math.random() * 0.16,
+          maxLife: 0.38,
+          color: Math.random() > 0.4 ? "#facc15" : "#fb923c",
+          type: i === 0 && count >= 12 ? "flash" : "spark",
         });
       }
     }
+
     function spawnLandingRing(f) {
       playSfx("land", 0.75);
       landingRings.push({
@@ -4827,7 +4867,21 @@
       gameMode = gameMode === "stage" ? "versus" : "stage";
       stageModeBtn.textContent = gameMode === "stage" ? "對戰模式" : "過關模式";
       cameraX = 0; stageWave = 1; stageEnemies = []; stageGoArrow = false; stageNextTriggerX = 520; stageCleared = false;
+      syncStageBgm();
       startRound();
+    });
+    if (toggleAiBtn) toggleAiBtn.addEventListener("click", () => {
+      aiEnabled = !aiEnabled;
+      toggleAiBtn.textContent = aiEnabled ? "2P：電腦 AI" : "2P：待機（雙人同機）";
+    });
+    if (restartBtn) restartBtn.addEventListener("click", () => {
+      p1.roundsWon = 0; p2.roundsWon = 0; roundNumber = 1;
+      startRound();
+    });
+    if (soundBtn) soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = `音效：${soundEnabled ? "開" : "關"}`;
+      syncStageBgm();
     });
     if (toggleAiBtn) toggleAiBtn.addEventListener("click", () => {
       aiEnabled = !aiEnabled;
