@@ -97,6 +97,8 @@
   <!-- 遊戲主畫面容器 -->
   <div id="canvasContainer" class="relative flex-1 w-full h-full overflow-hidden bg-slate-950">
     <canvas id="gameCanvas"></canvas>
+    <!-- 動態 GIF 打擊火花覆蓋層（mix-blend-mode 必須設在這一層才能與底下的 Canvas 正確混合濾掉黑底） -->
+    <div id="hitSparkLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10" style="mix-blend-mode: lighten;"></div>
 
     <!-- 頂部對戰 HUD（血條、回合燈、計時器） -->
     <div class="pointer-events-none absolute top-2 sm:top-4 left-3 sm:left-6 right-3 sm:right-6 flex items-start justify-between gap-2 sm:gap-4 z-10">
@@ -168,6 +170,25 @@
       <div id="bannerSub" class="font-arcade text-lg sm:text-2xl text-white mt-2 drop-shadow-[0_3px_3px_rgba(0,0,0,0.9)] hidden"></div>
     </div>
 
+    <!-- 螢幕操作按鈕（W/A/S/D + L/;/ '，支援滑鼠與觸控，並避免 Firefox 按下 ' 觸發快速搜尋） -->
+    <div id="touchControls" class="absolute bottom-3 left-3 right-3 flex items-end justify-between pointer-events-none z-20">
+      <!-- 左側方向鍵 -->
+      <div class="grid grid-cols-3 gap-1.5 pointer-events-auto opacity-85">
+        <div></div>
+        <button data-key="KeyW" class="touch-key-btn btn-arcade w-11 h-11 rounded-lg bg-slate-900/80 border border-amber-400/50 text-amber-200 font-arcade text-sm shadow-lg cursor-pointer">W</button>
+        <div></div>
+        <button data-key="KeyA" class="touch-key-btn btn-arcade w-11 h-11 rounded-lg bg-slate-900/80 border border-amber-400/50 text-amber-200 font-arcade text-sm shadow-lg cursor-pointer">A</button>
+        <button data-key="KeyS" class="touch-key-btn btn-arcade w-11 h-11 rounded-lg bg-slate-900/80 border border-amber-400/50 text-amber-200 font-arcade text-sm shadow-lg cursor-pointer">S</button>
+        <button data-key="KeyD" class="touch-key-btn btn-arcade w-11 h-11 rounded-lg bg-slate-900/80 border border-amber-400/50 text-amber-200 font-arcade text-sm shadow-lg cursor-pointer">D</button>
+      </div>
+      <!-- 右側攻擊鍵 -->
+      <div class="flex items-center gap-2 pointer-events-auto opacity-85">
+        <button data-key="KeyL" class="touch-key-btn btn-arcade w-12 h-12 rounded-full bg-sky-900/85 border-2 border-sky-300/70 text-sky-100 font-arcade text-sm shadow-lg cursor-pointer">L<div class="font-sans text-[9px] leading-none text-sky-200/90">拳</div></button>
+        <button data-key="Semicolon" class="touch-key-btn btn-arcade w-12 h-12 rounded-full bg-emerald-900/85 border-2 border-emerald-300/70 text-emerald-100 font-arcade text-sm shadow-lg cursor-pointer">;<div class="font-sans text-[9px] leading-none text-emerald-200/90">踢</div></button>
+        <button data-key="Quote" class="touch-key-btn btn-arcade w-12 h-12 rounded-full bg-rose-900/85 border-2 border-rose-300/70 text-rose-100 font-arcade text-sm shadow-lg cursor-pointer">'<div class="font-sans text-[9px] leading-none text-rose-200/90">劍</div></button>
+      </div>
+    </div>
+
     <!-- 內建貼圖與骨架即時微調器面板 -->
     <div id="rigEditorPanel" class="absolute top-16 right-3 w-64 bg-slate-900/90 backdrop-blur-md border border-lime-400/60 rounded-xl p-3 text-xs shadow-[0_8px_30px_rgba(0,0,0,0.85)] z-20 hidden">
       <div class="flex items-center justify-between mb-2">
@@ -195,6 +216,7 @@
             <option value="ULTRA_MOTHER">奧特曼之母 (ULTRA_MOTHER)</option>
             <option value="EXS">exs (EXS)</option>
             <option value="WING">飛翼鋼彈 (WING)</option>
+            <option value="GHIDORAH">王者基多拉 (GHIDORAH)</option>
           </select>
         </div>
         <div>
@@ -213,6 +235,13 @@
             <option value="wingRightLower">右下翅 (wingRightLower)</option>
             <option value="hair">頭髮 (hair)</option>
             <option value="tail">尾巴 (tail)</option>
+            <option value="tail2">尾巴2 (tail2)</option>
+            <option value="neckLeft">左頸 (neckLeft)</option>
+            <option value="neckMid">中頸 (neckMid)</option>
+            <option value="neckRight">右頸 (neckRight)</option>
+            <option value="headLeft">左頭 (headLeft)</option>
+            <option value="headMid">中頭 (headMid)</option>
+            <option value="headRight">右頭 (headRight)</option>
             <option value="leftUpperArm">左上臂 (leftUpperArm)</option>
             <option value="leftForearm">左下臂 (leftForearm)</option>
             <option value="rightUpperArm">右上臂 (rightUpperArm)</option>
@@ -285,6 +314,7 @@
             <option value="crouch_heavy_active">蹲下光劍 - 判定（揮砍）</option>
             <option value="crouch_heavy_recovery">蹲下光劍 - 收招（回復）</option>
             <option value="recoil">大破綻（光劍反彈）</option>
+            <option value="ghidorah_idle">基多拉 - 待機（三頭頸）</option>
           </select>
         </div>
         <div id="poseKickLegRow" class="flex items-center justify-between text-[10px] text-slate-300 bg-slate-800/80 px-2 py-1 rounded border border-slate-700">
@@ -312,7 +342,8 @@
           <button id="poseResetBtn" class="py-1 rounded bg-slate-800 hover:bg-rose-700 border border-slate-600 text-[11px] text-slate-200 cursor-pointer">重設動作</button>
         </div>
         <button id="poseCopyBtn" class="w-full py-1 rounded bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-[11px] cursor-pointer">複製動作 JSON</button>
-        <textarea id="poseJsonBox" readonly class="w-full h-16 bg-slate-950 border border-slate-700 rounded p-1 font-mono text-[9px] text-orange-200 hidden resize-none select-all" placeholder="動作 JSON 會顯示在這裡"></textarea>
+        <button id="poseImportBtn" class="w-full py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] cursor-pointer">貼上並匯入動作 JSON</button>
+        <textarea id="poseJsonBox" class="w-full h-16 bg-slate-950 border border-slate-700 rounded p-1 font-mono text-[9px] text-orange-200 hidden resize-none select-all" placeholder="將正確的動作 JSON 貼在這裡，再按「貼上並匯入動作 JSON」"></textarea>
         <div id="poseEditorMsg" class="text-[10px] text-center text-emerald-300 h-3.5"></div>
       </div>
     </div>
@@ -400,6 +431,7 @@
             <button data-player="1" data-mode="ULTRA_MOTHER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-500 border border-red-300/50 font-arcade text-[10px] text-white transition cursor-pointer">奧特曼之母</button>
             <button data-player="1" data-mode="EXS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-indigo-400/50 font-arcade text-[10px] text-white transition cursor-pointer">exs</button>
             <button data-player="1" data-mode="WING" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-500 border border-sky-300/50 font-arcade text-[10px] text-white transition cursor-pointer">飛翼</button>
+            <button data-player="1" data-mode="GHIDORAH" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-500 border border-amber-300/50 font-arcade text-[10px] text-white transition cursor-pointer">基多拉</button>
           </div>
         </div>
 
@@ -427,6 +459,7 @@
             <button data-player="1b" data-mode="ULTRA_MOTHER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-500 border border-red-300/50 font-arcade text-[10px] text-white transition cursor-pointer">奧特曼之母</button>
             <button data-player="1b" data-mode="EXS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-indigo-400/50 font-arcade text-[10px] text-white transition cursor-pointer">exs</button>
             <button data-player="1b" data-mode="WING" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-500 border border-sky-300/50 font-arcade text-[10px] text-white transition cursor-pointer">飛翼</button>
+            <button data-player="1b" data-mode="GHIDORAH" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-500 border border-amber-300/50 font-arcade text-[10px] text-white transition cursor-pointer">基多拉</button>
           </div>
         </div>
 
@@ -454,6 +487,7 @@
             <button data-player="2" data-mode="ULTRA_MOTHER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-500 border border-red-300/50 font-arcade text-[10px] text-white transition cursor-pointer">奧特曼之母</button>
             <button data-player="2" data-mode="EXS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-indigo-400/50 font-arcade text-[10px] text-white transition cursor-pointer">exs</button>
             <button data-player="2" data-mode="WING" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-500 border border-sky-300/50 font-arcade text-[10px] text-white transition cursor-pointer">飛翼</button>
+            <button data-player="2" data-mode="GHIDORAH" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-500 border border-amber-300/50 font-arcade text-[10px] text-white transition cursor-pointer">基多拉</button>
           </div>
         </div>
 
@@ -481,6 +515,7 @@
             <button data-player="2b" data-mode="ULTRA_MOTHER" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-red-500 border border-red-300/50 font-arcade text-[10px] text-white transition cursor-pointer">奧特曼之母</button>
             <button data-player="2b" data-mode="EXS" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-indigo-400/50 font-arcade text-[10px] text-white transition cursor-pointer">exs</button>
             <button data-player="2b" data-mode="WING" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-sky-500 border border-sky-300/50 font-arcade text-[10px] text-white transition cursor-pointer">飛翼</button>
+            <button data-player="2b" data-mode="GHIDORAH" class="mode-option-btn py-2 px-1 rounded-lg bg-slate-800 hover:bg-amber-500 border border-amber-300/50 font-arcade text-[10px] text-white transition cursor-pointer">基多拉</button>
           </div>
         </div>
 
@@ -496,6 +531,7 @@
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const container = document.getElementById("canvasContainer");
+    const hitSparkLayer = document.getElementById("hitSparkLayer");
     const statusBadge = document.getElementById("statusBadge");
     const toggleJointsBtn = document.getElementById("toggleJointsBtn");
     const toggleSkeletonBtn = document.getElementById("toggleSkeletonBtn");
@@ -527,6 +563,7 @@
     const poseSaveBtn = document.getElementById("poseSaveBtn");
     const poseResetBtn = document.getElementById("poseResetBtn");
     const poseCopyBtn = document.getElementById("poseCopyBtn");
+    const poseImportBtn = document.getElementById("poseImportBtn");
     const poseJsonBox = document.getElementById("poseJsonBox");
     const poseEditorMsg = document.getElementById("poseEditorMsg");
     const toggleHitboxEditorBtn = document.getElementById("toggleHitboxEditorBtn");
@@ -574,7 +611,7 @@
     const MAX_HP = 200;
 
     // 過關模式（橫向捲軸清版）常數與狀態（無限向右推進）
-    const STAGE_ENEMY_POOL = ["RYU", "GUILE", "HONDA", "CHUNLI", "OO", "SAZABI", "EVA01", "OPTIMUS", "MAZINGER", "VOLTRON", "GQ", "GODZILLA", "NOBEL", "GIANTESS", "ULTRA_MOTHER", "EXS", "WING"];
+    const STAGE_ENEMY_POOL = ["RYU", "GUILE", "HONDA", "CHUNLI", "OO", "SAZABI", "EVA01", "OPTIMUS", "MAZINGER", "VOLTRON", "GQ", "GODZILLA", "NOBEL", "GIANTESS", "ULTRA_MOTHER", "EXS", "WING", "GHIDORAH"];
     let gameMode = "versus"; // "versus" (工程對戰模式) | "stage" (橫向捲軸過關模式)
     let cameraX = 0;
     let stageWave = 1;
@@ -604,14 +641,49 @@
     let aiDifficulty = "medium";
     let soundEnabled = true;
 
-    function playHitSfx(isKick = false) {
+    // 音效系統：載入 GitHub 上的 .wav 音效檔（每次播放使用 cloneNode 支援重疊音效）
+    const SFX_BASE_URL = "https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/";
+    const sfxFiles = {
+      lightHit: "輕攻及.wav",
+      kickHit: "腿攻及.wav",
+      heavyHit: "重攻及.wav",
+      lightPunch: "輕全.wav",
+      lightKick: "輕腿.wav",
+      dash: "衝刺.wav",
+      explode: "暴炸.wav",
+      saber: "光劍.wav",
+      block: "防守.wav",
+      land: "落地.wav",
+    };
+    const sfxBank = {};
+    for (const [key, filename] of Object.entries(sfxFiles)) {
+      const audio = new Audio(encodeURI(SFX_BASE_URL + filename));
+      audio.preload = "auto";
+      sfxBank[key] = audio;
+    }
+
+    function playSfx(key, volume = 0.85) {
       if (!soundEnabled) return;
+      const base = sfxBank[key];
+      if (!base) return;
+      try {
+        const inst = base.cloneNode();
+        inst.volume = volume;
+        inst.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    function playHitSfx(isKick = false, isHeavy = false) {
+      if (!soundEnabled) return;
+      if (isHeavy) playSfx("heavyHit", 0.9);
+      else if (isKick) playSfx("kickHit", 0.85);
+      else playSfx("lightHit", 0.85);
     }
     function playClashSfx() {
-      if (!soundEnabled) return;
+      playSfx("block", 0.85);
     }
     function playKoSfx() {
-      if (!soundEnabled) return;
+      playSfx("explode", 0.95);
     }
     function spawnThrusterSparks(f, dirX = -1, dirY = 0, count = 8, sizeScale = 3.0) {
       const fireColors = ["#ef4444", "#dc2626", "#f97316"];
@@ -630,6 +702,7 @@
       }
     }
     function spawnLandingRing(f) {
+      playSfx("land", 0.75);
       landingRings.push({
         x: f.x,
         y: GROUND_Y,
@@ -668,6 +741,29 @@
     bg0Img.onload = () => { bg0ImgLoaded = true; };
     bg0Img.onerror = () => { bg0ImgLoaded = false; };
     bg0Img.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/bg0.png") + "?t=" + Date.now();
+
+    // 載入打擊效果 GIF：黃火花.gif（黑底，繪製時以 lighten 濾掉黑底）
+    const HIT_SPARK_GIF_URL = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/黃火花.gif");
+    const hitSparkBaseImg = new Image();
+    let hitSparkGifLoaded = false;
+    hitSparkBaseImg.onload = () => { hitSparkGifLoaded = true; };
+    hitSparkBaseImg.onerror = () => { hitSparkGifLoaded = false; };
+    hitSparkBaseImg.src = HIT_SPARK_GIF_URL;
+
+    // 載入防守成功效果 GIF：藍火花.gif（黑底，同樣透過 lighten 濾掉黑底）
+    const BLOCK_SPARK_GIF_URL = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/藍火花.gif");
+    const blockSparkBaseImg = new Image();
+    let blockSparkGifLoaded = false;
+    blockSparkBaseImg.onload = () => { blockSparkGifLoaded = true; };
+    blockSparkBaseImg.onerror = () => { blockSparkGifLoaded = false; };
+    blockSparkBaseImg.src = BLOCK_SPARK_GIF_URL;
+
+    // 載入光劍貼圖：光劍.png（讀不到時自動退回原本幾何光劍）
+    const beamSaberImg = new Image();
+    let beamSaberLoaded = false;
+    beamSaberImg.onload = () => { beamSaberLoaded = true; };
+    beamSaberImg.onerror = () => { beamSaberLoaded = false; };
+    beamSaberImg.src = encodeURI("https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/光劍.png") + "?t=" + Date.now();
 
     // 載入頭部圖片（讀不到時自動退回原本幾何鋼彈頭）
     const gundamHeadImg = new Image();
@@ -771,6 +867,9 @@
     const unicornParts = {
       body: loadPartImage("獨-身體.png"),
       head: loadPartImage("獨-頭.png"),
+      backpack: loadPartImage("獨-背包.png"),
+      acc1: loadPartImage("獨-配件1.png"),
+      acc2: loadPartImage("獨-配件2.png"),
       leftUpperArm: loadPartImage("獨-左上臂.png"),
       leftForearm: loadPartImage("獨-左下臂.png"),
       rightUpperArm: loadPartImage("獨-右上臂.png"),
@@ -980,6 +1079,24 @@
       wingRightLower: wingLeftLowerPart,
     };
 
+    const ghidorahWingPart = loadPartImage("王者-翅膀.png");
+    const ghidorahParts = {
+      body: loadPartImage("王者-身體.png"),
+      head: loadPartImage("王者-頭.png"),
+      neck: loadPartImage("王者-頸.png"),
+      wingLeftUpper: ghidorahWingPart,
+      wingRightUpper: ghidorahWingPart,
+      tail: loadPartImage("王者-尾巴.png"),
+      leftUpperArm: { img: null, loaded: false },
+      leftForearm: { img: null, loaded: false },
+      rightUpperArm: { img: null, loaded: false },
+      rightForearm: { img: null, loaded: false },
+      leftThigh: loadPartImage("王者-左大腿.png"),
+      leftCalf: loadPartImage("王者-左小腿.png"),
+      rightThigh: loadPartImage("王者-右大腿.png"),
+      rightCalf: loadPartImage("王者-右小腿.png"),
+    };
+
     function getFighterParts(f) {
       if (f.rigMode === "CHUNLI") return barbatosParts;
       if (f.rigMode === "HONDA") return unicornParts;
@@ -997,6 +1114,7 @@
       if (f.rigMode === "ULTRA_MOTHER") return ultraMotherParts;
       if (f.rigMode === "EXS") return exsParts;
       if (f.rigMode === "WING") return wingParts;
+      if (f.rigMode === "GHIDORAH") return ghidorahParts;
       return {
         body: { img: gundamBodyImg, loaded: gundamBodyLoaded },
         head: { img: gundamHeadImg, loaded: gundamHeadLoaded },
@@ -1029,6 +1147,9 @@
         rightUpperArm: { dx: 2, dy: -3, scale: 1, deg: 25 },
         rightForearm: { dx: -2, dy: 0, scale: 1, deg: 2 },
         leftUpperArm: { dx: 0, dy: -4, scale: 1, deg: -8 },
+        backpack: { dx: -22, dy: 5, scale: 1.95, deg: -6, z: 0 },
+        acc1: { dx: 17, dy: 45, scale: 2.55, deg: -173, z: 6, flipX: true },
+        acc2: { dx: -48, dy: 32, scale: 3.55, deg: -41, z: -8 },
       },
       CHUNLI: {
         rightUpperArm: { dx: 9, dy: -4, scale: 1, deg: 31 },
@@ -1119,25 +1240,54 @@
         wingLeftUpper: { dx: 7, dy: 17, scale: 1, deg: -12, z: 9, flipX: true },
         wingRightUpper: { dx: 0, dy: 0, scale: 0.95, deg: 0, z: -8, flipX: true },
         wingLeftLower: { dx: -35, dy: -83, scale: 1.3, deg: 69 },
-        wingRightLower: { dx: 58, dy: -88, scale: 0.95, deg: -92, z: -14, flipX: true },
+        wingRightLower: { dx: -51, dy: -90, scale: 0.95, deg: -92, z: -14, flipX: true, flipY: true },
         rightUpperArm: { dx: 3, dy: 0, scale: 1, deg: 22 },
         rightForearm: { dx: 0, dy: 0, scale: 1, deg: -6 },
         leftUpperArm: { dx: -3, dy: -5, scale: 1, deg: -5, naturalRatio: true },
         leftForearm: { dx: 0, dy: 0, scale: 1, deg: -27 },
       },
+      GHIDORAH: {
+        rightThigh: { dx: -6, dy: -3, scale: 1, deg: 25 },
+        leftThigh: { dx: 0, dy: -4, scale: 1.1, deg: 6 },
+        leftCalf: { dx: 0, dy: 5, scale: 1, deg: 0, z: 0 },
+        tail: { dx: 56, dy: 34, scale: 0.55, deg: 0, z: 0 },
+        tail2: { dx: 79, dy: 26, scale: 0.52, deg: 13, z: -1 },
+        wingLeftUpper: { dx: 0, dy: 7, scale: 1, deg: 0, z: 0 },
+        wingRightUpper: { dx: 0, dy: 7, scale: 1, deg: 0, z: 0 },
+        neckLeft: { dx: 2, dy: -5, scale: 1.05, deg: 10, z: 13 },
+        neckMid: { dx: -2, dy: -6, scale: 1.05, deg: 0, z: 0 },
+        neckRight: { dx: 1, dy: -9, scale: 1.1, deg: 15, z: -60 },
+        headLeft: { dx: -2, dy: 3, scale: 1.55, deg: 0, z: 24 },
+        headMid: { dx: -4, dy: 6, scale: 1.35, deg: 0, z: 1 },
+        headRight: { dx: 0, dy: -1, scale: 1.45, deg: -8, z: 0 },
+        head: { dx: 0, dy: 0, scale: 1.85, deg: 0, z: 0 },
+      },
     };
     let rigStep = 1;
 
-    function loadRigOffsets() {
-      try {
-        const raw = localStorage.getItem(RIG_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
-            Object.assign(rigOffsets, parsed);
-          }
-        }
-      } catch (e) {}
+    function getPartOffset(mode, partKey) {
+      if (!rigOffsets[mode]) rigOffsets[mode] = {};
+      if (!rigOffsets[mode][partKey]) {
+        rigOffsets[mode][partKey] = { dx: 0, dy: 0, scale: 1, deg: 0, z: 0, noStretch: false, naturalRatio: false, flipX: false, flipY: false };
+      }
+      return rigOffsets[mode][partKey];
+    }
+
+    function drawPartWithOffset(mode, partKey, img, x, y, w, h) {
+      if (!img) return;
+      const o = getPartOffset(mode, partKey);
+      const s = o.scale || 1;
+      let drawW = w * s;
+      let drawH = h * s;
+      if (o.naturalRatio && img.naturalWidth && img.naturalHeight) {
+        drawW = drawH * (img.naturalWidth / img.naturalHeight);
+      }
+      ctx.save();
+      ctx.translate(x + w * 0.5 + (o.dx || 0), y + h * 0.5 + (o.dy || 0));
+      if (o.deg) ctx.rotate((o.deg * Math.PI) / 180);
+      ctx.scale(o.flipX ? -1 : 1, o.flipY ? -1 : 1);
+      ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+      ctx.restore();
     }
 
     function saveRigOffsets(showMsg = false) {
@@ -1152,287 +1302,147 @@
       }
     }
 
+    function loadRigOffsets() {
+      try {
+        const raw = localStorage.getItem(RIG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            for (const mode in parsed) {
+              if (!rigOffsets[mode]) rigOffsets[mode] = {};
+              Object.assign(rigOffsets[mode], parsed[mode]);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
     loadRigOffsets();
 
-    function getPartOffset(mode, partKey) {
-      if (!rigOffsets[mode]) rigOffsets[mode] = {};
-      if (!rigOffsets[mode][partKey]) rigOffsets[mode][partKey] = { dx: 0, dy: 0, scale: 1, deg: 0, z: 0, noStretch: false, naturalRatio: false, flipX: false, flipY: false };
-      if (rigOffsets[mode][partKey].z === undefined) rigOffsets[mode][partKey].z = 0;
-      if (rigOffsets[mode][partKey].noStretch === undefined) rigOffsets[mode][partKey].noStretch = false;
-      if (rigOffsets[mode][partKey].naturalRatio === undefined) rigOffsets[mode][partKey].naturalRatio = false;
-      if (rigOffsets[mode][partKey].flipX === undefined) rigOffsets[mode][partKey].flipX = false;
-      if (rigOffsets[mode][partKey].flipY === undefined) rigOffsets[mode][partKey].flipY = false;
-      return rigOffsets[mode][partKey];
-    }
-
-    function drawPartWithOffset(mode, partKey, img, x, y, w, h) {
-      const o = getPartOffset(mode, partKey);
-      let drawW = w;
-      let drawH = h;
-      let drawX = x;
-      let drawY = y;
-      // 若開啟「原圖等比（不變形）」，以原圖 naturalWidth / naturalHeight 等比計算寬度（維持中心點不偏移）
-      if (o.naturalRatio && img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        drawW = drawH * (img.naturalWidth / img.naturalHeight);
-        drawX = x + (w - drawW) * 0.5;
-      }
-      if (o.dx === 0 && o.dy === 0 && o.scale === 1 && o.deg === 0 && !o.flipX && !o.flipY) {
-        ctx.drawImage(img, drawX, drawY, drawW, drawH);
-        return;
-      }
-      ctx.save();
-      const cx = drawX + drawW * 0.5 + o.dx;
-      const cy = drawY + drawH * 0.5 + o.dy;
-      ctx.translate(cx, cy);
-      if (o.deg !== 0) ctx.rotate(o.deg * Math.PI / 180);
-      const sx = o.scale * (o.flipX ? -1 : 1);
-      const sy = o.scale * (o.flipY ? -1 : 1);
-      if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
-      ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
-      ctx.restore();
-    }
-
     function updateRigReadout() {
+      if (!rigEditorReadout || !rigEditorMode || !rigEditorPart) return;
       const o = getPartOffset(rigEditorMode.value, rigEditorPart.value);
-      const flipStr = `${o.flipX ? "H" : ""}${o.flipY ? "V" : ""}`;
-      rigEditorReadout.textContent = `dx:${o.dx} dy:${o.dy} s:${o.scale.toFixed(2)} °:${o.deg} z:${o.z || 0}${flipStr ? " " + flipStr : ""}`;
+      rigEditorReadout.textContent = `dx:${o.dx} dy:${o.dy} scale:${(o.scale || 1).toFixed(2)} deg:${o.deg || 0} z:${o.z || 0}`;
       if (rigNoStretchBtn) {
-        const active = !!o.naturalRatio;
-        rigNoStretchBtn.textContent = active ? "原圖等比（不變形）：開" : "原圖等比（不變形）：關";
-        rigNoStretchBtn.classList.toggle("bg-cyan-700", active);
-        rigNoStretchBtn.classList.toggle("text-white", active);
-        rigNoStretchBtn.classList.toggle("bg-slate-800", !active);
-        rigNoStretchBtn.classList.toggle("text-cyan-200", !active);
+        rigNoStretchBtn.textContent = `原圖等比（不變形）：${o.naturalRatio ? "開" : "關"}`;
       }
     }
 
-    // 骨架動作覆寫與即時拖曳編輯器
+    // 動作編輯器預設資料與狀態
     const POSE_STORAGE_KEY = "samurai_chibi_pose_overrides_v1";
-    const poseOverrides = {};
+    const defaultPoses = {
+      air_kick_vertical: {
+        bodyOffsetY: 8, torsoAngle: -0.32, headAngle: 0.22,
+        frontArmUpper: 0.25, frontArmLower: -1.65,
+        backArmUpper: -0.65, backArmLower: -1.25,
+        frontThigh: 0.13, frontCalf: 1.49,
+        backThigh: -1.99, backCalf: -0.01,
+        kickLeg: "left",
+      },
+      air_kick_move: {
+        bodyOffsetY: 12, torsoAngle: -0.45, headAngle: 0.32,
+        frontArmUpper: 0.69, frontArmLower: -2.25,
+        backArmUpper: -1.29, backArmLower: -0.09,
+        frontThigh: -1.28, frontCalf: 0.06,
+        backThigh: 0.74, backCalf: -2.29,
+        kickLeg: "right",
+      },
+      stand_heavy_startup: {
+        bodyOffsetY: 14, torsoAngle: -0.22, headAngle: 0.08,
+        frontArmUpper: -2.77, frontArmLower: -0.04,
+        backArmUpper: -2.91, backArmLower: 4.91,
+        frontThigh: -0.68, frontCalf: 0.58,
+        backThigh: 0.52, backCalf: -0.22,
+        saberHand: "left",
+      },
+      stand_heavy_active: {
+        bodyOffsetY: 14, torsoAngle: 0.45, headAngle: -0.22,
+        frontArmUpper: -0.9, frontArmLower: -0.12,
+        backArmUpper: -0.79, backArmLower: -0.14,
+        frontThigh: -0.78, frontCalf: 0.62,
+        backThigh: 0.56, backCalf: -0.18,
+        saberHand: "left",
+      },
+      stand_heavy_recovery: {
+        bodyOffsetY: 16, torsoAngle: 0.52, headAngle: -0.24,
+        frontArmUpper: 0.5, frontArmLower: -0.1,
+        backArmUpper: 0.94, backArmLower: 0.05,
+        frontThigh: -0.72, frontCalf: 0.58,
+        backThigh: 0.48, backCalf: -0.18,
+        saberHand: "left",
+      },
+      air_heavy_startup: {
+        bodyOffsetY: 4, torsoAngle: -0.32, headAngle: 0.14,
+        frontArmUpper: -2.86, frontArmLower: -0.05,
+        backArmUpper: -3.07, backArmLower: 5.05,
+        frontThigh: -0.58, frontCalf: 0.72,
+        backThigh: 0.28, backCalf: 0.65,
+        saberHand: "left",
+      },
+      air_heavy_active: {
+        bodyOffsetY: 16, torsoAngle: 0.52, headAngle: -0.24,
+        frontArmUpper: -0.42, frontArmLower: -0.1,
+        backArmUpper: -0.01, backArmLower: -0.01,
+        frontThigh: -1.26, frontCalf: 1.54,
+        backThigh: -0.87, backCalf: 1.53,
+        saberHand: "left",
+      },
+      air_heavy_recovery: {
+        bodyOffsetY: 20, torsoAngle: 0.74, headAngle: -0.32,
+        frontArmUpper: 0.16, frontArmLower: -0.1,
+        backArmUpper: 0.62, backArmLower: 0.1,
+        frontThigh: -1.38, frontCalf: 1.62,
+        backThigh: -0.99, backCalf: 1.59,
+        saberHand: "left",
+      },
+      crouch_heavy_startup: {
+        bodyOffsetY: 48, torsoAngle: -0.23, headAngle: 0,
+        frontArmUpper: 1.3, frontArmLower: -2.87,
+        backArmUpper: 0.47, backArmLower: 1.38,
+        frontThigh: -1.42, frontCalf: 1.48,
+        backThigh: 0.42, backCalf: 1.28,
+        saberHand: "left",
+      },
+      crouch_heavy_active: {
+        bodyOffsetY: 46, torsoAngle: 0.62, headAngle: -0.28,
+        frontArmUpper: -1.61, frontArmLower: 0,
+        backArmUpper: -1.57, backArmLower: 4.49,
+        frontThigh: -1.42, frontCalf: 1.48,
+        backThigh: 0.42, backCalf: 1.28,
+        saberHand: "left",
+      },
+      crouch_heavy_recovery: {
+        bodyOffsetY: 44, torsoAngle: 0.35, headAngle: -0.18,
+        frontArmUpper: 1.51, frontArmLower: -3.04,
+        backArmUpper: 1.06, backArmLower: 1.6,
+        frontThigh: -1.42, frontCalf: 1.48,
+        backThigh: 0.42, backCalf: 1.28,
+        saberHand: "left",
+      },
+      recoil: {
+        bodyOffsetY: 18, torsoAngle: -0.3, headAngle: 0.12,
+        frontArmUpper: -3.05, frontArmLower: -1.02,
+        backArmUpper: -2.04, backArmLower: -0.76,
+        frontThigh: -0.68, frontCalf: 0.58,
+        backThigh: 0.52, backCalf: -0.22,
+        saberHand: "left",
+      },
+      ghidorah_idle: {
+        bodyOffsetY: 14, torsoAngle: 0.26, headAngle: -0.18,
+        neckLeftAngle: -0.36, neckMidAngle: 0, neckRightAngle: 0.34,
+        neckLeftOx: -11, neckLeftOy: 1,
+        neckMidOx: 5, neckMidOy: -3,
+        neckRightOx: 18, neckRightOy: 8,
+        frontThigh: -0.68, frontCalf: 0.58, backThigh: 0.52, backCalf: -0.22,
+      },
+    };
+    const poseOverrides = JSON.parse(JSON.stringify(defaultPoses));
     let poseEditorOpen = false;
     let activeEditPoseKey = "air_kick_vertical";
     let draggingJoint = null;
 
     function getDefaultPose(key) {
-      if (key === "air_kick_vertical") {
-        return {
-          bodyOffsetY: 8, torsoAngle: -0.32, headAngle: 0.22,
-          frontArmUpper: 0.25, frontArmLower: -1.65,
-          backArmUpper: -0.65, backArmLower: -1.25,
-          frontThigh: 0.13, frontCalf: 1.49,
-          backThigh: -1.99, backCalf: -0.01,
-          kickLeg: "left",
-        };
-      }
-      if (key === "air_kick_move") {
-        return {
-          bodyOffsetY: 12, torsoAngle: -0.45, headAngle: 0.32,
-          frontArmUpper: 0.69, frontArmLower: -2.25,
-          backArmUpper: -1.29, backArmLower: -0.09,
-          frontThigh: -1.28, frontCalf: 0.06,
-          backThigh: 0.74, backCalf: -2.29,
-          kickLeg: "right",
-        };
-      }
-      if (key === "stand_heavy_startup") {
-        return {
-          bodyOffsetY: 14, torsoAngle: -0.22, headAngle: 0.08,
-          frontArmUpper: -2.77, frontArmLower: -0.04,
-          backArmUpper: -2.91, backArmLower: 4.91,
-          frontThigh: -0.68, frontCalf: 0.58,
-          backThigh: 0.52, backCalf: -0.22,
-          saberHand: "left",
-        };
-      }
-      if (key === "stand_heavy_active") {
-        return {
-          bodyOffsetY: 14, torsoAngle: 0.45, headAngle: -0.22,
-          frontArmUpper: -0.9, frontArmLower: -0.12,
-          backArmUpper: -0.79, backArmLower: -0.14,
-          frontThigh: -0.78, frontCalf: 0.62,
-          backThigh: 0.56, backCalf: -0.18,
-          saberHand: "left",
-        };
-      }
-      if (key === "stand_heavy_recovery") {
-        return {
-          bodyOffsetY: 16, torsoAngle: 0.52, headAngle: -0.24,
-          frontArmUpper: 0.5, frontArmLower: -0.1,
-          backArmUpper: 0.94, backArmLower: 0.05,
-          frontThigh: -0.72, frontCalf: 0.58,
-          backThigh: 0.48, backCalf: -0.18,
-          saberHand: "left",
-        };
-      }
-      if (key === "air_heavy_startup") {
-        return {
-          bodyOffsetY: 4, torsoAngle: -0.32, headAngle: 0.14,
-          frontArmUpper: -2.86, frontArmLower: -0.05,
-          backArmUpper: -3.07, backArmLower: 5.05,
-          frontThigh: -0.58, frontCalf: 0.72,
-          backThigh: 0.28, backCalf: 0.65,
-          saberHand: "left",
-        };
-      }
-      if (key === "air_heavy_active") {
-        return {
-          bodyOffsetY: 16, torsoAngle: 0.52, headAngle: -0.24,
-          frontArmUpper: -0.42, frontArmLower: -0.1,
-          backArmUpper: -0.01, backArmLower: -0.01,
-          frontThigh: -1.26, frontCalf: 1.54,
-          backThigh: -0.87, backCalf: 1.53,
-          saberHand: "left",
-        };
-      }
-      if (key === "air_heavy_recovery") {
-        return {
-          bodyOffsetY: 20, torsoAngle: 0.74, headAngle: -0.32,
-          frontArmUpper: 0.16, frontArmLower: -0.1,
-          backArmUpper: 0.62, backArmLower: 0.1,
-          frontThigh: -1.38, frontCalf: 1.62,
-          backThigh: -0.99, backCalf: 1.59,
-          saberHand: "left",
-        };
-      }
-      if (key === "crouch_heavy_startup") {
-        return {
-          bodyOffsetY: 48, torsoAngle: -0.23, headAngle: 0,
-          frontArmUpper: 1.3, frontArmLower: -2.87,
-          backArmUpper: 0.47, backArmLower: 1.38,
-          frontThigh: -1.42, frontCalf: 1.48,
-          backThigh: 0.42, backCalf: 1.28,
-          saberHand: "left",
-        };
-      }
-      if (key === "crouch_heavy_active") {
-        return {
-          bodyOffsetY: 46, torsoAngle: 0.62, headAngle: -0.28,
-          frontArmUpper: -1.61, frontArmLower: 0,
-          backArmUpper: -1.57, backArmLower: 4.49,
-          frontThigh: -1.42, frontCalf: 1.48,
-          backThigh: 0.42, backCalf: 1.28,
-          saberHand: "left",
-        };
-      }
-      if (key === "crouch_heavy_recovery") {
-        return {
-          bodyOffsetY: 44, torsoAngle: 0.35, headAngle: -0.18,
-          frontArmUpper: 1.51, frontArmLower: -3.04,
-          backArmUpper: 1.06, backArmLower: 1.6,
-          frontThigh: -1.42, frontCalf: 1.48,
-          backThigh: 0.42, backCalf: 1.28,
-          saberHand: "left",
-        };
-      }
-      if (key === "recoil") {
-        return {
-          bodyOffsetY: 18, torsoAngle: -0.3, headAngle: 0.12,
-          frontArmUpper: -3.05, frontArmLower: -1.02,
-          backArmUpper: -2.04, backArmLower: -0.76,
-          frontThigh: -0.68, frontCalf: 0.58,
-          backThigh: 0.52, backCalf: -0.22,
-          saberHand: "left",
-        };
-      }
-      return {};
-    }
-    function getHeavyPoseGroup(prefix = "stand_heavy") {
-      return [`${prefix}_startup`, `${prefix}_active`, `${prefix}_recovery`];
-    }
-    function isSaberLeftHand(prefix = "stand_heavy") {
-      const s = poseOverrides[`${prefix}_active`] || poseOverrides[`${prefix}_startup`] || poseOverrides[`${prefix}_recovery`] || getDefaultPose(`${prefix}_active`);
-      return !!(s && s.saberHand === "left");
-    }
-    function updatePoseLegButtons() {
-      const isKick = activeEditPoseKey === "air_kick_vertical" || activeEditPoseKey === "air_kick_move";
-      const isSaber = activeEditPoseKey.includes("_heavy_") || activeEditPoseKey === "recoil";
-      if (poseKickLegRow) poseKickLegRow.classList.toggle("hidden", !isKick);
-      if (poseSaberHandRow) poseSaberHandRow.classList.toggle("hidden", !isSaber);
-      if (isKick) {
-        const leg = getActivePoseData(activeEditPoseKey).kickLeg === "left" ? "left" : "right";
-        if (poseLegRightBtn) {
-          poseLegRightBtn.classList.toggle("bg-orange-500", leg === "right");
-          poseLegRightBtn.classList.toggle("text-slate-950", leg === "right");
-          poseLegRightBtn.classList.toggle("font-bold", leg === "right");
-          poseLegRightBtn.classList.toggle("bg-slate-700", leg !== "right");
-          poseLegRightBtn.classList.toggle("text-slate-200", leg !== "right");
-        }
-        if (poseLegLeftBtn) {
-          poseLegLeftBtn.classList.toggle("bg-orange-500", leg === "left");
-          poseLegLeftBtn.classList.toggle("text-slate-950", leg === "left");
-          poseLegLeftBtn.classList.toggle("font-bold", leg === "left");
-          poseLegLeftBtn.classList.toggle("bg-slate-700", leg !== "left");
-          poseLegLeftBtn.classList.toggle("text-slate-200", leg !== "left");
-        }
-      }
-      if (isSaber) {
-        const hand = getActivePoseData(activeEditPoseKey).saberHand === "left" ? "left" : "right";
-        if (poseHandRightBtn) {
-          poseHandRightBtn.classList.toggle("bg-orange-500", hand === "right");
-          poseHandRightBtn.classList.toggle("text-slate-950", hand === "right");
-          poseHandRightBtn.classList.toggle("font-bold", hand === "right");
-          poseHandRightBtn.classList.toggle("bg-slate-700", hand !== "right");
-          poseHandRightBtn.classList.toggle("text-slate-200", hand !== "right");
-        }
-        if (poseHandLeftBtn) {
-          poseHandLeftBtn.classList.toggle("bg-orange-500", hand === "left");
-          poseHandLeftBtn.classList.toggle("text-slate-950", hand === "left");
-          poseHandLeftBtn.classList.toggle("font-bold", hand === "left");
-          poseHandLeftBtn.classList.toggle("bg-slate-700", hand !== "left");
-          poseHandLeftBtn.classList.toggle("text-slate-200", hand !== "left");
-        }
-      }
-    }
-
-    function applyPoseEditorPreview(f) {
-      if (!poseEditorOpen || f !== p1) return;
-      const data = getActivePoseData(activeEditPoseKey);
-      Object.assign(f.currentPose, data);
-      f.currentPose.bodyFlipAngle = 0;
-      f.currentPose.breathScaleX = 1;
-      f.currentPose.breathScaleY = 1;
-      f.currentPose.kickPower = (activeEditPoseKey === "air_kick_vertical" || activeEditPoseKey === "air_kick_move") ? 1 : 0;
-      f.currentPose.punchPower = 0;
-      if (activeEditPoseKey.startsWith("stand_heavy_") || activeEditPoseKey.startsWith("crouch_heavy_") || activeEditPoseKey === "recoil") {
-        f.y = GROUND_Y;
-        f.onGround = true;
-        f.heavyTimer = activeEditPoseKey === "recoil" ? 0 : f.heavyDuration * 0.5;
-        f.recoilTimer = activeEditPoseKey === "recoil" ? f.recoilDuration * 0.5 : 0;
-      } else if (activeEditPoseKey.startsWith("air_heavy_")) {
-        f.y = GROUND_Y - 120;
-        f.onGround = false;
-        f.heavyTimer = 0.32 * 0.5;
-        f.recoilTimer = 0;
-      } else {
-        f.y = GROUND_Y - 120;
-        f.onGround = false;
-        f.heavyTimer = 0;
-        f.recoilTimer = 0;
-      }
-    }
-
-    function applyPoseEditorPreview(f) {
-      if (!poseEditorOpen || f !== p1) return;
-      const data = getActivePoseData(activeEditPoseKey);
-      Object.assign(f.currentPose, data);
-      f.currentPose.bodyFlipAngle = 0;
-      f.currentPose.breathScaleX = 1;
-      f.currentPose.breathScaleY = 1;
-      f.currentPose.kickPower = (activeEditPoseKey === "air_kick_vertical" || activeEditPoseKey === "air_kick_move") ? 1 : 0;
-      f.currentPose.punchPower = 0;
-      if (activeEditPoseKey.startsWith("stand_heavy_") || activeEditPoseKey.startsWith("crouch_heavy_")) {
-        f.y = GROUND_Y;
-        f.onGround = true;
-        f.heavyTimer = f.heavyDuration * 0.5;
-      } else if (activeEditPoseKey.startsWith("air_heavy_")) {
-        f.y = GROUND_Y - 120;
-        f.onGround = false;
-        f.heavyTimer = 0.32 * 0.5;
-      } else {
-        f.y = GROUND_Y - 120;
-        f.onGround = false;
-        f.heavyTimer = 0;
-      }
+      return defaultPoses[key] || defaultPoses.air_kick_vertical;
     }
 
     function getActivePoseData(key) {
@@ -1446,7 +1456,9 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === "object") {
-            Object.assign(poseOverrides, parsed);
+            for (const k in parsed) {
+              poseOverrides[k] = { ...getDefaultPose(k), ...parsed[k] };
+            }
           }
         }
       } catch (e) {}
@@ -1464,15 +1476,83 @@
       }
     }
 
+    function getHeavyPoseGroup(prefix) {
+      return [`${prefix}_startup`, `${prefix}_active`, `${prefix}_recovery`];
+    }
+
+    function isSaberLeftHand(prefix) {
+      const k = `${prefix}_active`;
+      const d = poseOverrides[k] || getDefaultPose(k);
+      return d && d.saberHand === "left";
+    }
+
+    function updatePoseLegButtons() {
+      const isKick = activeEditPoseKey === "air_kick_vertical" || activeEditPoseKey === "air_kick_move";
+      const isSaber = activeEditPoseKey.includes("_heavy_") || activeEditPoseKey === "recoil";
+      if (poseKickLegRow) poseKickLegRow.classList.toggle("hidden", !isKick);
+      if (poseSaberHandRow) poseSaberHandRow.classList.toggle("hidden", !isSaber);
+      if (isKick) {
+        const leg = getActivePoseData(activeEditPoseKey).kickLeg || "right";
+        if (poseLegRightBtn) {
+          poseLegRightBtn.classList.toggle("bg-orange-500", leg === "right");
+          poseLegRightBtn.classList.toggle("text-slate-950", leg === "right");
+          poseLegRightBtn.classList.toggle("bg-slate-700", leg !== "right");
+          poseLegRightBtn.classList.toggle("text-slate-200", leg !== "right");
+        }
+        if (poseLegLeftBtn) {
+          poseLegLeftBtn.classList.toggle("bg-orange-500", leg === "left");
+          poseLegLeftBtn.classList.toggle("text-slate-950", leg === "left");
+          poseLegLeftBtn.classList.toggle("bg-slate-700", leg !== "left");
+          poseLegLeftBtn.classList.toggle("text-slate-200", leg !== "left");
+        }
+      }
+      if (isSaber) {
+        const hand = getActivePoseData(activeEditPoseKey).saberHand || "right";
+        if (poseHandRightBtn) {
+          poseHandRightBtn.classList.toggle("bg-orange-500", hand === "right");
+          poseHandRightBtn.classList.toggle("text-slate-950", hand === "right");
+          poseHandRightBtn.classList.toggle("bg-slate-700", hand !== "right");
+          poseHandRightBtn.classList.toggle("text-slate-200", hand !== "right");
+        }
+        if (poseHandLeftBtn) {
+          poseHandLeftBtn.classList.toggle("bg-orange-500", hand === "left");
+          poseHandLeftBtn.classList.toggle("text-slate-950", hand === "left");
+          poseHandLeftBtn.classList.toggle("bg-slate-700", hand !== "left");
+          poseHandLeftBtn.classList.toggle("text-slate-200", hand !== "left");
+        }
+      }
+    }
+
+    function applyPoseEditorPreview(f) {
+      if (!f) return;
+      const data = getActivePoseData(activeEditPoseKey);
+      Object.assign(f.currentPose, data);
+      f.onGround = !activeEditPoseKey.startsWith("air_");
+      f.y = f.onGround ? GROUND_Y : GROUND_Y - 120;
+      f.isCrouching = activeEditPoseKey.startsWith("crouch_");
+      f.heavyTimer = activeEditPoseKey.includes("_heavy_") ? 0.2 : 0;
+      f.recoilTimer = activeEditPoseKey === "recoil" ? 0.2 : 0;
+      f.airAttack = activeEditPoseKey.startsWith("air_kick_") ? "kick" : (activeEditPoseKey.startsWith("air_heavy_") ? "heavy" : null);
+    }
+
     loadPoseOverrides();
 
-    // 判定框微調覆寫參數（目前先針對 EXS 處理）
     const HITBOX_STORAGE_KEY = "samurai_chibi_hitbox_overrides_v1";
     const defaultHitboxOverrides = {
       EXS: {
-        kick: { dx: 4, dy: 28, radius: 60 },
+        kick: { dx: -28, dy: 26, radius: 60 },
         punch: { dx: 0, dy: 0, radius: 26 },
         heavy: { dx: 0, dy: 0, radius: 36 },
+      },
+      RYU: {
+        kick: { dx: 0, dy: 0, radius: 32 },
+        punch: { dx: 0, dy: 0, radius: 28 },
+        heavy: { dx: 0, dy: 0, radius: 40 },
+      },
+      WING: {
+        kick: { dx: 0, dy: 0, radius: 34 },
+        punch: { dx: 0, dy: 0, radius: 28 },
+        heavy: { dx: 0, dy: 0, radius: 42 },
       },
     };
     const hitboxOverrides = JSON.parse(JSON.stringify(defaultHitboxOverrides));
@@ -1526,7 +1606,7 @@
       if (f.exploded) return;
       f.exploded = true;
       const parts = getFighterParts(f);
-      const rigScale = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01") ? FIGHTER_SCALE * 1.6 : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
+      const rigScale = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01") ? FIGHTER_SCALE * 1.6 : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
       const cx = f.x;
       const cy = f.y - 115 * (rigScale / FIGHTER_SCALE);
       const partDefs = [
@@ -1549,6 +1629,10 @@
         // 沒有對應貼圖的部位（如 EXS 的小腿）噴裝時直接跳過，不產生無貼圖方塊
         if (!p || !p.loaded || !p.img) continue;
         const aspect = p.img.naturalWidth && p.img.naturalHeight ? p.img.naturalWidth / p.img.naturalHeight : d.w / d.h;
+        // 隨機分配 3D 景深飛行方向：front（飛向鏡頭變大掉出畫面）、back（飛向背景變小消失）、mid（留在地面彈跳）
+        const rDepth = Math.random();
+        const zMode = rDepth < 0.34 ? "front" : (rDepth < 0.68 ? "back" : "mid");
+        const scaleRate = zMode === "front" ? (1.1 + Math.random() * 0.9) : (zMode === "back" ? -(0.65 + Math.random() * 0.35) : 0);
         explodeParts.push({
           img: p.img,
           x: cx + d.ox * rigScale * 0.7, y: cy + d.oy * rigScale * 0.7,
@@ -1556,6 +1640,7 @@
           angle: 0, vr: d.vr + (Math.random() - 0.5) * 3,
           h: d.h * rigScale * 0.9, w: d.h * aspect * rigScale * 0.9,
           settled: false, kickCooldown: 0, color: f.palette.gi,
+          zMode, scale: 1, scaleRate, alpha: 1,
         });
       }
       spawnHitSpark(cx, cy, 2.1, false);
@@ -1580,7 +1665,7 @@
     function createFighter(x, facing, palette) {
       return {
         x, y: GROUND_Y, vx: 0, vy: 0, facing, onGround: true,
-        hp: MAX_HP, maxHp: MAX_HP, roundsWon: 0, rigMode: "RYU", palette,
+        hp: MAX_HP, maxHp: MAX_HP, healPending: 0, roundsWon: 0, rigMode: "RYU", palette,
         animTime: 0, speed: 250, dashSpeed: 640, dashDuration: 0.18, dashTimer: 0, dashDir: facing,
         jumpVelocity: -640, jumpHorizSpeed: 280, jumpDir: 0, jumpPrepTimer: 0, airJumpsLeft: 1,
         turnTimer: 0, turnDuration: 0.16, turnCooldown: 0, lastFacing: facing,
@@ -1596,8 +1681,10 @@
         airAttack: null, airDashDone: false, canCancel: false, cancelDelayTimer: 0, lastAttackType: null,
         hitTargets: new Set(), combo: 0, comboTimer: 0,
         aiDecisionTimer: 0, aiDecision: "approach", aiCooldown: 0,
-        victoryPose: null, victoryTimer: 0,
+        victoryPose: null, victoryTimer: 0, victoryDelayTimer: 0,
         chestY: 0, chestVy: 0, hairAngle: 0, hairV: 0, prevVx: 0, prevVy: 0,
+        acc1Sat: { x, y: GROUND_Y - 170, vx: 0, vy: 0, phase: 0 },
+        acc2Sat: { x, y: GROUND_Y - 170, vx: 0, vy: 0, phase: Math.PI },
         currentPose: createEmptyPose(),
       };
     }
@@ -1622,8 +1709,9 @@
       if (f.rigMode === "GODZILLA") return;
       if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
       if (f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.hadoukenTimer > 0 || f.hurricaneTimer > 0 || f.airAttack) return;
-      if (f.rigMode === "EXS" || f.rigMode === "WING") {
-        // EXS / 飛翼 飛行機體：前前／後後／上上／下下 持續高速飛行，直到玩家放開該方向鍵
+      playSfx("dash", 0.8);
+      if (f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA") {
+        // EXS / 飛翼 / 獨角獸 飛行機體：前前／後後／上上／下下 持續高速飛行，直到玩家放開該方向鍵
         f.dashTimer = 0.28;
         f.dashAxis = axis;
         f.exsDashHold = true;
@@ -1653,10 +1741,11 @@
     function triggerPunch(f) {
       if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
       if (f.punchTimer > 0 || f.punchCooldown > 0) return;
+      playSfx("lightPunch", 0.85);
       f.kickTimer = 0;
       f.heavyTimer = 0;
       f.lastAttackType = "punch";
-      f.punchTimer = f.punchDuration;
+      f.punchTimer = f.rigMode === "GHIDORAH" ? f.punchDuration * 1.25 : f.punchDuration;
       f.punchCooldown = 0.08;
       f.hitTargets.clear();
       if (!f.onGround) f.airAttack = "punch";
@@ -1665,6 +1754,7 @@
     function triggerKick(f) {
       if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
       if (f.kickTimer > 0 || f.kickCooldown > 0) return;
+      playSfx("lightKick", 0.85);
       f.punchTimer = 0;
       f.heavyTimer = 0;
       f.lastAttackType = "kick";
@@ -1677,23 +1767,45 @@
     function triggerHeavy(f) {
       if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
       if (f.heavyTimer > 0 || f.heavyCooldown > 0) return;
+      if (f.rigMode !== "GHIDORAH") playSfx("saber", 0.85);
       f.punchTimer = 0;
       f.kickTimer = 0;
       f.lastAttackType = "heavy";
-      f.heavyTimer = f.onGround ? f.heavyDuration : 0.32;
+      f.heavyTimer = f.rigMode === "GHIDORAH" ? f.punchDuration * 1.25 * 3 : (f.onGround ? f.heavyDuration : 0.32);
       f.heavyCooldown = 0.18;
+      f.ghidorahBiteStage = 0;
       f.hitTargets.clear();
       if (!f.onGround) f.airAttack = "heavy";
     }
 
     function spawnHitSpark(x, y, scale = 1, isBlock = false) {
-      hitSparks.push({ x, y, life: 0.2, maxLife: 0.2, scale, isBlock });
+      let el = null;
+      if (hitSparkLayer) {
+        const gifUrl = isBlock ? BLOCK_SPARK_GIF_URL : HIT_SPARK_GIF_URL;
+        el = document.createElement("img");
+        // 加上時間戳記確保每次擊中/格擋都從 GIF 第 1 幀開始播放
+        el.src = `${gifUrl}?r=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        el.style.position = "absolute";
+        el.style.pointerEvents = "none";
+        el.style.transformOrigin = "center center";
+        hitSparkLayer.appendChild(el);
+      }
+      hitSparks.push({
+        x,
+        y,
+        life: 1.2,
+        maxLife: 1.2,
+        scale,
+        isBlock,
+        rotation: isBlock ? 0 : (Math.random() * 2 - 1) * Math.PI, // 藍火花不旋轉，黃火花隨機正／逆時針旋轉
+        el,
+      });
     }
 
     function getHurtboxBounds(f, crouching) {
-      const s = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01") ? 1.45 : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? 1.3 : 1);
+      const s = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01") ? 1.45 : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") ? 1.3 : 1);
       const boxHalfW = 42 * s;
-      const boxHeight = (crouching ? 105 : 165) * s;
+      const boxHeight = (crouching ? 105 * 1.2 : 165) * 1.1 * 1.2 * s;
       return { boxHalfW, boxTop: f.y - boxHeight, boxBottom: f.y };
     }
 
@@ -1703,11 +1815,11 @@
       const isKick = f.kickTimer > 0 || f.airAttack === "kick";
       const rigScale = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01")
         ? FIGHTER_SCALE * 1.6
-        : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
+        : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
       const hipY = -58 + p.bodyOffsetY * 0.85;
       const punchStretch = 1 + (p.punchPower || 0) * 0.28;
       const kickStretch = 1 + (p.kickPower || 0) * 0.26;
-      const rightShoulderX = f.rigMode === "GODZILLA" ? 12 : 16;
+      const rightShoulderX = (f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") ? 12 : 16;
 
       let localX = 0;
       let localY = 0;
@@ -1739,32 +1851,58 @@
         dmg = 8;
       } else {
         // 拳擊 / 光劍判定點：支援站立/空中/蹲下光劍切換左/右手追蹤
-        const heavyPrefix = !f.onGround ? "air_heavy" : (f.isCrouching ? "crouch_heavy" : "stand_heavy");
-        const useLeftHand = isHeavy && isSaberLeftHand(heavyPrefix);
-        const shX = useLeftHand ? (f.rigMode === "GODZILLA" ? -10 : -18) : rightShoulderX;
-        const upperAng = useLeftHand ? p.frontArmUpper : p.backArmUpper;
-        const lowerAng = useLeftHand ? p.frontArmLower : p.backArmLower;
-        const sx = Math.cos(p.torsoAngle) * shX - Math.sin(p.torsoAngle) * (-36);
-        const sy = Math.sin(p.torsoAngle) * shX + Math.cos(p.torsoAngle) * (-36);
-        const elbowX = sx - Math.sin(upperAng) * 22 * punchStretch;
-        const elbowY = sy + Math.cos(upperAng) * 22 * punchStretch;
-        const handAngle = upperAng + lowerAng;
-        let reachLen = 22 * punchStretch;
-        if (isHeavy) {
-          const dur = f.airAttack === "heavy" ? 0.32 : f.heavyDuration;
-          const hp = f.heavyTimer > 0 ? Math.max(0, Math.min(1, 1 - f.heavyTimer / dur)) : 0.5;
-          const saberLen = 18 + Math.sin(hp * Math.PI) * 60;
-          reachLen = 36 + saberLen * 0.35;
-          radius = 36;
-          dmg = 12;
-        }
-        localX = elbowX - Math.sin(handAngle) * reachLen;
-        localY = elbowY + Math.cos(handAngle) * reachLen;
-        if (f.rigMode === "EXS") {
-          const cfg = getHitboxConfig("EXS", isHeavy ? "heavy" : "punch");
-          localX += cfg.dx;
-          localY += cfg.dy;
-          radius = cfg.radius;
+        if (f.rigMode === "GHIDORAH" && (f.punchTimer > 0 || isHeavy)) {
+          // 王者基多拉：輕拳用右頭咬人、重攻擊三個頭輪流咬人
+          let biteReach = 62;
+          let biteY = -62;
+          if (isHeavy && f.heavyTimer > 0) {
+            const dur = f.punchDuration * 1.25 * 3;
+            const hp = Math.max(0, Math.min(1, 1 - f.heavyTimer / dur));
+            const phase = (hp * 3) % 1;
+            const thrust = Math.sin(phase * Math.PI);
+            biteReach = 44 + thrust * 64;
+            biteY = -46 + thrust * 52;
+            radius = 40;
+            dmg = 12;
+          } else if (f.punchTimer > 0) {
+            const pp = Math.max(0, Math.min(1, 1 - f.punchTimer / (f.punchDuration * 1.25)));
+            const thrust = Math.sin(pp * Math.PI);
+            biteReach = 44 + thrust * 64;
+            biteY = -46 + thrust * 52;
+            radius = 38;
+            dmg = 6;
+          }
+          localX = biteReach;
+          localY = biteY;
+        } else {
+          const heavyPrefix = !f.onGround ? "air_heavy" : (f.isCrouching ? "crouch_heavy" : "stand_heavy");
+          const useLeftHand = isHeavy && isSaberLeftHand(heavyPrefix);
+          const shX = useLeftHand ? (f.rigMode === "GODZILLA" ? -10 : -18) : rightShoulderX;
+          const upperAng = useLeftHand ? p.frontArmUpper : p.backArmUpper;
+          const lowerAng = useLeftHand ? p.frontArmLower : p.backArmLower;
+          const sx = Math.cos(p.torsoAngle) * shX - Math.sin(p.torsoAngle) * (-36);
+          const sy = Math.sin(p.torsoAngle) * shX + Math.cos(p.torsoAngle) * (-36);
+          const elbowX = sx - Math.sin(upperAng) * 22 * punchStretch;
+          const elbowY = sy + Math.cos(upperAng) * 22 * punchStretch;
+          const handAngle = upperAng + lowerAng;
+          let reachLen = 22 * punchStretch;
+          if (isHeavy) {
+            const dur = f.airAttack === "heavy" ? 0.32 : f.heavyDuration;
+            const hp = f.heavyTimer > 0 ? Math.max(0, Math.min(1, 1 - f.heavyTimer / dur)) : 0.5;
+            const saberLen = 18 + Math.sin(hp * Math.PI) * 60;
+            radius = 36;
+            // 判定圓外緣再往後縮，確保不超過劍尖並更貼近劍身前段
+            reachLen = 36 + saberLen - 10 - (radius / rigScale);
+            dmg = 12;
+          }
+          localX = elbowX - Math.sin(handAngle) * reachLen;
+          localY = elbowY + Math.cos(handAngle) * reachLen;
+          if (f.rigMode === "EXS") {
+            const cfg = getHitboxConfig("EXS", isHeavy ? "heavy" : "punch");
+            localX += cfg.dx;
+            localY += cfg.dy;
+            radius = cfg.radius;
+          }
         }
       }
 
@@ -1787,9 +1925,18 @@
       // 避免起手第 0 幀提前判定，只在動作揮出的有效幀（active frames）內才判定命中
       let inActiveFrames = false;
       if (attacker.heavyTimer > 0) {
-        const dur = attacker.airAttack === "heavy" ? 0.32 : attacker.heavyDuration;
+        const dur = attacker.rigMode === "GHIDORAH" ? attacker.punchDuration * 1.25 * 3 : (attacker.airAttack === "heavy" ? 0.32 : attacker.heavyDuration);
         const p = 1 - attacker.heavyTimer / dur;
-        if (attacker.airAttack === "heavy") {
+        if (attacker.rigMode === "GHIDORAH") {
+          // 王者基多拉重攻擊：左→中→右三個頭依序獨立判定（共 3 次攻擊）
+          const stage = Math.min(2, Math.floor(p * 3));
+          if (attacker.ghidorahBiteStage !== stage) {
+            attacker.ghidorahBiteStage = stage;
+            attacker.hitTargets.clear();
+          }
+          const stageP = (p * 3) % 1;
+          inActiveFrames = stageP >= 0.25 && stageP <= 0.78;
+        } else if (attacker.airAttack === "heavy") {
           // 空中光劍：當光劍角度大於二點鐘方向時才開始判定
           inActiveFrames = p >= 0.38 && p <= 0.68;
         } else if (aCrouch && attacker.onGround) {
@@ -1803,7 +1950,8 @@
         const p = 1 - attacker.kickTimer / attacker.kickDuration;
         inActiveFrames = p >= 0.22 && p <= 0.58;
       } else if (attacker.punchTimer > 0) {
-        const p = 1 - attacker.punchTimer / attacker.punchDuration;
+        const pDur = attacker.rigMode === "GHIDORAH" ? attacker.punchDuration * 1.25 : attacker.punchDuration;
+        const p = 1 - attacker.punchTimer / pDur;
         inActiveFrames = p >= 0.18 && p <= 0.55;
       }
       if (!inActiveFrames) return;
@@ -1837,7 +1985,8 @@
             defender.vx = attacker.facing * pushSpeed;
           }
           // 光劍（重攻擊）被防禦成功時，觸發攻擊方反彈破綻演出（recoil）
-          if (hb.isHeavy) {
+          // 王者基多拉的重攻擊不是光劍，不會有大破綻演出
+          if (hb.isHeavy && attacker.rigMode !== "GHIDORAH") {
             attacker.heavyTimer = 0;
             attacker.punchTimer = 0;
             attacker.kickTimer = 0;
@@ -1870,7 +2019,7 @@
         }
         hitstopTimer = hb.isHeavy ? 0.06 : 0.035;
         spawnHitSpark(cx, cy, hb.isHeavy ? 1.45 : 1.0, false);
-        playHitSfx(hb.isKick);
+        playHitSfx(hb.isKick, hb.isHeavy);
         if (defender.hp <= 0) {
           defender.isKo = true;
           playKoSfx();
@@ -1893,7 +2042,8 @@
               e.isRunning = false;
               e.vx = 0;
               e.victoryTimer = 0;
-              e.victoryPose = "saber";
+              e.victoryDelayTimer = 1.0;
+              e.victoryPose = null;
             }
             gamePhase = "match_over";
             showBanner("GAME OVER", "點擊右上「重來」再戰");
@@ -1918,7 +2068,8 @@
               wf.isRunning = false;
               wf.vx = 0;
               wf.victoryTimer = 0;
-              wf.victoryPose = "saber";
+              wf.victoryDelayTimer = 1.0;
+              wf.victoryPose = null;
             }
             gamePhase = "ko";
             phaseTimer = 2.0;
@@ -1959,23 +2110,28 @@
 
     function resetFighter(f, x, facing) {
       f.x = x;
-      f.y = (f.rigMode === "EXS" || f.rigMode === "WING") ? GROUND_Y - 120 : GROUND_Y;
+      f.y = (f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA") ? GROUND_Y - 120 : GROUND_Y;
       f.vx = 0; f.vy = 0;
       f.facing = facing; f.lastFacing = facing;
-      f.onGround = !(f.rigMode === "EXS" || f.rigMode === "WING");
-      f.hp = f.maxHp;
+      f.onGround = !(f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA");
+      f.hp = f.maxHp; f.healPending = 0;
       f.isKo = false; f.exploded = false; f.hasEnteredScreen = false;
       f.dashTimer = 0; f.isRunning = false; f.runDir = 0;
       f.hitTimer = 0; f.recoilTimer = 0; f.blockTimer = 0; f.isBlockingStance = false;
       f.punchTimer = 0; f.kickTimer = 0; f.heavyTimer = 0;
       f.hadoukenTimer = 0; f.hurricaneTimer = 0;
       f.airAttack = null; f.airDashDone = false; f.airJumpsLeft = 1;
-      f.victoryPose = null; f.victoryTimer = 0;
+      f.victoryPose = null; f.victoryTimer = 0; f.victoryDelayTimer = 0;
+      f.acc1Sat = { x: x - facing * 85, y: f.y - 165, vx: 0, vy: 0, phase: 0 };
+      f.acc2Sat = { x: x + facing * 85, y: f.y - 150, vx: 0, vy: 0, phase: Math.PI };
       f.hitTargets.clear();
     }
 
     function startRound() {
       explodeParts.length = 0;
+      for (const s of hitSparks) {
+        if (s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el);
+      }
       hitSparks.length = 0;
       thrusterSparks.length = 0;
       landingRings.length = 0;
@@ -1998,20 +2154,31 @@
 
     function checkExplodePartsHit(f) {
       if (f.isKo || f.exploded) return;
+      const isAttacking = f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.airAttack;
+      if (!isAttacking) return;
+      const hb = getAttackHitbox(f);
       for (const ep of explodeParts) {
-        if (!ep.settled || ep.kickCooldown > 0) continue;
-        if (Math.abs(f.x - ep.x) < 40 && Math.abs(f.y - 30 - ep.y) < 45 && Math.abs(f.vx) > 40) {
-          ep.vx = f.vx * 0.9 + (Math.random() - 0.5) * 60;
-          ep.vy = -220 - Math.random() * 120;
-          ep.vr = (Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 6);
+        if (ep.zMode !== "mid" || ep.kickCooldown > 0) continue;
+        // 只對攻擊判定（拳擊 / 腳踢 / 光劍）有反應，不會被角色推著走
+        const dist = Math.hypot(hb.pos.x - ep.x, hb.pos.y - ep.y);
+        if (dist <= hb.radius + 26) {
+          const power = hb.isHeavy ? 1.5 : (hb.isKick ? 1.25 : 1.0);
+          ep.vx = f.facing * (340 + Math.random() * 160) * power;
+          ep.vy = -(320 + Math.random() * 160) * power;
+          ep.vr = f.facing * (10 + Math.random() * 8) * power;
           ep.settled = false;
-          ep.kickCooldown = 0.2;
+          ep.kickCooldown = 0.16;
+          ep.owner = f;
+          ep.canDamage = true;
+          ep.hitTargets = new Set();
+          spawnHitSpark(ep.x, ep.y, hb.isHeavy ? 0.9 : 0.65, false);
+          playHitSfx(hb.isKick, hb.isHeavy);
         }
       }
     }
 
     function triggerJump(f) {
-      if (f.rigMode === "EXS" || f.rigMode === "WING") return;
+      if (f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA") return;
       if (f.isKo || f.hitTimer > 0 || f.recoilTimer > 0 || gamePhase !== "fighting") return;
       if (f.onGround) {
         // 允許在地面前前／後後衝刺或跑步中按「上」直接打斷並起跳
@@ -2089,6 +2256,13 @@
     function updateFighterPhysics(f, dt, moveLeft, moveRight, crouching) {
       f.animTime += dt * 4;
       f.isCrouching = crouching;
+      if (f.victoryDelayTimer > 0) {
+        f.victoryDelayTimer = Math.max(0, f.victoryDelayTimer - dt);
+        if (f.victoryDelayTimer <= 0 && !f.isKo) {
+          f.victoryPose = "saber";
+          f.victoryTimer = 0;
+        }
+      }
       f.isHoldingBack = (f.facing === 1 && moveLeft && !moveRight) || (f.facing === -1 && moveRight && !moveLeft);
       if (f.turnTimer > 0) f.turnTimer = Math.max(0, f.turnTimer - dt);
       if (f.turnCooldown > 0) f.turnCooldown = Math.max(0, f.turnCooldown - dt);
@@ -2108,7 +2282,7 @@
       if (f.heavyTimer > 0) f.heavyTimer = Math.max(0, f.heavyTimer - dt);
       if (f.heavyCooldown > 0) f.heavyCooldown = Math.max(0, f.heavyCooldown - dt);
 
-      if (f.rigMode === "EXS" || f.rigMode === "WING") {
+      if (f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA") {
         f.onGround = false;
         const moveUp = (f === p1 ? keys.KeyW : (f === p2 && !aiEnabled ? keys.ArrowUp : false));
         const moveDown = (f === p1 ? keys.KeyS : (f === p2 && !aiEnabled ? keys.ArrowDown : false));
@@ -2165,6 +2339,7 @@
           }
         }
         f.prevVx = f.vx; f.prevVy = f.vy;
+        if (f.rigMode === "HONDA") updateUnicornSatellites(f, dt);
         return;
       }
 
@@ -2221,6 +2396,11 @@
       // 持續按住「上」鍵時，落地後自動再次起跳（不需重複按下）
       const holdingJump = f === p1 ? keys.KeyW : (f === p2 && !aiEnabled ? keys.ArrowUp : false);
       if (holdingJump && f.onGround && !f.isKo && f.hitTimer <= 0 && f.recoilTimer <= 0 && gamePhase === "fighting") {
+        if (moveLeft && !moveRight) {
+          f.vx = -f.jumpHorizSpeed;
+        } else if (moveRight && !moveLeft) {
+          f.vx = f.jumpHorizSpeed;
+        }
         triggerJump(f);
       }
 
@@ -2318,30 +2498,79 @@
       f.prevVy = f.vy;
     }
 
+    function updateUnicornSatellites(f, dt) {
+      if (!f.acc1Sat) f.acc1Sat = { x: f.x - f.facing * 85, y: f.y - 165, vx: 0, vy: 0, phase: 0 };
+      if (!f.acc2Sat) f.acc2Sat = { x: f.x + f.facing * 85, y: f.y - 150, vx: 0, vy: 0, phase: Math.PI };
+      const tNow = performance.now() * 0.001;
+      const updateSat = (sat, targetX, targetY) => {
+        const hoverY = Math.sin(tNow * 2.8 + sat.phase) * 14;
+        const dx = targetX - sat.x;
+        const dy = (targetY + hoverY) - sat.y;
+        const dist = Math.hypot(dx, dy);
+        // 距離主體越遠追回速度越快，靠近後柔和就定位繼續上下浮動
+        const followRate = dist > 110 ? 9.5 : 4.2;
+        sat.vx += (dx * followRate - sat.vx) * Math.min(1, dt * 8);
+        sat.vy += (dy * followRate - sat.vy) * Math.min(1, dt * 8);
+        sat.x += sat.vx * dt;
+        sat.y += sat.vy * dt;
+      };
+      updateSat(f.acc1Sat, f.x - f.facing * 92, f.y - 168);
+      updateSat(f.acc2Sat, f.x + f.facing * 92, f.y - 152);
+    }
+
+    function drawUnicornSatellites(f, layer = "all") {
+      if (!f || f.rigMode !== "HONDA" || f.exploded || f.isKo) return;
+      const parts = getFighterParts(f);
+      const drawSat = (sat, partKey) => {
+        const p = parts[partKey];
+        if (!sat || !p || !p.loaded) return;
+        const o = getPartOffset(f.rigMode, partKey);
+        const z = o.z || 0;
+        if (layer === "back" && z >= 0) return;
+        if (layer === "front" && z < 0) return;
+        const h = 46 * (o.scale || 1);
+        const aspect = p.img.naturalWidth && p.img.naturalHeight ? p.img.naturalWidth / p.img.naturalHeight : 1.0;
+        const w = h * aspect;
+        ctx.save();
+        ctx.translate(sat.x + (o.dx || 0) * f.facing, sat.y + (o.dy || 0));
+        ctx.scale(f.facing * (o.flipX ? -1 : 1), o.flipY ? -1 : 1);
+        if (o.deg) ctx.rotate((o.deg * Math.PI) / 180);
+        ctx.drawImage(p.img, -w * 0.5, -h * 0.5, w, h);
+        ctx.restore();
+      };
+      drawSat(f.acc2Sat, "acc2");
+      drawSat(f.acc1Sat, "acc1");
+    }
+
     function updateFighterPose(f, dt, crouching) {
-      const breath = Math.sin(f.animTime);
       const pose = createEmptyPose();
-      if (f.isKo) {
-        pose.bodyOffsetY = 66; pose.torsoAngle = -1.45; pose.headAngle = -0.3;
-        pose.frontArmUpper = -1.1; pose.frontArmLower = -0.2; pose.backArmUpper = -0.9; pose.backArmLower = -0.3;
-        pose.frontThigh = -1.35; pose.frontCalf = 0.08; pose.backThigh = -1.2; pose.backCalf = 0.1;
-      } else if ((f.rigMode === "EXS" || f.rigMode === "WING") && !f.victoryPose && f.hitTimer <= 0 && f.recoilTimer <= 0 && !f.isBlockingStance && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0 && !f.airAttack) {
-        const hover = Math.sin(f.animTime * 1.8) * 6;
-        const speedLean = Math.max(-0.35, Math.min(0.55, (f.vx * f.facing) * 0.0012));
-        pose.bodyOffsetY = 6 + hover;
-        pose.torsoAngle = (f.dashTimer > 0 ? (f.dashDir === f.facing ? 0.58 : -0.32) : 0.18 + speedLean);
-        pose.headAngle = -pose.torsoAngle * 0.65;
-        pose.frontArmUpper = 0.12 + Math.sin(f.animTime * 1.4) * 0.05;
+      const breath = Math.sin(f.animTime * 1.1);
+      const isFlyingIdle = (f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA")
+        && !f.airAttack && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0
+        && f.hitTimer <= 0 && f.recoilTimer <= 0 && !f.isBlockingStance && !f.victoryPose;
+      if (isFlyingIdle) {
+        const relVx = f.vx * f.facing;
+        const speedLean = Math.max(-0.28, Math.min(0.32, relVx * 0.0007));
+        const hoverBob = Math.sin(f.animTime * 1.6) * 5;
+        pose.bodyOffsetY = 12 + hoverBob;
+        pose.torsoAngle = 0.16 + speedLean;
+        pose.headAngle = -0.14 - speedLean * 0.5;
+        pose.frontArmUpper = 0.12 + breath * 0.03;
         pose.frontArmLower = -1.55;
-        pose.backArmUpper = -0.35;
+        pose.backArmUpper = -0.45 + breath * 0.03;
         pose.backArmLower = -1.25;
-        if (f.rigMode === "WING") {
+        if (f.rigMode === "WING" || f.rigMode === "HONDA") {
           const isMoving = Math.abs(f.vx) > 20 || Math.abs(f.vy) > 20;
-          if (isMoving) {
-            pose.frontThigh = -0.18;
-            pose.frontCalf = 0.25;
-            pose.backThigh = -0.95;
-            pose.backCalf = f.dashTimer > 0 ? 1.85 : 1.65;
+          if (f.dashTimer > 0) {
+            pose.frontThigh = -1.05;
+            pose.frontCalf = 1.65;
+            pose.backThigh = 0.18;
+            pose.backCalf = 0.32;
+          } else if (isMoving) {
+            pose.frontThigh = -0.18 + speedLean * 0.5;
+            pose.frontCalf = 0.28;
+            pose.backThigh = -0.95 + speedLean * 0.5;
+            pose.backCalf = 1.65;
           } else {
             pose.frontThigh = -0.95;
             pose.frontCalf = 1.65;
@@ -2494,16 +2723,28 @@
         else if (f.blockType === "air") { pose.frontThigh = -1.32; pose.frontCalf = 1.62; pose.backThigh = -0.92; pose.backCalf = 1.48; }
       } else if (!f.onGround) {
         if (f.airAttack === "heavy") {
-          const p = 1 - f.heavyTimer / 0.32;
-          if (p < 0.28) {
-            Object.assign(pose, getDefaultPose("air_heavy_startup"));
-            if (poseOverrides.air_heavy_startup) Object.assign(pose, poseOverrides.air_heavy_startup);
-          } else if (p < 0.58) {
-            Object.assign(pose, getDefaultPose("air_heavy_active"));
-            if (poseOverrides.air_heavy_active) Object.assign(pose, poseOverrides.air_heavy_active);
+          if (f.rigMode === "GHIDORAH") {
+            const dur = f.punchDuration * 1.25 * 3;
+            const hp = Math.max(0, Math.min(1, 1 - f.heavyTimer / dur));
+            const phase = (hp * 3) % 1;
+            const thrust = Math.sin(phase * Math.PI);
+            pose.bodyOffsetY = 10 + thrust * 4;
+            pose.torsoAngle = 0.42 + thrust * 0.14;
+            pose.headAngle = -0.18;
+            pose.frontThigh = -1.0; pose.frontCalf = 1.3;
+            pose.backThigh = -0.25; pose.backCalf = 1.1;
           } else {
-            Object.assign(pose, getDefaultPose("air_heavy_recovery"));
-            if (poseOverrides.air_heavy_recovery) Object.assign(pose, poseOverrides.air_heavy_recovery);
+            const p = 1 - f.heavyTimer / 0.32;
+            if (p < 0.28) {
+              Object.assign(pose, getDefaultPose("air_heavy_startup"));
+              if (poseOverrides.air_heavy_startup) Object.assign(pose, poseOverrides.air_heavy_startup);
+            } else if (p < 0.58) {
+              Object.assign(pose, getDefaultPose("air_heavy_active"));
+              if (poseOverrides.air_heavy_active) Object.assign(pose, poseOverrides.air_heavy_active);
+            } else {
+              Object.assign(pose, getDefaultPose("air_heavy_recovery"));
+              if (poseOverrides.air_heavy_recovery) Object.assign(pose, poseOverrides.air_heavy_recovery);
+            }
           }
         } else if (f.airAttack === "punch") {
           pose.bodyOffsetY = 10; pose.torsoAngle = 0.32; pose.headAngle = -0.18;
@@ -2611,29 +2852,53 @@
         if (f.kickTimer > 0) { pose.frontThigh = -1.52; pose.frontCalf = 0.06; pose.torsoAngle = -0.25; }
         else if (f.punchTimer > 0) { pose.backArmUpper = -1.57; pose.backArmLower = 0; }
         else if (f.heavyTimer > 0) {
-          const p = 1 - f.heavyTimer / f.heavyDuration;
-          if (p < 0.28) {
-            Object.assign(pose, getDefaultPose("crouch_heavy_startup"));
-            if (poseOverrides.crouch_heavy_startup) Object.assign(pose, poseOverrides.crouch_heavy_startup);
-          } else if (p < 0.62) {
-            Object.assign(pose, getDefaultPose("crouch_heavy_active"));
-            if (poseOverrides.crouch_heavy_active) Object.assign(pose, poseOverrides.crouch_heavy_active);
+          if (f.rigMode === "GHIDORAH") {
+            const dur = f.punchDuration * 1.25 * 3;
+            const hp = Math.max(0, Math.min(1, 1 - f.heavyTimer / dur));
+            const phase = (hp * 3) % 1;
+            const thrust = Math.sin(phase * Math.PI);
+            pose.bodyOffsetY = 44 + thrust * 4;
+            pose.torsoAngle = 0.42 + thrust * 0.14;
+            pose.headAngle = -0.18;
+            pose.frontThigh = -1.42; pose.frontCalf = 1.48;
+            pose.backThigh = 0.42; pose.backCalf = 1.28;
           } else {
-            Object.assign(pose, getDefaultPose("crouch_heavy_recovery"));
-            if (poseOverrides.crouch_heavy_recovery) Object.assign(pose, poseOverrides.crouch_heavy_recovery);
+            const p = 1 - f.heavyTimer / f.heavyDuration;
+            if (p < 0.28) {
+              Object.assign(pose, getDefaultPose("crouch_heavy_startup"));
+              if (poseOverrides.crouch_heavy_startup) Object.assign(pose, poseOverrides.crouch_heavy_startup);
+            } else if (p < 0.62) {
+              Object.assign(pose, getDefaultPose("crouch_heavy_active"));
+              if (poseOverrides.crouch_heavy_active) Object.assign(pose, poseOverrides.crouch_heavy_active);
+            } else {
+              Object.assign(pose, getDefaultPose("crouch_heavy_recovery"));
+              if (poseOverrides.crouch_heavy_recovery) Object.assign(pose, poseOverrides.crouch_heavy_recovery);
+            }
           }
         }
       } else if (f.heavyTimer > 0) {
-        const p = 1 - f.heavyTimer / f.heavyDuration;
-        if (p < 0.22) {
-          Object.assign(pose, getDefaultPose("stand_heavy_startup"));
-          if (poseOverrides.stand_heavy_startup) Object.assign(pose, poseOverrides.stand_heavy_startup);
-        } else if (p < 0.50) {
-          Object.assign(pose, getDefaultPose("stand_heavy_active"));
-          if (poseOverrides.stand_heavy_active) Object.assign(pose, poseOverrides.stand_heavy_active);
+        if (f.rigMode === "GHIDORAH") {
+          const dur = f.punchDuration * 1.25 * 3;
+          const hp = Math.max(0, Math.min(1, 1 - f.heavyTimer / dur));
+          const phase = (hp * 3) % 1;
+          const thrust = Math.sin(phase * Math.PI);
+          pose.bodyOffsetY = 16 + thrust * 6;
+          pose.torsoAngle = 0.42 + thrust * 0.14;
+          pose.headAngle = -0.18;
+          pose.frontThigh = -0.78; pose.frontCalf = 0.62;
+          pose.backThigh = 0.58; pose.backCalf = -0.2;
         } else {
-          Object.assign(pose, getDefaultPose("stand_heavy_recovery"));
-          if (poseOverrides.stand_heavy_recovery) Object.assign(pose, poseOverrides.stand_heavy_recovery);
+          const p = 1 - f.heavyTimer / f.heavyDuration;
+          if (p < 0.22) {
+            Object.assign(pose, getDefaultPose("stand_heavy_startup"));
+            if (poseOverrides.stand_heavy_startup) Object.assign(pose, poseOverrides.stand_heavy_startup);
+          } else if (p < 0.50) {
+            Object.assign(pose, getDefaultPose("stand_heavy_active"));
+            if (poseOverrides.stand_heavy_active) Object.assign(pose, poseOverrides.stand_heavy_active);
+          } else {
+            Object.assign(pose, getDefaultPose("stand_heavy_recovery"));
+            if (poseOverrides.stand_heavy_recovery) Object.assign(pose, poseOverrides.stand_heavy_recovery);
+          }
         }
       } else if (f.punchTimer > 0) {
         const progress = 1 - f.punchTimer / f.punchDuration;
@@ -2657,15 +2922,16 @@
 
       const t = 1 - Math.exp(-36 * dt);
       for (const k in pose) {
-        if (k === "bodyFlipAngle") f.currentPose[k] = pose[k];
-        else f.currentPose[k] += (pose[k] - f.currentPose[k]) * t;
+        if (k === "bodyFlipAngle" || typeof pose[k] !== "number") f.currentPose[k] = pose[k];
+        else if (typeof f.currentPose[k] === "number" && !Number.isNaN(f.currentPose[k])) f.currentPose[k] += (pose[k] - f.currentPose[k]) * t;
+        else f.currentPose[k] = pose[k];
       }
       const isPunching = (f.onGround && f.punchTimer > 0) || f.airAttack === "punch";
       const isKicking = (f.onGround && f.kickTimer > 0) || f.airAttack === "kick" || f.hurricaneTimer > 0;
       if (f.onGround && f.dashTimer <= 0 && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0) {
         f.airAttack = null;
       }
-      if ((f.rigMode === "EXS" || f.rigMode === "WING") && f.airAttack && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0) {
+      if ((f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA") && f.airAttack && f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0) {
         f.airAttack = null;
       }
       f.currentPose.punchPower = isPunching ? 1 : f.currentPose.punchPower * Math.pow(0.01, dt);
@@ -2768,7 +3034,7 @@
       }
 
       // 5. 近距離進攻策略：20% 機率針對對手狀態打高／低段破防，80% 隨機一般攻擊
-      const isFlying = f.rigMode === "EXS" || f.rigMode === "WING";
+      const isFlying = f.rigMode === "EXS" || f.rigMode === "WING" || f.rigMode === "HONDA";
       if ((f.onGround || isFlying) && f.aiCooldown <= 0) {
         if (!isFlying && Math.random() < 0.20) {
           if (targetCrouch) {
@@ -2833,11 +3099,11 @@
         const spawnX = cameraX + LOGICAL_WIDTH + 40 + i * 110;
         const enemy = createFighter(spawnX, -1, { ...pal });
         enemy.rigMode = mode;
-        const isBoss = mode === "SAZABI" || mode === "GODZILLA" || mode === "GIANTESS" || mode === "ULTRA_MOTHER";
+        const isBoss = mode === "SAZABI" || mode === "GODZILLA" || mode === "GHIDORAH" || mode === "GIANTESS" || mode === "ULTRA_MOTHER";
         enemy.maxHp = isBoss ? 140 + stageWave * 15 : 70 + stageWave * 10;
         enemy.hp = enemy.maxHp;
-        enemy.y = (mode === "EXS" || mode === "WING") ? GROUND_Y - 120 : GROUND_Y;
-        enemy.onGround = !(mode === "EXS" || mode === "WING");
+        enemy.y = (mode === "EXS" || mode === "WING" || mode === "HONDA") ? GROUND_Y - 120 : GROUND_Y;
+        enemy.onGround = !(mode === "EXS" || mode === "WING" || mode === "HONDA");
         enemy.hasEnteredScreen = false;
         stageEnemies.push(enemy);
       }
@@ -2848,7 +3114,12 @@
       if (explodeShakeTimer > 0) explodeShakeTimer = Math.max(0, explodeShakeTimer - dt);
       for (let i = hitSparks.length - 1; i >= 0; i--) {
         hitSparks[i].life -= dt;
-        if (hitSparks[i].life <= 0) hitSparks.splice(i, 1);
+        if (hitSparks[i].life <= 0) {
+          if (hitSparks[i].el && hitSparks[i].el.parentNode) {
+            hitSparks[i].el.parentNode.removeChild(hitSparks[i].el);
+          }
+          hitSparks.splice(i, 1);
+        }
       }
       for (let i = landingRings.length - 1; i >= 0; i--) {
         landingRings[i].life -= dt;
@@ -2869,11 +3140,60 @@
         const ep = explodeParts[i];
         if (ep.kickCooldown > 0) ep.kickCooldown = Math.max(0, ep.kickCooldown - dt);
         if (gameMode === "stage" && ep.x < cameraX - 240) { explodeParts.splice(i, 1); continue; }
-        if (!ep.settled) {
+        if (ep.fading) {
+          ep.alpha = Math.max(0, (ep.alpha !== undefined ? ep.alpha : 1) - dt * 1.8);
+          if (ep.alpha <= 0.02) { explodeParts.splice(i, 1); continue; }
+        }
+        if (ep.zMode === "front") {
+          // 飛向鏡頭：漸漸變大、不碰地面，直接打破第四面牆掉到畫面外
+          ep.vy += 980 * dt; ep.x += ep.vx * dt; ep.y += ep.vy * dt; ep.angle += ep.vr * dt;
+          ep.scale = (ep.scale || 1) + (ep.scaleRate || 1.3) * dt;
+          if (ep.y > LOGICAL_HEIGHT + ep.h * ep.scale) { explodeParts.splice(i, 1); continue; }
+        } else if (ep.zMode === "back") {
+          // 飛向背景遠處：漸漸變小並淡出消失
+          ep.vy += 520 * dt; ep.x += ep.vx * 0.75 * dt; ep.y += ep.vy * dt; ep.angle += ep.vr * dt;
+          ep.scale = Math.max(0, (ep.scale || 1) + (ep.scaleRate || -0.75) * dt);
+          ep.alpha = Math.max(0, Math.min(1, ep.scale * 1.15));
+          if (ep.scale <= 0.04) { explodeParts.splice(i, 1); continue; }
+        } else if (!ep.settled) {
           ep.vy += 1250 * dt; ep.x += ep.vx * dt; ep.y += ep.vy * dt; ep.angle += ep.vr * dt;
+          // 被打飛的屍塊在空中高速飛行時，也能擊中對手（傷害等於輕拳 5）
+          if (ep.canDamage && ep.owner && Math.hypot(ep.vx, ep.vy) > 120) {
+            const targets = gameMode === "stage"
+              ? (ep.owner === p1 ? stageEnemies : [p1])
+              : ((ep.owner === p1 || ep.owner === p1Partner) ? [p2, p2Partner] : [p1, p1Partner]);
+            for (const target of targets) {
+              if (!target || target.isKo || target.exploded) continue;
+              if (ep.hitTargets && ep.hitTargets.has(target)) continue;
+              const hurt = getHurtboxBounds(target, target.isCrouching && target.onGround);
+              const cx = Math.max(target.x - hurt.boxHalfW, Math.min(ep.x, target.x + hurt.boxHalfW));
+              const cy = Math.max(hurt.boxTop, Math.min(ep.y, hurt.boxBottom));
+              if (Math.hypot(ep.x - cx, ep.y - cy) <= 28) {
+                if (!ep.hitTargets) ep.hitTargets = new Set();
+                ep.hitTargets.add(target);
+                target.hp = Math.max(0, target.hp - 5);
+                updateHud();
+                target.hitTimer = 0.16;
+                target.vx = (ep.vx >= 0 ? 1 : -1) * 140;
+                ep.vx = -ep.vx * 0.35;
+                ep.vy = Math.min(ep.vy, -140);
+                ep.canDamage = false;
+                ep.fading = true;
+                hitstopTimer = 0.03;
+                spawnHitSpark(cx, cy, 0.9, false);
+                playHitSfx(false, false);
+                if (target.hp <= 0) {
+                  target.isKo = true;
+                  playKoSfx();
+                  spawnRobotExplosion(target);
+                }
+                break;
+              }
+            }
+          }
           if (ep.y >= GROUND_Y - 10) {
             ep.y = GROUND_Y - 10; ep.vy = -ep.vy * 0.42; ep.vx *= 0.76; ep.vr *= 0.74;
-            if (Math.abs(ep.vy) < 35 && Math.abs(ep.vx) < 18) { ep.vy = 0; ep.vx = 0; ep.vr = 0; ep.settled = true; }
+            if (Math.abs(ep.vy) < 35 && Math.abs(ep.vx) < 18) { ep.vy = 0; ep.vx = 0; ep.vr = 0; ep.settled = true; ep.canDamage = false; }
           }
         }
       }
@@ -2887,21 +3207,33 @@
         for (let i = stageEnemies.length - 1; i >= 0; i--) {
           const e = stageEnemies[i];
           if (e.isKo) { stageEnemies.splice(i, 1); continue; }
-          if ((e.onGround || e.rigMode === "EXS" || e.rigMode === "WING") && e.hurricaneTimer <= 0) setFighterFacing(e, p1.x >= e.x ? 1 : -1);
+          if ((e.onGround || e.rigMode === "EXS" || e.rigMode === "WING" || e.rigMode === "HONDA") && e.hurricaneTimer <= 0) setFighterFacing(e, p1.x >= e.x ? 1 : -1);
           const ai = updateFighterAi(e, p1, dt);
           updateFighterPhysics(e, dt, ai.left, ai.right, ai.crouch);
           if (gamePhase === "fighting") {
-            checkMeleeHit(p1, e, p1Crouch, ai.crouch); checkMeleeHit(e, p1, ai.crouch, p1Crouch);
-          }
-          updateFighterPose(e, dt, ai.crouch);
-          applyHeadTracking(e, p1, dt);
+          checkMeleeHit(p1, e, p1Crouch, ai.crouch); checkMeleeHit(e, p1, ai.crouch, p1Crouch);
         }
-        resolvePushbox();
+        updateFighterPose(e, dt, ai.crouch);
+        applyHeadTracking(e, p1, dt);
+      }
+      if (gamePhase === "fighting") checkExplodePartsHit(p1);
+      resolvePushbox();
         if (stageEnemies.length === 0 && !stageGoArrow && !stageCleared && gamePhase === "fighting") {
-          stageWave += 1; stageGoArrow = true; stageNextTriggerX = p1.x + 480; showBanner("GO! →", "繼續前進！");
+          stageWave += 1; stageGoArrow = true; stageNextTriggerX = p1.x + 480;
+          if (!p1.isKo && p1.hp < p1.maxHp) {
+            p1.healPending = Math.min(p1.maxHp - p1.hp, p1.healPending + p1.maxHp * 0.15);
+          }
+          showBanner("GO! →", "繼續前進！ +15% HP");
           setTimeout(() => { if (gameMode === "stage" && gamePhase === "fighting") hideBanner(); }, 900);
         }
-        if ((p1.onGround || p1.rigMode === "EXS" || p1.rigMode === "WING") && p1.hurricaneTimer <= 0) {
+        if (p1.healPending > 0 && !p1.isKo) {
+          const healStep = Math.min(p1.healPending, 45 * dt);
+          p1.hp = Math.min(p1.maxHp, p1.hp + healStep);
+          p1.healPending -= healStep;
+          if (p1.hp >= p1.maxHp) p1.healPending = 0;
+          updateHud();
+        }
+        if ((p1.onGround || p1.rigMode === "EXS" || p1.rigMode === "WING" || p1.rigMode === "HONDA") && p1.hurricaneTimer <= 0) {
           if (stageEnemies.length > 0 && p1.turnCooldown <= 0) {
             let minFrontDist = Infinity, minBackDist = Infinity;
             for (const e of stageEnemies) {
@@ -2930,8 +3262,8 @@
           else { roundNumber += 1; startRound(); }
         }
       }
-      if ((p1.onGround || p1.rigMode === "EXS" || p1.rigMode === "WING") && p1.hurricaneTimer <= 0) setFighterFacing(p1, p2.x >= p1.x ? 1 : -1, p2.x);
-      if ((p2.onGround || p2.rigMode === "EXS" || p2.rigMode === "WING") && p2.hurricaneTimer <= 0) setFighterFacing(p2, p1.x >= p2.x ? 1 : -1, p1.x);
+      if ((p1.onGround || p1.rigMode === "EXS" || p1.rigMode === "WING" || p1.rigMode === "HONDA") && p1.hurricaneTimer <= 0) setFighterFacing(p1, p2.x >= p1.x ? 1 : -1, p2.x);
+      if ((p2.onGround || p2.rigMode === "EXS" || p2.rigMode === "WING" || p2.rigMode === "HONDA") && p2.hurricaneTimer <= 0) setFighterFacing(p2, p1.x >= p2.x ? 1 : -1, p1.x);
       const p1Crouch = keys.KeyS && p1.onGround && gamePhase === "fighting";
       let p2Left = keys.ArrowLeft, p2Right = keys.ArrowRight, p2Crouch = keys.ArrowDown && p2.onGround && gamePhase === "fighting";
       let p1SubLeft = false, p1SubRight = false, p1SubCrouch = false, p2SubLeft = false, p2SubRight = false, p2SubCrouch = false;
@@ -2955,8 +3287,8 @@
       updateFighterPose(p1, dt, p1Crouch); updateFighterPose(p2, dt, p2Crouch);
       applyHeadTracking(p1, p2, dt);
       applyHeadTracking(p2, p1, dt);
-      if ((p1Partner.onGround || p1Partner.rigMode === "EXS" || p1Partner.rigMode === "WING") && p1Partner.hurricaneTimer <= 0) setFighterFacing(p1Partner, p2.x >= p1Partner.x ? 1 : -1);
-      if ((p2Partner.onGround || p2Partner.rigMode === "EXS" || p2Partner.rigMode === "WING") && p2Partner.hurricaneTimer <= 0) setFighterFacing(p2Partner, p1.x >= p2Partner.x ? 1 : -1);
+      if ((p1Partner.onGround || p1Partner.rigMode === "EXS" || p1Partner.rigMode === "WING" || p1Partner.rigMode === "HONDA") && p1Partner.hurricaneTimer <= 0) setFighterFacing(p1Partner, p2.x >= p1Partner.x ? 1 : -1);
+      if ((p2Partner.onGround || p2Partner.rigMode === "EXS" || p2Partner.rigMode === "WING" || p2Partner.rigMode === "HONDA") && p2Partner.hurricaneTimer <= 0) setFighterFacing(p2Partner, p1.x >= p2Partner.x ? 1 : -1);
       updateFighterPose(p1Partner, dt, p1SubCrouch); updateFighterPose(p2Partner, dt, p2SubCrouch);
       applyHeadTracking(p1Partner, p2, dt);
       applyHeadTracking(p2Partner, p1, dt);
@@ -2974,9 +3306,10 @@
         const drawW = Math.ceil(imgW * scale); const drawH = Math.ceil(imgH * scale);
         const drawY = LOGICAL_HEIGHT - drawH;
         if (bg0ImgLoaded && bg0Img.naturalWidth > 0 && bg0Img.naturalHeight > 0) {
-          const bg0Scale = Math.max(scale * 1.05, viewWidth / bg0Img.naturalWidth);
-          const bg0W = Math.ceil(bg0Img.naturalWidth * bg0Scale); const bg0H = Math.ceil(bg0Img.naturalHeight * bg0Scale);
-          ctx.drawImage(bg0Img, Math.floor((LOGICAL_WIDTH - bg0W) * 0.5), 0, bg0W, bg0H);
+          const bg0Scale = Math.max(viewWidth / bg0Img.naturalWidth, LOGICAL_HEIGHT / bg0Img.naturalHeight);
+          const bg0W = Math.ceil(bg0Img.naturalWidth * bg0Scale);
+          const bg0H = Math.ceil(bg0Img.naturalHeight * bg0Scale);
+          ctx.drawImage(bg0Img, Math.floor((LOGICAL_WIDTH - bg0W) * 0.5), Math.floor((LOGICAL_HEIGHT - bg0H) * 0.5), bg0W, bg0H);
         }
         const scrollX = gameMode === "stage" ? cameraX : 0;
         const startOffset = ((Math.floor(viewLeft) + scrollX) % drawW + drawW) % drawW;
@@ -2991,6 +3324,16 @@
     }
 
     function drawBeamSaber(bladeLen) {
+      if (beamSaberLoaded && beamSaberImg.naturalWidth > 0 && beamSaberImg.naturalHeight > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighten";
+        const totalLen = 20 + bladeLen + 8;
+        const aspect = beamSaberImg.naturalWidth / beamSaberImg.naturalHeight;
+        const drawW = Math.max(18, totalLen * aspect);
+        ctx.drawImage(beamSaberImg, -drawW / 2, 16, drawW, totalLen);
+        ctx.restore();
+        return;
+      }
       ctx.fillStyle = "#475569"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
       ctx.fillRect(-4, 16, 8, 18); ctx.strokeRect(-4, 16, 8, 18);
       ctx.fillStyle = "#cbd5e1"; ctx.fillRect(-7, 32, 14, 4);
@@ -3034,7 +3377,7 @@
     function drawFighter(f) {
       if (f.exploded) return;
       const p = f.currentPose; const pal = f.palette; const parts = getFighterParts(f); const skin = "#f7c296";
-      const rigScale = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01") ? FIGHTER_SCALE * 1.6 : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
+      const rigScale = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01") ? FIGHTER_SCALE * 1.6 : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
       ctx.save();
       const shouldShake = f.hitTimer > 0 && hitstopTimer <= 0;
       const shakeX = shouldShake ? Math.sin(performance.now() * 0.09) * 4.5 : 0;
@@ -3108,8 +3451,8 @@
         jointDrawQueue.length = 0;
       };
 
-      // 哥吉拉專屬尾巴（掛在胯部後方，放在身體與雙腿最底層，會隨呼吸輕微上下擺動）
-      if (f.rigMode === "GODZILLA") {
+      // 哥吉拉／王者基多拉專屬尾巴（掛在胯部後方，放在身體與雙腿最底層，會隨呼吸輕微上下擺動）
+      if (f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") {
         ctx.save();
         ctx.translate(-16, -44);
         const tailWag = Math.sin(f.animTime * 1.4) * 0.08 + (f.isKo ? 0.25 : 0);
@@ -3125,11 +3468,30 @@
         drawBoneSegment(-56, "#2dd4bf");
         drawJointDot("#2dd4bf");
         ctx.restore();
+
+        // 王者基多拉專屬：第二條獨立尾巴（tail2，相位錯開擺動，可在微調器獨立調整）
+        if (f.rigMode === "GHIDORAH") {
+          ctx.save();
+          ctx.translate(-16, -44);
+          const tailWag2 = Math.sin(f.animTime * 1.4 + 1.1) * 0.09 + (f.isKo ? 0.2 : 0);
+          ctx.rotate(tailWag2);
+          if (parts.tail && parts.tail.loaded) {
+            const tailH2 = 72 * 2;
+            const tailAspect2 = parts.tail.img.naturalWidth && parts.tail.img.naturalHeight
+              ? parts.tail.img.naturalWidth / parts.tail.img.naturalHeight
+              : 1.8;
+            const tailW2 = tailH2 * tailAspect2;
+            queuePart("tail2", () => drawPartWithOffset(f.rigMode, "tail2", parts.tail.img, -tailW2 + 18, -tailH2 * 0.55, tailW2, tailH2));
+          }
+          drawBoneSegment(-56, "#fbbf24");
+          drawJointDot("#fbbf24");
+          ctx.restore();
+        }
       }
 
       ctx.save(); ctx.scale(p.breathScaleX, p.breathScaleY);
-      // 沙薩比／exs 專屬：背包（圖層位於身體之下，跟著軀幹角度移動）
-      if ((f.rigMode === "SAZABI" || f.rigMode === "EXS") && parts.backpack && parts.backpack.loaded) {
+      // 沙薩比／exs／獨角獸 專屬：背包（圖層位於身體之下，跟著軀幹角度移動）
+      if ((f.rigMode === "SAZABI" || f.rigMode === "EXS" || f.rigMode === "HONDA") && parts.backpack && parts.backpack.loaded) {
         ctx.save();
         ctx.rotate(p.torsoAngle);
         const bpH = 68 * 1.1 * 1.5;
@@ -3219,16 +3581,40 @@
           const wa = parts.wingRightLower.img.naturalWidth && parts.wingRightLower.img.naturalHeight ? parts.wingRightLower.img.naturalWidth / parts.wingRightLower.img.naturalHeight : 1.0;
           const ww = wh * wa;
           ctx.save();
-          // 右下翅加入右肩追隨（因下方有 ctx.scale(-1, 1)，需先套用平移再翻轉）
+          // 右下翅加入右肩追隨（與右肩同步前後移位與微幅上下起伏）
           ctx.translate(16 - turnWave * 16, -36 + turnWave * 2);
-          ctx.scale(-1, 1);
           ctx.rotate(rightLowerAngle);
-          queuePart("wingRightLower", () => drawPartWithOffset(f.rigMode, "wingRightLower", parts.wingRightLower.img, -ww - 4 + 16, -30 + 36, ww, wh));
+          queuePart("wingRightLower", () => drawPartWithOffset(f.rigMode, "wingRightLower", parts.wingRightLower.img, 4 - 16, -30 + 36, ww, wh));
           ctx.restore();
         }
         ctx.restore();
       }
-      // 諾貝爾專屬：飄逸長髮（圖層位於身體之下，跟著身體與頭部角度擺動；女巨人無獨立頭髮部件）
+      // 王者基多拉專屬：左右翅膀（共用 王者-翅膀.png，會隨呼吸輕微拍動）
+      if (f.rigMode === "GHIDORAH" && parts.wingLeftUpper && parts.wingLeftUpper.loaded) {
+        ctx.save();
+        ctx.rotate(p.torsoAngle);
+        const gFlap = Math.sin(f.animTime * 2.2) * 0.1;
+        const wh = 128;
+        const wa = parts.wingLeftUpper.img.naturalWidth && parts.wingLeftUpper.img.naturalHeight
+          ? parts.wingLeftUpper.img.naturalWidth / parts.wingLeftUpper.img.naturalHeight
+          : 1.0;
+        const ww = wh * wa;
+        // 左翅
+        ctx.save();
+        ctx.translate(-14, -40);
+        ctx.rotate(-0.18 - gFlap);
+        queuePart("wingLeftUpper", () => drawPartWithOffset(f.rigMode, "wingLeftUpper", parts.wingLeftUpper.img, -ww * 0.85, -wh * 0.82, ww, wh));
+        ctx.restore();
+        // 右翅（水平鏡像共用同一張圖）
+        ctx.save();
+        ctx.translate(14, -40);
+        ctx.scale(-1, 1);
+        ctx.rotate(-0.18 - gFlap);
+        queuePart("wingRightUpper", () => drawPartWithOffset(f.rigMode, "wingRightUpper", parts.wingRightUpper.img, -ww * 0.85, -wh * 0.82, ww, wh));
+        ctx.restore();
+        ctx.restore();
+      }
+      // 諾貝爾專屬：飄逸長髮（圖層位於身體之下，跟著身體與頭部角度擺動）
       if (f.rigMode === "NOBEL" && parts.hair && parts.hair.loaded) {
         ctx.save();
         ctx.rotate(p.torsoAngle);
@@ -3244,7 +3630,16 @@
         queuePart("hair", () => drawPartWithOffset(f.rigMode, "hair", parts.hair.img, -hairW * 0.65, -8, hairW, hairH));
         ctx.restore();
       }
-      // 雙肩跟隨：右肩（後手）跟隨身體 torsoAngle 旋轉定位，並保留原本手臂相對角度
+      // 雙肩跟隨：右肩（後手）跟隨身體 torsoAngle 旋轉定位，並保留原本手臂相對角度（王者基多拉無雙臂）
+      const activeHeavyPrefix = (poseEditorOpen && f === p1 && activeEditPoseKey.includes("_heavy_"))
+        ? activeEditPoseKey.replace(/_(startup|active|recovery)$/, "")
+        : (!f.onGround ? "air_heavy" : (f.isCrouching ? "crouch_heavy" : "stand_heavy"));
+      const saberOnLeft = (poseEditorOpen && f === p1 && activeEditPoseKey === "recoil")
+        ? (getActivePoseData("recoil").saberHand === "left")
+        : (f.recoilTimer > 0
+          ? ((poseOverrides.recoil || getDefaultPose("recoil")).saberHand === "left")
+          : isSaberLeftHand(activeHeavyPrefix));
+      if (f.rigMode !== "GHIDORAH") {
       const rightShoulderX = f.rigMode === "GODZILLA" ? 12 : 16;
       ctx.save(); ctx.rotate(p.torsoAngle); ctx.translate(rightShoulderX - turnWave * 16, -36 + turnWave * 2); ctx.rotate(p.backArmUpper - p.torsoAngle + turnWave * 0.25);
       if (parts.rightUpperArm.loaded) {
@@ -3260,14 +3655,6 @@
       } else drawLimb(22 * punchStretch, 20, skin);
       drawBoneSegment(22 * punchStretch, "#f472b6"); drawJointDot("#f472b6");
       ctx.translate(0, 22 * punchStretch); ctx.rotate(p.backArmLower);
-      const activeHeavyPrefix = (poseEditorOpen && f === p1 && activeEditPoseKey.includes("_heavy_"))
-        ? activeEditPoseKey.replace(/_(startup|active|recovery)$/, "")
-        : (!f.onGround ? "air_heavy" : (f.isCrouching ? "crouch_heavy" : "stand_heavy"));
-      const saberOnLeft = (poseEditorOpen && f === p1 && activeEditPoseKey === "recoil")
-        ? (getActivePoseData("recoil").saberHand === "left")
-        : (f.recoilTimer > 0
-          ? ((poseOverrides.recoil || getDefaultPose("recoil")).saberHand === "left")
-          : isSaberLeftHand(activeHeavyPrefix));
       if (!saberOnLeft && f.rigMode !== "GODZILLA" && (f.heavyTimer > 0 || f.airAttack === "heavy" || f.recoilTimer > 0 || f.victoryPose === "saber" || f.victoryPose === "double_slash")) {
         let saberLen = (f.recoilTimer > 0 || f.victoryPose === "saber" || f.victoryPose === "double_slash") ? 68 : 18;
         if (f.airAttack === "heavy" && f.heavyTimer > 0) {
@@ -3288,14 +3675,16 @@
         const rightForearmDeg = f.rigMode === "CHUNLI" || f.rigMode === "OPTIMUS" ? 30 : (f.rigMode === "HONDA" || f.rigMode === "VOLTRON" ? 25 : 35);
         const rightForearmX = f.rigMode === "CHUNLI" ? -fw * 0.44 : (f.rigMode === "GIANTESS" ? -fw * 0.24 : (f.rigMode === "ULTRA_MOTHER" ? -fw * 0.24 : (f.rigMode === "NOBEL" ? -fw * 0.24 : (f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "OO" ? -fw * 0.34 : (f.rigMode === "HONDA" || f.rigMode === "GUILE" || f.rigMode === "OPTIMUS" || f.rigMode === "VOLTRON" ? -fw * 0.36 : -fw * 0.22)))));
         const rightForearmY = f.rigMode === "HONDA" ? -24 : (f.rigMode === "OO" ? -16 : (f.rigMode === "CHUNLI" || f.rigMode === "GUILE" ? -15 : (f.rigMode === "OPTIMUS" ? -14 : -9)));
-        ctx.rotate(rightForearmDeg * Math.PI / 180); queuePart("rightForearm", () => drawPartWithOffset(f.rigMode, "rightForearm", parts.rightForearm.img, rightForearmX, rightForearmY, fw, fh)); ctx.restore();
+        ctx.rotate(rightForearmDeg * Math.PI / 180); queuePart("rightForearm", () => drawPartWithOffset(f.rigMode, "rightForearm", parts.rightForearm.img, rightForearmX, rightForearmY, fw, fh));
+        ctx.restore();
       } else { drawLimb(20 * punchStretch, 18, skin); ctx.fillStyle = pal.glove; ctx.beginPath(); ctx.arc(0, 23 * punchStretch, 12.5 * punchSize, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
       drawBoneSegment(22 * punchStretch, "#f472b6"); drawJointDot("#f472b6"); ctx.restore();
+      }
       ctx.restore();
 
       ctx.save(); ctx.translate(12, 0); ctx.rotate(p.frontThigh);
-      if (f.rigMode === "GODZILLA") {
-        // 哥吉拉：右小腿圖層在右大腿之下，且右大腿與右小腿皆往右移
+      if (f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") {
+        // 哥吉拉／王者基多拉：右小腿圖層在右大腿之下，且右大腿與右小腿皆往右移
         ctx.save(); ctx.translate(0, 28 * rightKickStretch); ctx.rotate(p.frontCalf);
         if (parts.rightCalf.loaded) {
           const ch = 40 * 1.18 * partStretch("rightCalf", rightKickStretch);
@@ -3303,7 +3692,8 @@
           const cw = ch * aspect * partStretch("rightCalf", rightKickSize);
           ctx.save(); ctx.rotate(5 * Math.PI / 180); queuePart("rightCalf", () => drawPartWithOffset(f.rigMode, "rightCalf", parts.rightCalf.img, -cw * 0.28, -8, cw, ch)); ctx.restore();
         } else drawLimb(24 * rightKickStretch, 26, pal.gi);
-        drawBoneSegment(28 * rightKickStretch, "#4ade80"); drawJointDot("#4ade80"); ctx.restore();
+        drawBoneSegment(28 * rightKickStretch, "#4ade80"); drawJointDot("#4ade80");
+        ctx.restore();
         if (parts.rightThigh.loaded) {
           const th = 38 * 1.18 * partStretch("rightThigh", rightKickStretch);
           const tw = parts.rightThigh.img.naturalWidth && parts.rightThigh.img.naturalHeight ? th * (parts.rightThigh.img.naturalWidth / parts.rightThigh.img.naturalHeight) : 36;
@@ -3346,7 +3736,7 @@
       ctx.save(); ctx.translate(0, 28 * leftKickStretch); ctx.rotate(p.backCalf);
       const useRightCalfForLeft = (
         f.rigMode !== "VOLTRON" &&
-        (((f.onGround && Math.abs(f.vx) > 10) || f.dashTimer > 0) || (f.rigMode === "WING" && (Math.abs(f.vx) > 20 || Math.abs(f.vy) > 20)) || (!f.onGround && f.vy < -190 && !f.airAttack)) &&
+        (((f.onGround && Math.abs(f.vx) > 10) || f.dashTimer > 0) || ((f.rigMode === "WING" || f.rigMode === "HONDA") && (Math.abs(f.vx) > 20 || Math.abs(f.vy) > 20)) || (!f.onGround && f.vy < -190 && !f.airAttack)) &&
         f.hitTimer <= 0 && f.recoilTimer <= 0 && !f.isBlockingStance &&
         f.punchTimer <= 0 && f.kickTimer <= 0 && f.heavyTimer <= 0 && !f.isCrouching && !f.isKo
       );
@@ -3428,8 +3818,8 @@
       drawBoneSegment(-28, "#facc15"); drawJointDot("#facc15");
       queuePart("head", () => drawGundamHead(f)); ctx.restore(); ctx.restore();
 
-      if (f.rigMode === "GODZILLA") {
-        // 哥吉拉：左大腿圖層在身體與左小腿之上，並往左移
+      if (f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") {
+        // 哥吉拉／王者基多拉：左大腿圖層在身體與左小腿之上，並往左移
         ctx.save(); ctx.translate(-8, 0); ctx.rotate(p.backThigh);
         if (parts.leftThigh.loaded) {
           const th = 38 * 1.18;
@@ -3439,8 +3829,8 @@
         drawBoneSegment(28, "#38bdf8"); drawJointDot("#38bdf8");
         ctx.restore();
       }
-
-      // 雙肩跟隨：左肩（前手）跟隨身體 torsoAngle 旋轉定位，並保留原本手臂相對角度
+      // 雙肩跟隨：左肩（前手）跟隨身體 torsoAngle 旋轉定位，並保留原本手臂相對角度（王者基多拉無雙臂）
+      if (f.rigMode !== "GHIDORAH") {
       const leftShoulderX = f.rigMode === "GODZILLA" ? -10 : -18;
       ctx.save(); ctx.rotate(p.torsoAngle); ctx.translate(leftShoulderX + turnWave * 18, -36 + turnWave * 2); ctx.rotate(p.frontArmUpper - p.torsoAngle - turnWave * 0.22);
       if (parts.leftUpperArm.loaded) {
@@ -3477,9 +3867,11 @@
         const leftForearmDeg = f.rigMode === "GIANTESS" ? -5 : (f.rigMode === "ULTRA_MOTHER" ? -5 : (f.rigMode === "NOBEL" ? -5 : (f.rigMode === "OO" || f.rigMode === "OPTIMUS" ? 5 : (f.rigMode === "HONDA" ? -10 : (f.rigMode === "GQ" ? 10 : (f.rigMode === "CHUNLI" || f.rigMode === "GUILE" || f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "EVA01" || f.rigMode === "VOLTRON" ? 0 : 20))))));
         const leftForearmX = f.rigMode === "HONDA" || f.rigMode === "VOLTRON" ? -fw * 0.58 : (f.rigMode === "NOBEL" ? -fw * 0.44 : (f.rigMode === "GIANTESS" ? -fw * 0.36 : (f.rigMode === "ULTRA_MOTHER" ? -fw * 0.36 : (f.rigMode === "GQ" ? -fw * 0.36 : -fw * 0.48))));
         const leftForearmY = f.rigMode === "HONDA" ? -22 : (f.rigMode === "CHUNLI" ? -12 : (f.rigMode === "GUILE" || f.rigMode === "OO" ? -14 : (f.rigMode === "OPTIMUS" ? -11 : -6)));
-        ctx.rotate(leftForearmDeg * Math.PI / 180); queuePart("leftForearm", () => drawPartWithOffset(f.rigMode, "leftForearm", parts.leftForearm.img, leftForearmX, leftForearmY, fw, fh)); ctx.restore();
+        ctx.rotate(leftForearmDeg * Math.PI / 180); queuePart("leftForearm", () => drawPartWithOffset(f.rigMode, "leftForearm", parts.leftForearm.img, leftForearmX, leftForearmY, fw, fh));
+        ctx.restore();
       } else drawLimb(20, 19, skin);
       drawBoneSegment(22, "#fb923c"); drawJointDot("#fb923c"); ctx.restore();
+      }
       ctx.restore();
       flushPartQueue();
       if (skeletonMode) ctx.restore();
@@ -3488,6 +3880,113 @@
 
     function drawGundamHead(f) {
       const parts = getFighterParts(f);
+      if (f.rigMode === "GHIDORAH") {
+        ctx.save();
+        // 蓄力 → 瞬間下撲 → 緩慢收回 的節奏曲線（回傳 -0.25~1.0）
+        const biteCurve = (t) => {
+          if (t < 0.25) return -0.22 * Math.sin((t / 0.25) * Math.PI); // 微後仰蓄力
+          if (t < 0.52) return Math.sin(((t - 0.25) / 0.27) * (Math.PI / 2)); // 瞬間撲出
+          return Math.max(0, Math.cos(((t - 0.52) / 0.48) * (Math.PI / 2))); // 較慢收回
+        };
+        // 計算咬擊動作權重：輕拳只動右頭、重攻擊三個頭（左→中→右）輪流咬人
+        let biteL = 0, biteM = 0, biteR = 0;
+        if (f.heavyTimer > 0 || f.airAttack === "heavy") {
+          const dur = f.punchDuration * 1.25 * 3;
+          const hp = Math.max(0, Math.min(1, 1 - f.heavyTimer / dur));
+          if (hp < 0.333) {
+            biteL = biteCurve(hp / 0.333);
+          } else if (hp < 0.666) {
+            biteM = biteCurve((hp - 0.333) / 0.333);
+          } else {
+            biteR = biteCurve((hp - 0.666) / 0.334);
+          }
+        } else if (f.punchTimer > 0 || f.airAttack === "punch") {
+          const pp = Math.max(0, Math.min(1, 1 - f.punchTimer / (f.punchDuration * 1.25)));
+          biteR = biteCurve(pp);
+        }
+        const gIdle = poseOverrides.ghidorah_idle || getDefaultPose("ghidorah_idle");
+        const isPunchBite = (f.punchTimer > 0 || f.airAttack === "punch") && !(f.heavyTimer > 0 || f.airAttack === "heavy");
+        const isHeavyBite = f.heavyTimer > 0 || f.airAttack === "heavy";
+        // 固定頸根（移除 extraDx / extraDy），避免脖子看起來斷開
+        const headConfigs = [
+          { ox: gIdle.neckLeftOx ?? -22, oy: gIdle.neckLeftOy ?? 4,  ang: (gIdle.neckLeftAngle ?? -0.36) + Math.sin(f.animTime * 2.1) * 0.06,     s: 0.92 + Math.max(0, biteL) * 0.14, bite: biteL, neckKey: "neckLeft",  headKey: "headLeft",  boneColor: "#38bdf8", biteDrop: 1.42 },
+          { ox: gIdle.neckMidOx ?? 0,    oy: gIdle.neckMidOy ?? -4,  ang: (gIdle.neckMidAngle ?? 0) + Math.sin(f.animTime * 1.9 + 1.0) * 0.05,     s: 1.0 + Math.max(0, biteM) * 0.14,  bite: biteM, neckKey: "neckMid",   headKey: "headMid",   boneColor: "#facc15", biteDrop: 1.42 },
+          { ox: gIdle.neckRightOx ?? 22, oy: gIdle.neckRightOy ?? 4, ang: (gIdle.neckRightAngle ?? 0.34) + Math.sin(f.animTime * 2.3 + 2.0) * 0.06,  s: 0.92 + Math.max(0, biteR) * 0.14, bite: biteR, neckKey: "neckRight", headKey: "headRight", boneColor: "#fb923c", biteDrop: 1.42 },
+        ];
+        const baseNeckLen = 38;
+        const neckAspect = parts.neck && parts.neck.loaded && parts.neck.img.naturalHeight
+          ? parts.neck.img.naturalWidth / parts.neck.img.naturalHeight
+          : 0.6;
+        const baseNeckW = baseNeckLen * neckAspect;
+        const baseH = 44;
+        const headAspect = parts.head && parts.head.loaded && parts.head.img.naturalHeight
+          ? parts.head.img.naturalWidth / parts.head.img.naturalHeight
+          : 1.0;
+        const headW = baseH * headAspect;
+        // 計算每條頸部的弧形彎曲節點（維持頸根固定不動）
+        const getCurvePoint = (hc, u) => {
+          const ext = Math.max(0, hc.bite);
+          const curNeckLen = baseNeckLen * (1 + Math.max(-0.15, hc.bite) * 1.05);
+          const bendAngle = hc.bite * hc.biteDrop;
+          // 前段先微微拱起，後段大幅順時針下壓成 S 型龍頸弧線
+          const arcAng = hc.ang + bendAngle * (0.28 * u + 0.72 * u * u);
+          const dist = curNeckLen * u;
+          const x = Math.sin(arcAng) * dist;
+          const y = -Math.cos(arcAng) * dist + Math.sin(u * Math.PI) * (-14 * ext);
+          return { x, y, ang: arcAng };
+        };
+        // 依 z 軸排序繪製三組獨立的頸部與頭部，讓微調器的「上層 / 下層」也能控制三顆頭的前後遮擋
+        const drawList = [];
+        for (const hc of headConfigs) {
+          const nOff = getPartOffset(f.rigMode, hc.neckKey);
+          const hOff = getPartOffset(f.rigMode, hc.headKey);
+          drawList.push({ z: nOff.z || 0, type: "neck", hc });
+          drawList.push({ z: (hOff.z || 0) + 0.1, type: "head", hc });
+        }
+        drawList.sort((a, b) => a.z - b.z);
+        for (const item of drawList) {
+          const hc = item.hc;
+          const ext = Math.max(0, hc.bite);
+          const curNeckLen = baseNeckLen * (1 + Math.max(-0.15, hc.bite) * 1.05);
+          const tip = getCurvePoint(hc, 1);
+          ctx.save();
+          ctx.translate(hc.ox, hc.oy);
+          ctx.scale(hc.s, hc.s);
+          if (item.type === "neck") {
+            if (parts.neck && parts.neck.loaded) {
+              ctx.save();
+              ctx.rotate(tip.ang);
+              drawPartWithOffset(f.rigMode, hc.neckKey, parts.neck.img, -baseNeckW * 0.5, -curNeckLen + 10, baseNeckW, curNeckLen);
+              ctx.restore();
+            }
+            // 繪製該頸部專屬獨立骨骼與關節點（左藍 / 中黃 / 右橘）
+            ctx.save();
+            ctx.rotate(tip.ang);
+            drawBoneSegment(-Math.hypot(tip.x, tip.y), hc.boneColor);
+            drawJointDot(hc.boneColor);
+            ctx.restore();
+          } else {
+            // 頭部接在彎曲頸部的末端，並稍微再往下壓低撕咬
+            ctx.translate(tip.x, tip.y);
+            ctx.rotate(tip.ang + ext * 0.25);
+            if (parts.head && parts.head.loaded) {
+              ctx.save();
+              // 輕拳（右頭）與重攻擊（左、中、右三顆頭）期間，抵消頸部彎曲角度，讓頭部貼圖維持本來的角度不變
+              if ((isPunchBite && hc.headKey === "headRight") || isHeavyBite) {
+                ctx.rotate(-(tip.ang + ext * 0.25));
+              }
+              drawPartWithOffset(f.rigMode, hc.headKey, parts.head.img, -headW * 0.5, -baseH + 10, headW, baseH);
+              ctx.restore();
+            }
+            // 繪製該頭部專屬獨立關節點
+            drawBoneSegment(-18, hc.boneColor);
+            drawJointDot(hc.boneColor);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+        return;
+      }
       let headPart = parts.head;
       if (f.rigMode === "GIANTESS") {
         const isAttacking = f.punchTimer > 0 || f.kickTimer > 0 || f.heavyTimer > 0 || f.hadoukenTimer > 0 || f.hurricaneTimer > 0 || f.airAttack !== null;
@@ -3527,27 +4026,27 @@
     }
 
     function drawHitSparks() {
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const viewScale = Math.min(cw / LOGICAL_WIDTH, ch / LOGICAL_HEIGHT);
+      const offsetX = (cw - LOGICAL_WIDTH * viewScale) / 2;
+      const offsetY = (ch - LOGICAL_HEIGHT * viewScale) / 2;
+      const camOffset = gameMode === "stage" ? cameraX : 0;
+
       for (const s of hitSparks) {
-        const progress = 1 - s.life / s.maxLife; const alpha = Math.max(0, 1 - progress);
-        ctx.save(); ctx.translate(s.x, s.y);
-        if (s.isBlock) {
-          const rx = (8 + progress * 22) * s.scale; const ry = (26 + progress * 72) * s.scale;
-          ctx.globalAlpha = alpha * 0.92; ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = Math.max(1.5, 6 * alpha);
-          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.globalAlpha = alpha * 0.65; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = Math.max(1, 3 * alpha);
-          ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
-        } else {
-          const r = (18 + progress * 34) * s.scale;
-          ctx.globalAlpha = alpha; ctx.fillStyle = "#fef08a"; ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3;
-          ctx.beginPath();
-          for (let i = 0; i < 8; i++) {
-            const ang = (i * Math.PI) / 4; const rad = i % 2 === 0 ? r : r * 0.42;
-            const px = Math.cos(ang) * rad; const py = Math.sin(ang) * rad;
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (s.el) {
+          // 將邏輯座標轉換為螢幕像素座標，同步更新 DOM <img> 位置、旋轉與尺寸（黃火花 360、藍火花再縮小 25% 為 135）
+          const sx = offsetX + (s.x - camOffset) * viewScale;
+          const sy = offsetY + s.y * viewScale;
+          const baseSize = s.isBlock ? 135 : 360;
+          const size = baseSize * s.scale * viewScale;
+          s.el.style.left = `${sx}px`;
+          s.el.style.top = `${sy}px`;
+          s.el.style.width = `${size}px`;
+          s.el.style.height = "auto";
+          s.el.style.opacity = "1";
+          s.el.style.transform = `translate(-50%, -50%) rotate(${s.rotation}rad)`;
         }
-        ctx.restore();
       }
     }
 
@@ -3606,7 +4105,12 @@
     function drawExplodeParts() {
       for (const ep of explodeParts) {
         if (!ep.img) continue;
-        ctx.save(); ctx.translate(ep.x, ep.y); ctx.rotate(ep.angle);
+        const s = ep.scale || 1;
+        ctx.save();
+        ctx.globalAlpha = ep.alpha !== undefined ? ep.alpha : 1;
+        ctx.translate(ep.x, ep.y);
+        ctx.rotate(ep.angle);
+        ctx.scale(s, s);
         ctx.drawImage(ep.img, -ep.w / 2, -ep.h / 2, ep.w, ep.h);
         ctx.restore();
       }
@@ -3620,7 +4124,7 @@
       const stageNameMap = {
         RYU: "RX-78-2 Gundam", GUILE: "Gundam Astray", HONDA: "Unicorn Gundam", OO: "GN-0000",
         SAZABI: "MSN-04 Sazabi", EVA01: "EVA-01", CHUNLI: "Barbatos", OPTIMUS: "Optimus Prime",
-        MAZINGER: "Mazinger Z", VOLTRON: "Voltron", GQ: "gq", GODZILLA: "Godzilla", NOBEL: "Nobel Gundam", GIANTESS: "Giantess", ULTRA_MOTHER: "Mother of Ultra", EXS: "Ex-S Gundam", WING: "Wing Gundam",
+        MAZINGER: "Mazinger Z", VOLTRON: "Voltron", GQ: "gq", GODZILLA: "Godzilla", NOBEL: "Nobel Gundam", GIANTESS: "Giantess", ULTRA_MOTHER: "Mother of Ultra", EXS: "Ex-S Gundam", WING: "Wing Gundam", GHIDORAH: "King Ghidorah",
       };
       const label = stageNameMap[e.rigMode] || formatModeLabel(e.rigMode);
       ctx.save();
@@ -3685,8 +4189,13 @@
       if (gameMode === "stage") {
         ctx.save(); ctx.translate(-cameraX, 0);
         drawFloor(viewLeft, viewWidth); drawExplodeParts(); drawLandingRings(); drawThrusterSparks();
+        for (const e of stageEnemies) drawUnicornSatellites(e, "back");
+        drawUnicornSatellites(p1, "back");
         for (const e of stageEnemies) { drawFighter(e); drawEnemyHealthBar(e); }
-        drawFighter(p1); drawHitSparks(); drawExplosionBlasts();
+        drawFighter(p1);
+        for (const e of stageEnemies) drawUnicornSatellites(e, "front");
+        drawUnicornSatellites(p1, "front");
+        drawHitSparks(); drawExplosionBlasts();
         drawDebugOverlay(p1, stageEnemies[0] || null);
         ctx.restore();
         if (stageGoArrow && gamePhase === "fighting") {
@@ -3696,7 +4205,10 @@
         }
       } else {
         drawFloor(viewLeft, viewWidth); drawExplodeParts(); drawLandingRings(); drawThrusterSparks();
-        drawFighter(p2Partner); drawFighter(p1Partner); drawFighter(p2); drawFighter(p1); drawHitSparks(); drawExplosionBlasts();
+        drawUnicornSatellites(p2Partner, "back"); drawUnicornSatellites(p1Partner, "back"); drawUnicornSatellites(p2, "back"); drawUnicornSatellites(p1, "back");
+        drawFighter(p2Partner); drawFighter(p1Partner); drawFighter(p2); drawFighter(p1);
+        drawUnicornSatellites(p2Partner, "front"); drawUnicornSatellites(p1Partner, "front"); drawUnicornSatellites(p2, "front"); drawUnicornSatellites(p1, "front");
+        drawHitSparks(); drawExplosionBlasts();
         drawDebugOverlay(p1, p2);
       }
       if (poseEditorOpen) drawPoseEditorHandles(p1);
@@ -3708,7 +4220,7 @@
       const p = f.currentPose;
       const rigScale = (f.rigMode === "GIANTESS" || f.rigMode === "ULTRA_MOTHER" || f.rigMode === "EVA01")
         ? FIGHTER_SCALE * 1.6
-        : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
+        : ((f.rigMode === "SAZABI" || f.rigMode === "GODZILLA" || f.rigMode === "GHIDORAH") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
       const hipY = -58 + p.bodyOffsetY * 0.85;
       const kickStretch = 1 + (p.kickPower || 0) * 0.26;
       const punchStretch = 1 + (p.punchPower || 0) * 0.28;
@@ -3719,6 +4231,43 @@
         x: f.x + (lx - pivotMidX) * f.facing * rigScale,
         y: f.y + (hipY + ly) * rigScale
       });
+      if (activeEditPoseKey === "ghidorah_idle" || f.rigMode === "GHIDORAH") {
+        const gIdle = getActivePoseData("ghidorah_idle");
+        const neckBase = toWorld(headYellowX, -Math.cos(p.torsoAngle) * 48);
+        const mkNeckRoot = (id, label, ox, oy, color) => ({
+          id, label, color, isRoot: true, base: neckBase,
+          x: neckBase.x + ox * f.facing * rigScale,
+          y: neckBase.y + oy * rigScale,
+        });
+        const mkNeckHandle = (id, label, ox, oy, ang, color) => {
+          const pv = { x: neckBase.x + ox * f.facing * rigScale, y: neckBase.y + oy * rigScale };
+          const totalAng = p.torsoAngle + p.headAngle + ang;
+          return {
+            id, label, color, pivot: pv,
+            x: pv.x + Math.sin(totalAng) * 42 * f.facing * rigScale,
+            y: pv.y - Math.cos(totalAng) * 42 * f.facing * rigScale,
+          };
+        };
+        const rHip = toWorld(12, 0);
+        const rKnee = { x: rHip.x - Math.sin(p.frontThigh) * 28 * f.facing * rigScale, y: rHip.y + Math.cos(p.frontThigh) * 28 * f.facing * rigScale };
+        const lHip = toWorld(-8, 0);
+        const lKnee = { x: lHip.x - Math.sin(p.backThigh) * 28 * f.facing * rigScale, y: lHip.y + Math.cos(p.backThigh) * 28 * f.facing * rigScale };
+        const lOx = gIdle.neckLeftOx ?? -22, lOy = gIdle.neckLeftOy ?? 4;
+        const mOx = gIdle.neckMidOx ?? 0, mOy = gIdle.neckMidOy ?? -4;
+        const rOx = gIdle.neckRightOx ?? 22, rOy = gIdle.neckRightOy ?? 4;
+        return [
+          { id: "hip", label: "胯部(高低)", x: toWorld(0, 0).x, y: toWorld(0, 0).y, color: "#ffffff" },
+          { id: "torso", label: "軀幹", x: neckBase.x, y: neckBase.y, color: "#facc15", pivot: toWorld(0, 0) },
+          mkNeckRoot("neckLeftRoot", "左頸根部", lOx, lOy, "#38bdf8"),
+          mkNeckRoot("neckMidRoot", "中頸根部", mOx, mOy, "#facc15"),
+          mkNeckRoot("neckRightRoot", "右頸根部", rOx, rOy, "#fb923c"),
+          mkNeckHandle("neckLeftAngle", "左頸", lOx, lOy, gIdle.neckLeftAngle ?? -0.36, "#38bdf8"),
+          mkNeckHandle("neckMidAngle", "中頸", mOx, mOy, gIdle.neckMidAngle ?? 0, "#facc15"),
+          mkNeckHandle("neckRightAngle", "右頸", rOx, rOy, gIdle.neckRightAngle ?? 0.34, "#fb923c"),
+          { id: "frontThigh", label: "右大腿", x: rKnee.x, y: rKnee.y, color: "#4ade80", pivot: rHip },
+          { id: "backThigh", label: "左大腿", x: lKnee.x, y: lKnee.y, color: "#38bdf8", pivot: lHip },
+        ];
+      }
       const rSh = toWorld(Math.cos(p.torsoAngle) * 16 - Math.sin(p.torsoAngle) * (-36), Math.sin(p.torsoAngle) * 16 + Math.cos(p.torsoAngle) * (-36));
       const lSh = toWorld(Math.cos(p.torsoAngle) * (-18) - Math.sin(p.torsoAngle) * (-36), Math.sin(p.torsoAngle) * (-18) + Math.cos(p.torsoAngle) * (-36));
       const neck = toWorld(Math.sin(p.torsoAngle) * 48, -Math.cos(p.torsoAngle) * 48);
@@ -3796,14 +4345,32 @@
       const pt = getCanvasLogicalPoint(e);
       const data = getActivePoseData(activeEditPoseKey);
       if (draggingJoint.id === "hip") {
-        const rawOffset = (pt.y - (p1.y - 58 * FIGHTER_SCALE)) / (FIGHTER_SCALE * 0.85);
-        data.bodyOffsetY = Math.round(Math.max(-40, Math.min(70, rawOffset)));
-        poseEditorReadout.textContent = `胯部高低: ${data.bodyOffsetY}`;
+        const rigScale = (p1.rigMode === "GIANTESS" || p1.rigMode === "ULTRA_MOTHER" || p1.rigMode === "EVA01")
+          ? FIGHTER_SCALE * 1.6
+          : ((p1.rigMode === "SAZABI" || p1.rigMode === "GODZILLA" || p1.rigMode === "GHIDORAH") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
+        data.bodyOffsetY = Math.round(((pt.y - p1.y) / rigScale + 58) / 0.85);
+        poseEditorReadout.textContent = `bodyOffsetY: ${data.bodyOffsetY}`;
       } else if (draggingJoint.id === "torso") {
         const dx = (pt.x - draggingJoint.pivot.x) * p1.facing;
         const dy = pt.y - draggingJoint.pivot.y;
         data.torsoAngle = Math.round(Math.atan2(dx, -dy) * 100) / 100;
-        poseEditorReadout.textContent = `軀幹角度: ${(data.torsoAngle * 180 / Math.PI).toFixed(0)}°`;
+        poseEditorReadout.textContent = `torsoAngle: ${(data.torsoAngle * 180 / Math.PI).toFixed(0)}°`;
+      } else if (draggingJoint.id === "neckLeftRoot" || draggingJoint.id === "neckMidRoot" || draggingJoint.id === "neckRightRoot") {
+        const rigScale = (p1.rigMode === "GIANTESS" || p1.rigMode === "ULTRA_MOTHER" || p1.rigMode === "EVA01")
+          ? FIGHTER_SCALE * 1.6
+          : ((p1.rigMode === "SAZABI" || p1.rigMode === "GODZILLA" || p1.rigMode === "GHIDORAH") ? FIGHTER_SCALE * 1.2 * 1.3 * 1.1 : FIGHTER_SCALE);
+        const ox = Math.round(((pt.x - draggingJoint.base.x) / (p1.facing * rigScale)));
+        const oy = Math.round(((pt.y - draggingJoint.base.y) / rigScale));
+        if (draggingJoint.id === "neckLeftRoot") { data.neckLeftOx = ox; data.neckLeftOy = oy; }
+        else if (draggingJoint.id === "neckMidRoot") { data.neckMidOx = ox; data.neckMidOy = oy; }
+        else { data.neckRightOx = ox; data.neckRightOy = oy; }
+        poseEditorReadout.textContent = `${draggingJoint.label}: (${ox}, ${oy})`;
+      } else if (draggingJoint.id === "neckLeftAngle" || draggingJoint.id === "neckMidAngle" || draggingJoint.id === "neckRightAngle") {
+        const dx = (pt.x - draggingJoint.pivot.x) * p1.facing;
+        const dy = pt.y - draggingJoint.pivot.y;
+        const absAng = Math.atan2(dx, -dy);
+        data[draggingJoint.id] = Math.round((absAng - (p1.currentPose.torsoAngle || 0) - (p1.currentPose.headAngle || 0)) * 100) / 100;
+        poseEditorReadout.textContent = `${draggingJoint.label}: ${(data[draggingJoint.id] * 180 / Math.PI).toFixed(0)}°`;
       } else {
         const dx = (pt.x - draggingJoint.pivot.x) * p1.facing;
         const dy = pt.y - draggingJoint.pivot.y;
@@ -3839,39 +4406,73 @@
       canvas.height = Math.max(1, Math.floor(rect.height));
     }
     window.addEventListener("resize", resizeCanvas);
-    window.addEventListener("keydown", (e) => {
-      if (e.code in keys) {
-        if (!keys[e.code]) {
-          const now = performance.now();
-          if (e.code in lastTapTime && now - lastTapTime[e.code] < DOUBLE_TAP_WINDOW) {
-            if (e.code === "KeyA") triggerDash(p1, -1, "x");
-            else if (e.code === "KeyD") triggerDash(p1, 1, "x");
-            else if (e.code === "KeyW" && (p1.rigMode === "EXS" || p1.rigMode === "WING")) triggerDash(p1, -1, "y");
-            else if (e.code === "KeyS") triggerDash(p1, 1, "y");
-            else if (e.code === "ArrowLeft" && !aiEnabled) triggerDash(p2, -1, "x");
-            else if (e.code === "ArrowRight" && !aiEnabled) triggerDash(p2, 1, "x");
-            else if (e.code === "ArrowUp" && !aiEnabled && (p2.rigMode === "EXS" || p2.rigMode === "WING")) triggerDash(p2, -1, "y");
-            else if (e.code === "ArrowDown" && !aiEnabled) triggerDash(p2, 1, "y");
-            lastTapTime[e.code] = 0;
-          } else if (e.code in lastTapTime) {
-            lastTapTime[e.code] = now;
-          }
-          if (e.code === "KeyL") triggerPunch(p1);
-          if (e.code === "Semicolon") triggerKick(p1);
-          if (e.code === "Quote") triggerHeavy(p1);
-          if (e.code === "KeyW") triggerJump(p1);
-          if (!aiEnabled) {
-            if (e.code === "ArrowUp") triggerJump(p2);
-            if (e.code === "Numpad1") triggerPunch(p2);
-            if (e.code === "Numpad2") triggerKick(p2);
-            if (e.code === "Numpad3") triggerHeavy(p2);
-          }
+    function pressGameKey(code) {
+      if (!(code in keys)) return;
+      if (!keys[code]) {
+        const now = performance.now();
+        if (code in lastTapTime && now - lastTapTime[code] < DOUBLE_TAP_WINDOW) {
+          if (code === "KeyA") triggerDash(p1, -1, "x");
+          else if (code === "KeyD") triggerDash(p1, 1, "x");
+          else if (code === "KeyW" && (p1.rigMode === "EXS" || p1.rigMode === "WING" || p1.rigMode === "HONDA")) triggerDash(p1, -1, "y");
+          else if (code === "KeyS") triggerDash(p1, 1, "y");
+          else if (code === "ArrowLeft" && !aiEnabled) triggerDash(p2, -1, "x");
+          else if (code === "ArrowRight" && !aiEnabled) triggerDash(p2, 1, "x");
+          else if (code === "ArrowUp" && !aiEnabled && (p2.rigMode === "EXS" || p2.rigMode === "WING" || p2.rigMode === "HONDA")) triggerDash(p2, -1, "y");
+          else if (code === "ArrowDown" && !aiEnabled) triggerDash(p2, 1, "y");
+          lastTapTime[code] = 0;
+        } else if (code in lastTapTime) {
+          lastTapTime[code] = now;
         }
-        keys[e.code] = true;
+        if (code === "KeyL") triggerPunch(p1);
+        if (code === "Semicolon") triggerKick(p1);
+        if (code === "Quote") triggerHeavy(p1);
+        if (code === "KeyW") triggerJump(p1);
+        if (!aiEnabled) {
+          if (code === "ArrowUp") triggerJump(p2);
+          if (code === "Numpad1") triggerPunch(p2);
+          if (code === "Numpad2") triggerKick(p2);
+          if (code === "Numpad3") triggerHeavy(p2);
+        }
+      }
+      keys[code] = true;
+    }
+
+    function releaseGameKey(code) {
+      if (code in keys) keys[code] = false;
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code in keys || e.key === "'" || e.key === "/") {
+        // 攔截 Firefox 按下 ' 或 / 觸發「快速尋找」及方向鍵捲動等預設行為
+        e.preventDefault();
+      }
+      if (e.code in keys) {
+        pressGameKey(e.code);
       }
     });
     window.addEventListener("keyup", (e) => {
-      if (e.code in keys) keys[e.code] = false;
+      if (e.code in keys) releaseGameKey(e.code);
+    });
+
+    // 綁定畫面上的 W/A/S/D/L/;/' 按鈕（滑鼠與觸控皆可用）
+    document.querySelectorAll(".touch-key-btn").forEach((btn) => {
+      const code = btn.dataset.key;
+      const onDown = (e) => {
+        e.preventDefault();
+        btn.classList.add("active");
+        pressGameKey(code);
+      };
+      const onUp = (e) => {
+        if (e) e.preventDefault();
+        btn.classList.remove("active");
+        releaseGameKey(code);
+      };
+      btn.addEventListener("pointerdown", onDown);
+      btn.addEventListener("pointerup", onUp);
+      btn.addEventListener("pointerleave", onUp);
+      btn.addEventListener("pointercancel", onUp);
     });
 
     if (toggleJointsBtn) toggleJointsBtn.addEventListener("click", () => {
@@ -3984,6 +4585,37 @@
       }
       if (poseEditorMsg) { poseEditorMsg.textContent = "已複製 JSON！"; setTimeout(() => { poseEditorMsg.textContent = ""; }, 1800); }
     });
+    if (poseImportBtn) poseImportBtn.addEventListener("click", () => {
+      if (!poseJsonBox) return;
+      if (poseJsonBox.classList.contains("hidden")) {
+        poseJsonBox.classList.remove("hidden");
+        poseJsonBox.focus();
+        if (poseEditorMsg) poseEditorMsg.textContent = "請把 JSON 貼到上方框內再點一次匯入";
+        return;
+      }
+      const raw = poseJsonBox.value.trim();
+      if (!raw) {
+        if (poseEditorMsg) poseEditorMsg.textContent = "請先貼上動作 JSON！";
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const src = parsed.poseOverrides || parsed;
+        let count = 0;
+        for (const k in src) {
+          if (src[k] && typeof src[k] === "object") {
+            poseOverrides[k] = { ...getDefaultPose(k), ...src[k] };
+            count++;
+          }
+        }
+        savePoseOverrides(false);
+        updatePoseLegButtons();
+        applyPoseEditorPreview(p1);
+        if (poseEditorMsg) { poseEditorMsg.textContent = `已成功匯入 ${count} 個動作並存檔！`; setTimeout(() => { poseEditorMsg.textContent = ""; }, 2500); }
+      } catch (e) {
+        if (poseEditorMsg) poseEditorMsg.textContent = "JSON 格式錯誤，請檢查貼上的內容";
+      }
+    });
     if (toggleHitboxEditorBtn) toggleHitboxEditorBtn.addEventListener("click", () => {
       hitboxEditorPanel.classList.toggle("hidden");
       const open = !hitboxEditorPanel.classList.contains("hidden");
@@ -4057,25 +4689,47 @@
         });
       });
     });
+    const applyRigAct = (act) => {
+      const o = getPartOffset(rigEditorMode.value, rigEditorPart.value);
+      if (act === "up") o.dy -= rigStep;
+      else if (act === "down") o.dy += rigStep;
+      else if (act === "left") o.dx -= rigStep;
+      else if (act === "right") o.dx += rigStep;
+      else if (act === "scaleUp") o.scale = Math.round((o.scale + 0.05) * 100) / 100;
+      else if (act === "scaleDown") o.scale = Math.max(0.1, Math.round((o.scale - 0.05) * 100) / 100);
+      else if (act === "rotCCW") o.deg -= rigStep;
+      else if (act === "rotCW") o.deg += rigStep;
+      else if (act === "zDown") o.z = (o.z || 0) - 1;
+      else if (act === "zUp") o.z = (o.z || 0) + 1;
+      else if (act === "flipX") o.flipX = !o.flipX;
+      else if (act === "flipY") o.flipY = !o.flipY;
+      updateRigReadout();
+      saveRigOffsets(false);
+    };
+    const repeatableRigActs = new Set(["up", "down", "left", "right", "rotCCW", "rotCW", "scaleUp", "scaleDown"]);
+    let rigHoldDelay = null;
+    let rigHoldInterval = null;
+    const stopRigHold = () => {
+      if (rigHoldDelay) { clearTimeout(rigHoldDelay); rigHoldDelay = null; }
+      if (rigHoldInterval) { clearInterval(rigHoldInterval); rigHoldInterval = null; }
+    };
+    window.addEventListener("pointerup", stopRigHold);
+    window.addEventListener("pointercancel", stopRigHold);
     document.querySelectorAll(".rig-act-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const o = getPartOffset(rigEditorMode.value, rigEditorPart.value);
-        const act = btn.dataset.act;
-        if (act === "up") o.dy -= rigStep;
-        else if (act === "down") o.dy += rigStep;
-        else if (act === "left") o.dx -= rigStep;
-        else if (act === "right") o.dx += rigStep;
-        else if (act === "scaleUp") o.scale = Math.round((o.scale + 0.05) * 100) / 100;
-        else if (act === "scaleDown") o.scale = Math.max(0.1, Math.round((o.scale - 0.05) * 100) / 100);
-        else if (act === "rotCCW") o.deg -= rigStep;
-        else if (act === "rotCW") o.deg += rigStep;
-        else if (act === "zDown") o.z = (o.z || 0) - 1;
-        else if (act === "zUp") o.z = (o.z || 0) + 1;
-        else if (act === "flipX") o.flipX = !o.flipX;
-        else if (act === "flipY") o.flipY = !o.flipY;
-        updateRigReadout();
-        saveRigOffsets(false);
-      });
+      const act = btn.dataset.act;
+      if (repeatableRigActs.has(act)) {
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          stopRigHold();
+          applyRigAct(act);
+          rigHoldDelay = setTimeout(() => {
+            rigHoldInterval = setInterval(() => applyRigAct(act), 60);
+          }, 260);
+        });
+        btn.addEventListener("pointerleave", stopRigHold);
+      } else {
+        btn.addEventListener("click", () => applyRigAct(act));
+      }
     });
     if (rigNoStretchBtn) rigNoStretchBtn.addEventListener("click", () => {
       const o = getPartOffset(rigEditorMode.value, rigEditorPart.value);
