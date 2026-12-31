@@ -699,7 +699,7 @@
                 <div>
                   <div class="flex justify-between text-[10px] font-bold mb-0.5">
                     <span class="text-rose-300">❤️ HP 生命值</span>
-                    <span id="hpText1P" class="text-rose-200 font-black">500 / 500</span>
+                    <span id="hpText1P" class="text-rose-200 font-black">1000 / 1000</span>
                   </div>
                   <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-rose-500/40">
                     <div id="hpBar1P" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width: 100%"></div>
@@ -806,7 +806,7 @@
                 <div>
                   <div class="flex justify-between text-[10px] font-bold mb-0.5">
                     <span class="text-rose-300">❤️ HP 生命值</span>
-                    <span id="hpText2P" class="text-rose-200 font-black">500 / 500</span>
+                    <span id="hpText2P" class="text-rose-200 font-black">1000 / 1000</span>
                   </div>
                   <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-rose-500/40">
                     <div id="hpBar2P" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width: 100%"></div>
@@ -1035,8 +1035,8 @@
           <div class="font-black text-amber-300 text-sm sm:text-base">
             【五色玉珠作用】
           </div>
-          <p class="text-[11px] sm:text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl px-2.5 py-1.5">
-            ⚠️ 注意：單次消除無法觸發！必須成功引發「連鎖（Combo）」才會發動對應效果
+          <p class="text-[11px] sm:text-xs font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 rounded-xl px-2.5 py-1.5">
+            ✨ 單次消除即可觸發 100% 完整效果！引發「連鎖（Combo）」還可獲得額外傷害、護盾並封印對手灰珠
           </p>
           <ul class="space-y-1.5 text-amber-100/95 font-bold leading-relaxed">
             <li>🔴 <span class="text-rose-300">紅玉｜攻擊加成</span>：提高連鎖的攻擊傷害加成。</li>
@@ -1168,8 +1168,8 @@
     const ROWS = 12;
     const COLS = 6;
     const TOTAL_CELLS = ROWS * COLS;
-    const MAX_HP = 500;
-    const MAX_SHIELD_DISPLAY = 500;
+    const MAX_HP = 1000;
+    const MAX_SHIELD_DISPLAY = 1000;
 
     const GEM_COLORS = [
       { name: '紅', main: '#ef4444', light: '#fca5a5', dark: '#991b1b', eye: '#450a0a' },
@@ -1179,11 +1179,24 @@
       { name: '紫', main: '#a855f7', light: '#d8b4fe', dark: '#6b21a8', eye: '#3b0764' }
     ];
 
+    // 依累積勝場動態調整四局難度：第1局幾乎放水 -> 平滑遞增 -> 第4局為原本「正常對決」難度
+    const STAGE_DIFFICULTIES = [
+      { label: '第 1 局・暖身放水', aiInterval: 2.8, aiSmartness: 0.15 },
+      { label: '第 2 局・小試身手', aiInterval: 2.2, aiSmartness: 0.35 },
+      { label: '第 3 局・白熱激戰', aiInterval: 1.7, aiSmartness: 0.55 },
+      { label: '第 4 局・正常對決', aiInterval: 1.25, aiSmartness: 0.72 }
+    ];
+
     const DIFFICULTIES = {
       easy: { label: '輕鬆綜藝', aiInterval: 1.85, aiSmartness: 0.45 },
       normal: { label: '正常對決', aiInterval: 1.25, aiSmartness: 0.72 },
       hard: { label: '地獄選戰', aiInterval: 0.78, aiSmartness: 0.92 }
     };
+
+    function getCurrentStageDifficulty() {
+      const idx = Math.max(0, Math.min(STAGE_DIFFICULTIES.length - 1, winStreakCount));
+      return STAGE_DIFFICULTIES[idx] || DIFFICULTIES[currentDifficulty] || DIFFICULTIES.normal;
+    }
 
     let currentDifficulty = 'normal';
     let selected1PId = 'chiang';
@@ -1212,7 +1225,7 @@
 算了，看在你是可敬的對手，本座免費幫你開一次選前沙盤推演：
 
 【五色玉珠作用】
-⚠️ 注意：單次消除無法觸發！必須成功引發「連鎖（Combo）」才會發動對應效果
+✨ 單次消除即可觸發 100% 完整效果！引發「連鎖（Combo）」還可額外封印對手灰珠
 🔴 紅玉｜攻擊加成：提高連鎖的攻擊傷害加成。
 🟢 綠玉｜回血：回復自身 HP（血量）。
 🔵 藍玉｜護盾：累積防禦護盾，抵擋對手攻擊。
@@ -2075,70 +2088,34 @@
         this.selectedCell = null;
         this.dragStart = null;
         this.particles = [];
+        this.floatingTexts = [];
 
         this.initStartingBoard();
+        this.resizeCanvas();
         if (!this.isAI) {
           this.bindInputEvents();
         }
       }
 
-      resizeCanvas() {
-        // 固定 1366x768 舞台下使用固定正方形格子尺寸，確保任何裝置玉珠皆為 1:1 正圓形
-        const cs = 38;
-        this.cellSize = cs;
-        this.canvas.width = cs * COLS;
-        this.canvas.height = cs * ROWS;
-        this.canvas.style.width = `${cs * COLS}px`;
-        this.canvas.style.height = `${cs * ROWS}px`;
-      }
-
       initStartingBoard() {
-        const wouldFormMatch = (r, c, color) => {
-          const visited = new Set();
-          const queue = [[r, c]];
-          visited.add(`${r},${c}`);
-          let count = 0;
-
-          while (queue.length > 0) {
-            const [cr, cc] = queue.shift();
-            count++;
-            if (count >= 3) return true;
-
-            for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-              const nr = cr + dr;
-              const nc = cc + dc;
-              if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
-              const key = `${nr},${nc}`;
-              if (visited.has(key)) continue;
-              const neighbor = this.grid[nr][nc];
-              if (neighbor && !neighbor.isGarbage && !neighbor.isBomb && neighbor.color === color) {
-                visited.add(key);
-                queue.push([nr, nc]);
-              }
-            }
-          }
-          return false;
-        };
-
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
-            const isGarbage = Math.random() < 0.25;
             let color = Math.floor(Math.random() * GEM_COLORS.length);
-
-            if (!isGarbage) {
-              const colorOrder = Array.from({ length: GEM_COLORS.length }, (_, i) => i)
-                .sort(() => Math.random() - 0.5);
-              for (const candidate of colorOrder) {
-                if (!wouldFormMatch(r, c, candidate)) {
-                  color = candidate;
-                  break;
-                }
-              }
+            let tries = 0;
+            while (tries < 15) {
+              const matchLeft = c >= 2 &&
+                this.grid[r][c - 1]?.color === color &&
+                this.grid[r][c - 2]?.color === color;
+              const matchUp = r >= 2 &&
+                this.grid[r - 1][c]?.color === color &&
+                this.grid[r - 2][c]?.color === color;
+              if (!matchLeft && !matchUp) break;
+              color = Math.floor(Math.random() * GEM_COLORS.length);
+              tries++;
             }
-
             this.grid[r][c] = {
               color,
-              isGarbage,
+              isGarbage: false,
               isBomb: false,
               isJewel: false,
               fallY: 0,
@@ -2150,6 +2127,26 @@
             };
           }
         }
+      }
+
+      resizeCanvas() {
+        const parent = this.canvas.parentElement;
+        if (!parent) return;
+        const rect = parent.getBoundingClientRect();
+        const maxW = Math.max(120, rect.width - 8);
+        const maxH = Math.max(240, rect.height - 8);
+        const cs = Math.max(20, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
+        this.cellSize = cs;
+        this.canvas.width = cs * COLS;
+        this.canvas.height = cs * ROWS;
+        this.canvas.style.width = `${cs * COLS}px`;
+        this.canvas.style.height = `${cs * ROWS}px`;
+      }
+
+      setMood(mood, duration = 1.2) {
+        this.mood = mood;
+        this.moodTimer = Math.max(this.moodTimer, duration);
+        updateCharacterDisplay(this.slot, this.charId, mood);
       }
 
       getSealedCount() {
@@ -2167,54 +2164,248 @@
       }
 
       sealRandomGem(count = 1) {
-        const MAX_SEALED = Math.floor(TOTAL_CELLS * 0.4);
-        let sealedNow = 0;
+        const maxSealed = Math.floor(TOTAL_CELLS * 0.4);
+        let currentSealed = this.getSealedCount();
+        let sealed = 0;
 
         for (let i = 0; i < count; i++) {
-          if (this.getSealedCount() >= MAX_SEALED) break;
+          if (currentSealed >= maxSealed) break;
           const candidates = [];
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
               const g = this.grid[r][c];
               if (g && !g.isGarbage && !g.isBomb && !g.isJewel) {
-                candidates.push({ r, c, gem: g });
+                candidates.push([r, c]);
               }
             }
           }
           if (candidates.length === 0) break;
-          const pick = candidates[Math.floor(Math.random() * candidates.length)];
-          pick.gem.isGarbage = true;
-          pick.gem.flash = 1.0;
-          this.spawnParticles(pick.r, pick.c, '#94a3b8');
-          sealedNow++;
+          const [tr, tc] = candidates[Math.floor(Math.random() * candidates.length)];
+          this.grid[tr][tc].isGarbage = true;
+          this.grid[tr][tc].flash = 1.0;
+          this.spawnParticles(tr, tc, '#94a3b8');
+          currentSealed++;
+          sealed++;
+        }
+        return sealed;
+      }
+
+      drawGem(ctx, x, y, cs, gem, isPreview = false) {
+        const cx = x + cs * 0.5;
+        const cy = y + cs * 0.5;
+        const radius = cs * 0.42;
+
+        ctx.save();
+
+        if (gem.isBomb) {
+          const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.06;
+          const bGrad = ctx.createRadialGradient(
+            cx - radius * 0.3,
+            cy - radius * 0.3,
+            radius * 0.1,
+            cx,
+            cy,
+            radius * pulse
+          );
+          bGrad.addColorStop(0, '#fde047');
+          bGrad.addColorStop(0.28, '#475569');
+          bGrad.addColorStop(0.75, '#0f172a');
+          bGrad.addColorStop(1, '#020617');
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = bGrad;
+          ctx.fill();
+
+          ctx.lineWidth = Math.max(2, cs * 0.06);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.stroke();
+
+          ctx.font = `${Math.floor(cs * 0.52)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('💣', cx, cy + 1);
+
+          if (gem.flash && gem.flash > 0) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * pulse, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, gem.flash) * 0.7})`;
+            ctx.fill();
+          }
+
+          ctx.restore();
+          return;
         }
 
-        if (sealedNow > 0) {
-          this.setMood('sad', 1.1);
+        if (gem.isJewel) {
+          const palette = GEM_COLORS[gem.color] || GEM_COLORS[0];
+          const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.05;
+          const r = radius * 1.05 * pulse;
+
+          ctx.translate(cx, cy);
+
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(r * 0.88, 0);
+          ctx.lineTo(0, r);
+          ctx.lineTo(-r * 0.88, 0);
+          ctx.closePath();
+
+          const jGrad = ctx.createLinearGradient(-r, -r, r, r);
+          jGrad.addColorStop(0, '#ffffff');
+          jGrad.addColorStop(0.28, palette.light);
+          jGrad.addColorStop(0.65, palette.main);
+          jGrad.addColorStop(1, palette.dark);
+          ctx.fillStyle = jGrad;
+          ctx.fill();
+
+          ctx.lineWidth = Math.max(2, cs * 0.055);
+          ctx.strokeStyle = '#fef08a';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 0.55);
+          ctx.lineTo(r * 0.48, 0);
+          ctx.lineTo(0, r * 0.55);
+          ctx.lineTo(-r * 0.48, 0);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.fill();
+
+          if (gem.flash && gem.flash > 0) {
+            ctx.beginPath();
+            ctx.moveTo(0, -r);
+            ctx.lineTo(r * 0.88, 0);
+            ctx.lineTo(0, r);
+            ctx.lineTo(-r * 0.88, 0);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, gem.flash) * 0.75})`;
+            ctx.fill();
+          }
+
+          ctx.restore();
+          return;
         }
-        return sealedNow;
+
+        let scaleX = 1;
+        let scaleY = 1;
+        if (gem.bounceAmp && gem.bounceAmp > 0.005) {
+          const squash = Math.sin(gem.bouncePhase || 0) * gem.bounceAmp;
+          scaleX = 1 + squash;
+          scaleY = 1 - squash;
+          const anchorY = y + cs * 0.92;
+          ctx.translate(cx, anchorY);
+          ctx.scale(scaleX, scaleY);
+          ctx.translate(-cx, -anchorY);
+        }
+
+        const sealedPalettes = [
+          { main: '#8a6d6d', light: '#b39898', dark: '#543b3b', eye: '#2b1b1b' },
+          { main: '#6d8a72', light: '#98b39c', dark: '#3b543f', eye: '#1b2b1d' },
+          { main: '#6d7c8a', light: '#98a6b3', dark: '#3b4854', eye: '#1b232b' },
+          { main: '#8a856d', light: '#b3ae98', dark: '#544f3b', eye: '#2b281b' },
+          { main: '#806d8a', light: '#a898b3', dark: '#4a3b54', eye: '#241b2b' }
+        ];
+        const palette = gem.isGarbage
+          ? sealedPalettes[gem.color] || sealedPalettes[0]
+          : GEM_COLORS[gem.color] || GEM_COLORS[0];
+
+        const grad = ctx.createRadialGradient(
+          cx - radius * 0.32,
+          cy - radius * 0.32,
+          radius * 0.1,
+          cx,
+          cy,
+          radius
+        );
+        grad.addColorStop(0, palette.light);
+        grad.addColorStop(0.55, palette.main);
+        grad.addColorStop(1, palette.dark);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.lineWidth = Math.max(1.5, cs * 0.045);
+        ctx.strokeStyle = gem.isGarbage ? '#1e293b' : 'rgba(255, 255, 255, 0.55)';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(cx - radius * 0.28, cy - radius * 0.34, radius * 0.26, radius * 0.14, -0.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+        ctx.fill();
+
+        ctx.fillStyle = palette.eye;
+        ctx.strokeStyle = palette.eye;
+        ctx.lineWidth = Math.max(1.5, cs * 0.04);
+        ctx.lineCap = 'round';
+
+        const eyeOffsetX = radius * 0.32;
+        const eyeY = cy - radius * 0.06;
+
+        if (gem.isGarbage) {
+          const es = radius * 0.14;
+          [-1, 1].forEach(dir => {
+            const ex = cx + dir * eyeOffsetX;
+            ctx.beginPath();
+            ctx.moveTo(ex - es, eyeY - es);
+            ctx.lineTo(ex + es, eyeY + es);
+            ctx.moveTo(ex + es, eyeY - es);
+            ctx.lineTo(ex - es, eyeY + es);
+            ctx.stroke();
+          });
+          ctx.beginPath();
+          ctx.moveTo(cx - radius * 0.24, cy + radius * 0.28);
+          ctx.lineTo(cx + radius * 0.24, cy + radius * 0.28);
+          ctx.stroke();
+        } else {
+          const eyeR = Math.max(1.8, radius * 0.12);
+          ctx.beginPath();
+          ctx.arc(cx - eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
+          ctx.arc(cx + eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy + radius * 0.08, radius * 0.28, 0.18 * Math.PI, 0.82 * Math.PI);
+          ctx.stroke();
+        }
+
+        if (gem.flash && gem.flash > 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, gem.flash) * 0.7})`;
+          ctx.fill();
+        }
+
+        ctx.restore();
       }
 
-      setMood(mood, duration = 1.5) {
-        this.mood = mood;
-        this.moodTimer = duration;
-        updateCharacterDisplay(this.slot, this.charId, mood);
+      showChainBanner(chain, r = null, c = null) {
+        const cs = this.cellSize || 38;
+        const x = c !== null ? (c + 0.5) * cs : (COLS * cs) / 2;
+        const y = r !== null ? Math.max(cs * 0.6, r * cs - cs * 0.15) : cs * 2.5;
+        this.spawnFloatingText(`${chain} 連鎖！`, x, y, '#fde047', Math.min(26, 17 + chain * 1.5));
       }
 
-      showChainBanner(chain) {
-        const banner = document.getElementById(`chainBanner${this.slot}`);
-        if (!banner) return;
-        banner.textContent = `${chain} 連鎖！`;
-        banner.classList.remove('hidden');
-        this.chainBannerTimer = 1.25;
+      showSpecialBanner(text, r = null, c = null) {
+        const cs = this.cellSize || 38;
+        const x = c !== null ? (c + 0.5) * cs : (COLS * cs) / 2;
+        const y = r !== null ? Math.max(cs * 0.6, r * cs - cs * 0.15) : cs * 2.5;
+        this.spawnFloatingText(text, x, y, '#67e8f9', 15);
       }
 
-      showSpecialBanner(text) {
-        const banner = document.getElementById(`chainBanner${this.slot}`);
-        if (!banner) return;
-        banner.textContent = text;
-        banner.classList.remove('hidden');
-        this.chainBannerTimer = 1.4;
+      spawnFloatingText(text, x, y, color = '#fde047', fontSize = 18) {
+        this.floatingTexts.push({
+          text,
+          x,
+          y,
+          vy: -42,
+          color,
+          fontSize,
+          life: 1.05,
+          maxLife: 1.05
+        });
       }
 
       heal(amount) {
@@ -2413,24 +2604,16 @@
 
         for (const [color, count] of colorGroups.entries()) {
           if (color === 0) {
-            if (this.chainCount >= 2) {
-              totalDamage += count * 6;
-              totalAttackBonus += Math.max(2, count);
-            }
+            totalDamage += count * 6;
+            totalAttackBonus += Math.max(2, count);
           } else if (color === 1) {
-            if (this.chainCount >= 2) {
-              totalHeal += count * 14;
-            }
+            totalHeal += count * 8;
           } else if (color === 2) {
-            if (this.chainCount >= 2) {
-              totalShield += count * 7;
-            }
+            totalShield += count * 7;
           } else if (color === 3) {
             totalDefense += Math.max(2, count);
           } else if (color === 4) {
-            if (this.chainCount >= 2) {
-              totalDrain += count * 5;
-            }
+            totalDrain += count * 5;
           }
         }
         if (this.chainCount >= 2) {
@@ -2440,11 +2623,15 @@
 
         const unsealedSet = new Set();
         const triggeredJewelColors = [];
+        let sumR = 0;
+        let sumC = 0;
         for (const [r, c] of toClear) {
+          sumR += r;
+          sumC += c;
           const gem = this.grid[r][c];
           if (gem) {
             if (gem.isJewel) {
-              triggeredJewelColors.push(gem.color);
+              triggeredJewelColors.push({ color: gem.color, r, c });
             }
             this.spawnParticles(r, c, GEM_COLORS[gem.color]?.main || '#fde047');
           }
@@ -2453,17 +2640,24 @@
             const nc = c + dc;
             if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
               const neighbor = this.grid[nr][nc];
-              const key = `${nr},${nc}`;
-              if (neighbor && neighbor.isGarbage && !unsealedSet.has(key)) {
-                unsealedSet.add(key);
-                neighbor.isGarbage = false;
-                neighbor.flash = 1.0;
-                this.spawnParticles(nr, nc, GEM_COLORS[neighbor.color]?.light || '#fef08a');
+              if (neighbor && neighbor.isGarbage) {
+                unsealedSet.add(`${nr},${nc}`);
               }
             }
           }
           this.grid[r][c] = null;
         }
+
+        for (const key of unsealedSet) {
+          const [ur, uc] = key.split(',').map(Number);
+          const g = this.grid[ur]?.[uc];
+          if (g && g.isGarbage) {
+            g.isGarbage = false;
+            g.flash = 1.0;
+            this.spawnParticles(ur, uc, '#e2e8f0');
+          }
+        }
+
         for (const sp of jewelSpawns) {
           this.grid[sp.r][sp.c] = {
             color: sp.color,
@@ -2473,43 +2667,47 @@
             fallY: 0,
             fallVel: 0,
             bouncePhase: 0,
-            bounceAmp: 0,
+            bounceAmp: 0.28,
             flash: 1.0,
             fromPlayerAction: true
           };
         }
 
+        this.score += toClear.length * 100 * this.chainCount;
+
         // 若本次消除或連鎖包含特殊寶石，同步觸發各色寶石的專屬能力
         const jewelEffects = [];
-        for (const jColor of triggeredJewelColors) {
+        for (const jInfo of triggeredJewelColors) {
+          const jColor = jInfo.color;
           if (jColor === 0) {
             this.attackBonus = 50;
-            jewelEffects.push('紅寶石・增傷滿 50%');
+            jewelEffects.push({ text: '紅寶石・增傷滿 50%', r: jInfo.r, c: jInfo.c });
           } else if (jColor === 1) {
             const healAmt = Math.round(MAX_HP * 0.2);
             this.heal(healAmt);
-            jewelEffects.push(`綠寶石・回復 +${healAmt}`);
+            jewelEffects.push({ text: `綠寶石・回復 +${healAmt}`, r: jInfo.r, c: jInfo.c });
           } else if (jColor === 2) {
             const shieldAmt = Math.round(MAX_HP * 0.1);
             this.addShield(shieldAmt);
-            jewelEffects.push(`藍寶石・護盾 +${shieldAmt}`);
+            jewelEffects.push({ text: `藍寶石・護盾 +${shieldAmt}`, r: jInfo.r, c: jInfo.c });
           } else if (jColor === 3) {
             this.defense = 30;
-            jewelEffects.push('黃寶石・防禦滿 30%');
+            jewelEffects.push({ text: '黃寶石・防禦滿 30%', r: jInfo.r, c: jInfo.c });
           } else if (jColor === 4) {
             const drainAmt = opponent ? Math.round(opponent.hp * 0.25) : 0;
             if (opponent && drainAmt > 0) {
               const drained = opponent.takeDamage(drainAmt, true);
               this.heal(drained);
             }
-            jewelEffects.push(`紫寶石・穿盾吸血 ${drainAmt}`);
+            jewelEffects.push({ text: `紫寶石・穿盾吸血 ${drainAmt}`, r: jInfo.r, c: jInfo.c });
           }
         }
         if (jewelEffects.length > 0) {
           this.score += 500 * jewelEffects.length;
           this.superFlash = 0.85;
           this.setMood('happy', 1.6);
-          this.showSpecialBanner(`💎 ${jewelEffects[jewelEffects.length - 1]}！`);
+          const lastJewel = jewelEffects[jewelEffects.length - 1];
+          this.showSpecialBanner(`💎 ${lastJewel.text}！`, lastJewel.r, lastJewel.c);
         }
 
         const dmgMultiplier = 1 + this.attackBonus / 100;
@@ -2529,7 +2727,9 @@
         if (totalDefense > 0) this.addDefense(totalDefense);
 
         if (this.chainCount >= 2) {
-          this.showChainBanner(this.chainCount);
+          const avgR = toClear.length > 0 ? sumR / toClear.length : null;
+          const avgC = toClear.length > 0 ? sumC / toClear.length : null;
+          this.showChainBanner(this.chainCount, avgR, avgC);
           this.setMood('happy', 1.4);
           if (this.charId === 'chiang' && typeof playChiangClearVoice === 'function') playChiangClearVoice(this.chainCount);
           else if (this.charId === 'tsai' && typeof playTsaiClearVoice === 'function') playTsaiClearVoice(this.chainCount);
@@ -2553,7 +2753,7 @@
         if (totalAttackBonus > 0) summaryParts.push(`增傷 +${totalAttackBonus}%`);
         if (totalDefense > 0) summaryParts.push(`防禦 +${totalDefense}%`);
         if (sealedCount > 0) summaryParts.push(`封印對手 ${sealedCount} 顆`);
-        if (jewelEffects.length > 0) summaryParts.push(...jewelEffects.map(e => `💎 ${e}`));
+        if (jewelEffects.length > 0) summaryParts.push(...jewelEffects.map(e => `💎 ${e.text}`));
         const rpgSummary = summaryParts.length > 0 ? `【${summaryParts.join(' / ')}】` : '';
 
         setBattleFeed(
@@ -2611,7 +2811,7 @@
         this.superFlash = 0.85;
         SoundEngine.playMatch(4, 5);
         this.setMood('happy', 1.6);
-        this.showSpecialBanner(bannerText);
+        this.showSpecialBanner(bannerText, r, c);
         setBattleFeed(feedText);
 
         const moved = this.applyGravity(true);
@@ -2696,7 +2896,7 @@
           return;
         }
 
-        const diff = DIFFICULTIES[currentDifficulty] || DIFFICULTIES.normal;
+        const diff = getCurrentStageDifficulty();
         const candidates = [];
 
         for (let r = 0; r < ROWS; r++) {
@@ -2853,7 +3053,7 @@
 
         if (this.isAI) {
           this.aiTimer += dt;
-          if (this.aiTimer >= DIFFICULTIES[currentDifficulty].aiInterval) {
+          if (this.aiTimer >= getCurrentStageDifficulty().aiInterval) {
             this.aiTimer = 0;
             this.performAIMove();
           }
@@ -2866,6 +3066,14 @@
           p.vy += 220 * dt;
           p.life -= dt;
           if (p.life <= 0) this.particles.splice(i, 1);
+        }
+
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = this.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.vy *= Math.pow(0.45, dt);
+          ft.life -= dt;
+          if (ft.life <= 0) this.floatingTexts.splice(i, 1);
         }
       }
 
@@ -2948,195 +3156,22 @@
           ctx.restore();
         }
 
-        ctx.restore();
-      }
-
-      drawGem(ctx, x, y, cs, gem, isPreview = false) {
-        const cx = x + cs * 0.5;
-        const cy = y + cs * 0.5;
-        const radius = cs * 0.42;
-
-        ctx.save();
-
-        if (gem.isBomb) {
-          const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.06;
-          const bGrad = ctx.createRadialGradient(
-            cx - radius * 0.3,
-            cy - radius * 0.3,
-            radius * 0.1,
-            cx,
-            cy,
-            radius * pulse
-          );
-          bGrad.addColorStop(0, '#fde047');
-          bGrad.addColorStop(0.28, '#475569');
-          bGrad.addColorStop(0.75, '#0f172a');
-          bGrad.addColorStop(1, '#020617');
-
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius * pulse, 0, Math.PI * 2);
-          ctx.fillStyle = bGrad;
-          ctx.fill();
-
-          ctx.lineWidth = Math.max(2, cs * 0.06);
-          ctx.strokeStyle = '#fbbf24';
-          ctx.stroke();
-
-          ctx.font = `${Math.floor(cs * 0.52)}px sans-serif`;
+        // 繪製無底色塊、從觸發玉珠正上方往上飄移漸淡消失的連鎖／寶石浮動文字
+        for (const ft of this.floatingTexts) {
+          const alpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
+          const clampedX = Math.max(54, Math.min(width - 54, ft.x));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = `900 ${ft.fontSize}px 'Noto Sans TC', 'Inter', sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('💣', cx, cy + 1);
-
-          if (gem.flash && gem.flash > 0) {
-            ctx.beginPath();
-            ctx.arc(cx, cy, radius * pulse, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, gem.flash) * 0.7})`;
-            ctx.fill();
-          }
-
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+          ctx.strokeText(ft.text, clampedX, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, clampedX, ft.y);
           ctx.restore();
-          return;
-        }
-
-        if (gem.isJewel) {
-          const palette = GEM_COLORS[gem.color] || GEM_COLORS[0];
-          const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.05;
-          const r = radius * 1.05 * pulse;
-
-          ctx.translate(cx, cy);
-
-          ctx.beginPath();
-          ctx.moveTo(0, -r);
-          ctx.lineTo(r * 0.88, 0);
-          ctx.lineTo(0, r);
-          ctx.lineTo(-r * 0.88, 0);
-          ctx.closePath();
-
-          const jGrad = ctx.createLinearGradient(-r, -r, r, r);
-          jGrad.addColorStop(0, '#ffffff');
-          jGrad.addColorStop(0.28, palette.light);
-          jGrad.addColorStop(0.65, palette.main);
-          jGrad.addColorStop(1, palette.dark);
-          ctx.fillStyle = jGrad;
-          ctx.fill();
-
-          ctx.lineWidth = Math.max(2, cs * 0.055);
-          ctx.strokeStyle = '#fef08a';
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(0, -r * 0.55);
-          ctx.lineTo(r * 0.48, 0);
-          ctx.lineTo(0, r * 0.55);
-          ctx.lineTo(-r * 0.48, 0);
-          ctx.closePath();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-          ctx.fill();
-
-          if (gem.flash && gem.flash > 0) {
-            ctx.beginPath();
-            ctx.moveTo(0, -r);
-            ctx.lineTo(r * 0.88, 0);
-            ctx.lineTo(0, r);
-            ctx.lineTo(-r * 0.88, 0);
-            ctx.closePath();
-            ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, gem.flash) * 0.75})`;
-            ctx.fill();
-          }
-
-          ctx.restore();
-          return;
-        }
-
-        let scaleX = 1;
-        let scaleY = 1;
-        if (gem.bounceAmp && gem.bounceAmp > 0.005) {
-          const squash = Math.sin(gem.bouncePhase || 0) * gem.bounceAmp;
-          scaleX = 1 + squash;
-          scaleY = 1 - squash;
-          const anchorY = y + cs * 0.92;
-          ctx.translate(cx, anchorY);
-          ctx.scale(scaleX, scaleY);
-          ctx.translate(-cx, -anchorY);
-        }
-
-        const sealedPalettes = [
-          { main: '#8a6d6d', light: '#b39898', dark: '#543b3b', eye: '#2b1b1b' },
-          { main: '#6d8a72', light: '#98b39c', dark: '#3b543f', eye: '#1b2b1d' },
-          { main: '#6d7c8a', light: '#98a6b3', dark: '#3b4854', eye: '#1b232b' },
-          { main: '#8a856d', light: '#b3ae98', dark: '#544f3b', eye: '#2b281b' },
-          { main: '#806d8a', light: '#a898b3', dark: '#4a3b54', eye: '#241b2b' }
-        ];
-        const palette = gem.isGarbage
-          ? sealedPalettes[gem.color] || sealedPalettes[0]
-          : GEM_COLORS[gem.color] || GEM_COLORS[0];
-
-        const grad = ctx.createRadialGradient(
-          cx - radius * 0.32,
-          cy - radius * 0.32,
-          radius * 0.1,
-          cx,
-          cy,
-          radius
-        );
-        grad.addColorStop(0, palette.light);
-        grad.addColorStop(0.55, palette.main);
-        grad.addColorStop(1, palette.dark);
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.lineWidth = Math.max(1.5, cs * 0.045);
-        ctx.strokeStyle = gem.isGarbage ? '#1e293b' : 'rgba(255, 255, 255, 0.55)';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(cx - radius * 0.28, cy - radius * 0.34, radius * 0.26, radius * 0.14, -0.5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
-        ctx.fill();
-
-        ctx.fillStyle = palette.eye;
-        ctx.strokeStyle = palette.eye;
-        ctx.lineWidth = Math.max(1.5, cs * 0.04);
-        ctx.lineCap = 'round';
-
-        const eyeOffsetX = radius * 0.32;
-        const eyeY = cy - radius * 0.06;
-
-        if (gem.isGarbage) {
-          const es = radius * 0.14;
-          [-1, 1].forEach(dir => {
-            const ex = cx + dir * eyeOffsetX;
-            ctx.beginPath();
-            ctx.moveTo(ex - es, eyeY - es);
-            ctx.lineTo(ex + es, eyeY + es);
-            ctx.moveTo(ex + es, eyeY - es);
-            ctx.lineTo(ex - es, eyeY + es);
-            ctx.stroke();
-          });
-          ctx.beginPath();
-          ctx.moveTo(cx - radius * 0.24, cy + radius * 0.28);
-          ctx.lineTo(cx + radius * 0.24, cy + radius * 0.28);
-          ctx.stroke();
-        } else {
-          const eyeR = Math.max(1.8, radius * 0.12);
-          ctx.beginPath();
-          ctx.arc(cx - eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
-          ctx.arc(cx + eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(cx, cy + radius * 0.08, radius * 0.28, 0.18 * Math.PI, 0.82 * Math.PI);
-          ctx.stroke();
-        }
-
-        if (gem.flash && gem.flash > 0) {
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, gem.flash) * 0.7})`;
-          ctx.fill();
         }
 
         ctx.restore();
@@ -4574,7 +4609,7 @@
         return escaped
           .replace('【五色玉珠作用】', '<span class="text-amber-300 font-black">【五色玉珠作用】</span>')
           .replace('【特殊玉珠與狀態】', '<span class="text-amber-300 font-black">【特殊玉珠與狀態】</span>')
-          .replace(/(⚠️ 注意：[^\n]*)/, '<span class="inline-block text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl px-2.5 py-1 my-0.5">$1</span>')
+          .replace(/(✨ 單次消除[^\n]*)/, '<span class="inline-block text-xs font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 rounded-xl px-2.5 py-1 my-0.5">$1</span>')
           .replace('紅玉｜攻擊加成', '<span class="text-rose-300">紅玉｜攻擊加成</span>')
           .replace('綠玉｜回血', '<span class="text-emerald-300">綠玉｜回血</span>')
           .replace('藍玉｜護盾', '<span class="text-sky-300">藍玉｜護盾</span>')
