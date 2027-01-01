@@ -302,6 +302,28 @@
       background: rgba(10, 12, 20, 0.85); color: #fef08a; font-size: 13px; font-weight: 900; cursor: pointer;
     }
     .intro-floating-controls button:hover { background: rgba(30, 35, 50, 0.95); }
+
+    /* 手機／平板豎屏旋轉提示遮罩 */
+    #portraitOverlay {
+      display: none;
+    }
+
+    @media (orientation: portrait) and (max-width: 900px) {
+      #portraitOverlay {
+        display: flex;
+      }
+    }
+
+    @keyframes rotatePhone {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 70% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .rotate-phone-icon {
+      display: inline-block;
+      animation: rotatePhone 2.2s ease-in-out infinite;
+    }
   </style>
 </head>
 <body>
@@ -314,6 +336,33 @@
   </div>
 
   <audio id="bgmAudio" src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/Trailer.mp3" loop preload="auto"></audio>
+
+  <!-- ==================== 覆蓋視窗 0：純屬娛樂／二創免責聲明（全黑底＋資源預讀） ==================== -->
+  <div id="disclaimerOverlay" class="fixed inset-0 z-[90] bg-black flex flex-col items-center justify-center p-6 gap-6 cursor-wait">
+    <div class="gold-panel rounded-3xl px-6 py-7 sm:px-10 sm:py-8 max-w-xl w-full text-center space-y-4">
+      <h2 class="arcade-title text-lg sm:text-xl font-black tracking-wider">
+        ⚠️ 純屬娛樂／二創免責聲明
+      </h2>
+      <p class="text-amber-100/90 text-xs sm:text-sm font-bold leading-relaxed">
+        本遊戲為非營利二次創作，純屬綜藝娛樂效果，無任何政治立場，不代表任何真實人物言論。
+      </p>
+
+      <!-- 片頭動畫與 BGM 預讀進度條 -->
+      <div class="pt-4 space-y-2 max-w-md mx-auto">
+        <div class="flex justify-between text-[11px] font-bold text-amber-200/80">
+          <span id="preloadStatusText">正在載入片頭動畫與音樂資源...</span>
+          <span id="preloadPercentText" class="tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-zinc-900 border border-amber-500/50 overflow-hidden p-0.5">
+          <div id="preloadProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 transition-all duration-150" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <p id="disclaimerEnterHint" class="text-xs font-black text-zinc-500 tracking-widest pt-2">
+        資源讀取中，請稍候...
+      </p>
+    </div>
+  </div>
 
   <div id="stageViewport">
     <div id="appStage" class="flex flex-col justify-between px-4 py-2.5 gap-2">
@@ -364,6 +413,9 @@
           </button>
           <button id="btnBattleGuide" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-amber-950/90 border border-amber-400 text-amber-200 hover:bg-amber-900 transition cursor-pointer">
             📖 說明
+          </button>
+          <button id="btnFullscreenLandscape" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-indigo-950/90 border border-indigo-400/70 text-indigo-200 hover:bg-indigo-900 transition cursor-pointer whitespace-nowrap">
+            ⛶ 全螢幕橫向
           </button>
         </div>
       </header>
@@ -710,6 +762,23 @@
     </div>
   </div>
 
+  <!-- ==================== 覆蓋視窗：手機／平板豎屏旋轉提示遮罩 ==================== -->
+  <div id="portraitOverlay" class="fixed inset-0 z-[100] bg-black/95 flex-col items-center justify-center p-6 text-center gap-5">
+    <div class="rotate-phone-icon text-7xl">📱</div>
+    <h3 class="arcade-title text-2xl sm:text-3xl font-black">
+      請將手機橫放遊玩
+    </h3>
+    <p class="text-sm text-amber-100/90 font-bold max-w-xs leading-relaxed">
+      橫向螢幕能完整顯示棋盤與角色立繪，對戰時轉為直屏會自動為您暫停，避免誤觸！
+    </p>
+    <button id="btnOverlayFullscreenLandscape" type="button" class="arcade-btn px-6 py-3 rounded-2xl text-base cursor-pointer">
+      ⛶ 一鍵全螢幕鎖定橫屏
+    </button>
+    <p class="text-[11px] text-amber-200/60 font-bold">
+      （iOS Safari 請直接旋轉手機並確認已關閉方向鎖定）
+    </p>
+  </div>
+
   <script>
     // =========================================================================
     // 1. 基礎常數與全域狀態（8x8 正方形）
@@ -761,6 +830,10 @@
     }
     let currentStageScale = 1;
     let fireworksAnimId = null;
+    let fireworksParticles = [];
+    let fireworksRockets = [];
+    let fireworksSpawnTimer = 0;
+    let fireworksLastTime = 0;
     let introAnimActive = false;
     let introRafId = null;
 
@@ -1724,9 +1797,160 @@
       if (introRafId) { cancelAnimationFrame(introRafId); introRafId = null; }
       gameRunning = false; isPaused = false;
       if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
+      stopFireworks();
       const intro = document.getElementById('introAnimOverlay');
       if (intro) { intro.classList.add('hidden'); intro.style.display = 'none'; }
-      document.getElementById('gameOverOverlay')?.classList.add('hidden');
+      const gameOverEl = document.getElementById('gameOverOverlay');
+      if (gameOverEl) { gameOverEl.classList.add('hidden'); gameOverEl.style.display = ''; }
+      document.getElementById('pauseOverlay')?.classList.add('hidden');
+      renderCharacterGrid();
+      document.getElementById('selectOverlay')?.classList.remove('hidden');
+      playSystemVoice('select');
+    }
+
+    function stopFireworks() {
+      if (fireworksAnimId) {
+        cancelAnimationFrame(fireworksAnimId);
+        fireworksAnimId = null;
+      }
+      fireworksParticles = [];
+      fireworksRockets = [];
+      const canvas = document.getElementById('fireworksCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function startFireworks() {
+      const canvas = document.getElementById('fireworksCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      stopFireworks();
+
+      const resize = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      };
+      resize();
+      fireworksParticles = [];
+      fireworksRockets = [];
+      fireworksSpawnTimer = 0;
+      fireworksLastTime = performance.now();
+
+      const palette = ['#fde047', '#f59e0b', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#ffffff'];
+
+      const spawnRocket = () => {
+        const w = canvas.width || window.innerWidth;
+        const h = canvas.height || window.innerHeight;
+        const targetX = w * (0.12 + Math.random() * 0.76);
+        const targetY = h * (0.14 + Math.random() * 0.36);
+        fireworksRockets.push({
+          x: targetX + (Math.random() - 0.5) * 120,
+          y: h + 10,
+          vx: (Math.random() - 0.5) * 50,
+          vy: -(h * (0.75 + Math.random() * 0.25)),
+          targetY,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        });
+      };
+
+      const explode = (x, y, baseColor) => {
+        const count = 42 + Math.floor(Math.random() * 24);
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+          const speed = (75 + Math.random() * 190) * 1.5;
+          fireworksParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: (2 + Math.random() * 2.5) * 1.5,
+            color: Math.random() < 0.7 ? baseColor : palette[Math.floor(Math.random() * palette.length)],
+            life: 0.9 + Math.random() * 0.65,
+            maxLife: 1.55
+          });
+        }
+      };
+
+      spawnRocket();
+      spawnRocket();
+
+      const tick = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - fireworksLastTime) / 1000));
+        fireworksLastTime = now;
+
+        if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+          resize();
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        fireworksSpawnTimer -= dt;
+        if (fireworksSpawnTimer <= 0) {
+          spawnRocket();
+          fireworksSpawnTimer = 0.45 + Math.random() * 0.55;
+        }
+
+        for (let i = fireworksRockets.length - 1; i >= 0; i--) {
+          const r = fireworksRockets[i];
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          r.vy += 320 * dt;
+
+          ctx.save();
+          ctx.fillStyle = r.color;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (r.y <= r.targetY || r.vy >= -40) {
+            explode(r.x, r.y, r.color);
+            fireworksRockets.splice(i, 1);
+          }
+        }
+
+        for (let i = fireworksParticles.length - 1; i >= 0; i--) {
+          const p = fireworksParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.pow(0.45, dt);
+          p.vy = p.vy * Math.pow(0.55, dt) + 180 * dt;
+          p.life -= dt;
+
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (p.life <= 0) {
+            fireworksParticles.splice(i, 1);
+          }
+        }
+
+        fireworksAnimId = requestAnimationFrame(tick);
+      };
+
+      fireworksAnimId = requestAnimationFrame(tick);
+    }
+
+    function startBattle() {
+      SoundEngine.init();
+      playBGM();
+      countdownTimers.forEach(t => clearTimeout(t));
+      countdownTimers = [];
+      if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
+      stopFireworks();
+      gameRunning = false; isPaused = false; battleElapsed = 0;
+
+      document.getElementById('selectOverlay')?.classList.add('hidden');
+      const gameOverEl = document.getElementById('gameOverOverlay');
+      if (gameOverEl) { gameOverEl.classList.add('hidden'); gameOverEl.style.display = ''; }
       document.getElementById('pauseOverlay')?.classList.add('hidden');
       renderCharacterGrid();
       document.getElementById('selectOverlay')?.classList.remove('hidden');
@@ -1785,14 +2009,15 @@
       if (winnerSlot === '1P') {
         winStreakCount++;
       } else {
-        winStreakCount = 0;
         usedOpponents = [];
       }
       if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
       const wid = winnerSlot === '1P' ? selected1PId : selected2PId;
       document.getElementById('winnerSpriteImg').src = getCharSprite(wid);
       document.getElementById('resultTitle').textContent = winnerSlot === '1P' ? '1P 大獲全勝！' : '2P 獲勝！';
-      document.getElementById('resultReason').textContent = reason;
+      document.getElementById('resultReason').textContent = winnerSlot === '1P'
+        ? `${reason}（目前累積勝場 ${winStreakCount} 場）`
+        : `${reason}（目前累積勝場 ${winStreakCount} 場）`;
       document.getElementById('finalBattleTime').textContent = `${String(Math.floor(battleElapsed / 60)).padStart(2, '0')}:${String(Math.floor(battleElapsed % 60)).padStart(2, '0')}`;
       const btnPlayAgainEl = document.getElementById('btnPlayAgain');
       if (btnPlayAgainEl) {
@@ -1802,8 +2027,13 @@
           btnPlayAgainEl.textContent = winnerSlot === '1P' ? '🔥 挑戰下一關' : '🔥 再戰一局';
         }
       }
-      document.getElementById('gameOverOverlay').classList.remove('hidden');
+      const gameOverEl = document.getElementById('gameOverOverlay');
+      if (gameOverEl) {
+        gameOverEl.style.display = '';
+        gameOverEl.classList.remove('hidden');
+      }
       if (winnerSlot === '1P') { SoundEngine.playWin(); playSystemVoice('win'); } else SoundEngine.playLose();
+      startFireworks();
     }
 
     function gameLoop(now) {
@@ -2085,7 +2315,98 @@
 
       updateStageScale();
       renderCharacterGrid();
-      startIntroAnimation();
+
+      // ==================== 免責聲明與資源預讀 ====================
+      const disclaimerOverlay = document.getElementById('disclaimerOverlay');
+      const preloadProgressBar = document.getElementById('preloadProgressBar');
+      const preloadPercentText = document.getElementById('preloadPercentText');
+      const preloadStatusText = document.getElementById('preloadStatusText');
+      const disclaimerEnterHint = document.getElementById('disclaimerEnterHint');
+      let introAssetsReady = false;
+      let disclaimerDismissed = false;
+
+      const PRELOAD_FILES = [
+        'title.png',
+        '蔣Q.gif', '沈q.gif', '黃國昌待機.gif', '高加魚待機.gif', '苗博雅待機.gif', '王妃待機.gif',
+        '王世堅待機.gif', '柯文哲待機.gif', '韓待機.gif', '蘇貞昌待機.gif', '郭台銘待機.gif', '賴清德待機.gif',
+        '英Q.gif', '阿扁待機.gif', '馬英九待機.gif', '李登輝待機.gif', '蔣介石待機.gif', '孫中山待機.gif'
+      ];
+      const totalItems = PRELOAD_FILES.length + 1;
+      let loadedCount = 0;
+
+      const updatePreloadProgress = (label) => {
+        loadedCount++;
+        const pct = Math.min(100, Math.round((loadedCount / totalItems) * 100));
+        if (preloadProgressBar) preloadProgressBar.style.width = `${pct}%`;
+        if (preloadPercentText) preloadPercentText.textContent = `${pct}%`;
+        if (preloadStatusText && label) preloadStatusText.textContent = label;
+        if (loadedCount >= totalItems && !introAssetsReady) {
+          introAssetsReady = true;
+          if (preloadStatusText) preloadStatusText.textContent = '所有圖片與語音資源讀取完成！';
+          if (disclaimerOverlay) {
+            disclaimerOverlay.classList.remove('cursor-wait');
+            disclaimerOverlay.classList.add('cursor-pointer');
+          }
+          if (disclaimerEnterHint) {
+            disclaimerEnterHint.textContent = '—— 請按任意鍵或點擊螢幕任意處進入片頭動畫 ——';
+            disclaimerEnterHint.className = 'text-xs font-black text-amber-300 animate-pulse tracking-widest pt-2';
+          }
+        }
+      };
+
+      PRELOAD_FILES.forEach((file) => {
+        const img = new Image();
+        img.onload = () => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`);
+        img.onerror = () => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`);
+        img.src = PIC_BASE + encodeURIComponent(file);
+      });
+
+      const bgmElForPreload = document.getElementById('bgmAudio');
+      let bgmPreloadDone = false;
+      const finishBgmPreload = () => {
+        if (bgmPreloadDone) return;
+        bgmPreloadDone = true;
+        updatePreloadProgress('音樂資源已就緒！');
+      };
+      if (bgmElForPreload) {
+        if (bgmElForPreload.readyState >= 2) {
+          finishBgmPreload();
+        } else {
+          bgmElForPreload.addEventListener('canplaythrough', finishBgmPreload, { once: true });
+          bgmElForPreload.addEventListener('error', finishBgmPreload, { once: true });
+          bgmElForPreload.load();
+          setTimeout(finishBgmPreload, 4000);
+        }
+      } else {
+        finishBgmPreload();
+      }
+
+      const enterFromDisclaimer = () => {
+        if (!introAssetsReady || disclaimerDismissed) return;
+        disclaimerDismissed = true;
+        if (disclaimerOverlay) {
+          disclaimerOverlay.classList.add('hidden');
+          disclaimerOverlay.style.display = 'none';
+        }
+        // 在玩家點擊免責聲明的瞬間（符合瀏覽器手勢授權），手機／平板自動切換全螢幕並鎖定橫向
+        if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 1024) {
+          enterFullscreenLandscape();
+        }
+        SoundEngine.init();
+        if (bgmVolume > 0) playBGM();
+        startIntroAnimation();
+      };
+      disclaimerOverlay?.addEventListener('click', enterFromDisclaimer);
+      window.addEventListener('keydown', e => {
+        if (!disclaimerDismissed) {
+          if (!introAssetsReady) {
+            e.preventDefault();
+            return;
+          }
+          e.preventDefault();
+          enterFromDisclaimer();
+        }
+      });
 
       // 若瀏覽器阻擋自動播放，在使用者首次點擊或按鍵時自動解鎖並播放 BGM
       const unlockBgmOnce = () => {
@@ -2172,26 +2493,39 @@
           }
           winStreakCount = 0;
           usedOpponents = [];
-          document.getElementById('winStreakOverlay')?.classList.add('hidden');
+          const winStreakEl = document.getElementById('winStreakOverlay');
+          if (winStreakEl) {
+            winStreakEl.classList.add('hidden');
+            winStreakEl.style.display = 'none';
+          }
           document.getElementById('selectOverlay')?.classList.add('hidden');
           startIntroAnimation();
         }
       });
 
       document.getElementById('btnPlayAgain')?.addEventListener('click', () => {
-        if (lastWinnerSlot === '1P') {
-          if (winStreakCount >= 4) {
-            document.getElementById('gameOverOverlay')?.classList.add('hidden');
-            const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
-            const pickChar = lockedPool[Math.floor(Math.random() * lockedPool.length)];
-            const streakImg = document.getElementById('winStreakSpriteImg');
-            const streakName = document.getElementById('winStreakCharName');
-            if (streakImg && pickChar) streakImg.src = getCharSprite(pickChar.id);
-            if (streakName && pickChar) streakName.textContent = pickChar.name;
-            document.getElementById('winStreakOverlay')?.classList.remove('hidden');
-            startWinStreakTyping(0);
-            return;
+        if (lastWinnerSlot === '1P' && winStreakCount >= 4) {
+          stopFireworks();
+          const gameOverEl = document.getElementById('gameOverOverlay');
+          const winStreakEl = document.getElementById('winStreakOverlay');
+          if (gameOverEl) {
+            gameOverEl.classList.add('hidden');
+            gameOverEl.style.display = 'none';
           }
+          const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
+          const pickChar = lockedPool[Math.floor(Math.random() * lockedPool.length)];
+          const streakImg = document.getElementById('winStreakSpriteImg');
+          const streakName = document.getElementById('winStreakCharName');
+          if (streakImg && pickChar) streakImg.src = getCharSprite(pickChar.id);
+          if (streakName && pickChar) streakName.textContent = pickChar.name;
+          if (winStreakEl) {
+            winStreakEl.classList.remove('hidden');
+            winStreakEl.style.display = 'flex';
+          }
+          startWinStreakTyping(0);
+          return;
+        }
+        if (lastWinnerSlot === '1P') {
           const candidates = Object.keys(CHARACTERS).filter(
             id => id !== selected1PId && !usedOpponents.includes(id) && !CHARACTERS[id].unselectable
           );
@@ -2199,6 +2533,8 @@
             selected2PId = candidates[Math.floor(Math.random() * candidates.length)];
           }
         }
+        const gameOverEl = document.getElementById('gameOverOverlay');
+        if (gameOverEl) gameOverEl.style.display = '';
         startBattle();
       });
       document.getElementById('btnReturnSelectTop')?.addEventListener('click', openSelectOverlay);
@@ -2268,7 +2604,43 @@
       window.addEventListener('resize', () => {
         updateStageScale();
         if (board1P) { board1P.resizeCanvas(); board1P.render(); }
+        checkPortraitAutoPause();
       });
+
+      // 手機／平板一鍵全螢幕並鎖定橫向
+      async function enterFullscreenLandscape() {
+        try {
+          const el = document.documentElement;
+          if (!document.fullscreenElement) {
+            if (el.requestFullscreen) {
+              await el.requestFullscreen();
+            } else if (el.webkitRequestFullscreen) {
+              await el.webkitRequestFullscreen();
+            }
+          }
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            await screen.orientation.lock('landscape').catch(() => {});
+          }
+        } catch (err) {}
+      }
+
+      document.getElementById('btnFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
+      document.getElementById('btnOverlayFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
+
+      function checkPortraitAutoPause() {
+        const isMobilePortrait = window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
+        if (isMobilePortrait && gameRunning && !isPaused) {
+          togglePause(true);
+        }
+      }
+
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          updateStageScale();
+          checkPortraitAutoPause();
+        }, 150);
+      });
+      checkPortraitAutoPause();
     });
   </script>
 </body>
