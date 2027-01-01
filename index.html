@@ -161,6 +161,21 @@
     #characterGridScroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.35); border-radius: 9999px; }
     #characterGridScroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%); border-radius: 9999px; }
 
+    /* 手機／平板豎屏旋轉提示遮罩 */
+    #portraitOverlay { display: none; }
+    @media (orientation: portrait) and (max-width: 900px) {
+      #portraitOverlay { display: flex; }
+    }
+    @keyframes rotatePhone {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 70% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+    .rotate-phone-icon {
+      display: inline-block;
+      animation: rotatePhone 2.2s ease-in-out infinite;
+    }
+
     /* ==================== 街機片頭動畫 ==================== */
     #introAnimOverlay {
       position: fixed;
@@ -227,7 +242,6 @@
     .intro-cutin-card.pending { opacity: 0; transform: skewX(-7deg) translateY(55px) scale(0.86); }
     .intro-cutin-card.show { opacity: 1; transform: skewX(-7deg) translateY(0) scale(1); }
     .intro-cutin-card img { width: 132%; height: 108%; max-width: none; flex-shrink: 0; object-fit: cover; object-position: center 16%; transform-origin: center 18%; transform: skewX(7deg) scale(1.18); }
-    @keyframes introSlideIn { from { opacity: 0; transform: skewX(-7deg) translateY(55px) scale(0.86); } to { opacity: 1; transform: skewX(-7deg) translateY(0) scale(1); } }
     .intro-scene-orbs { background: radial-gradient(circle at center, #18234a 0%, #05070e 100%); }
     .intro-speed-lines {
       position: absolute; inset: -40%;
@@ -243,24 +257,11 @@
       box-shadow: 0 0 24px var(--orb-glow), inset -5px -7px 12px rgba(0,0,0,0.35), inset 3px 3px 8px rgba(255,255,255,0.55);
     }
     .intro-orb::before {
-      content: "";
-      position: absolute;
-      top: 12%;
-      left: 18%;
-      width: 34%;
-      height: 24%;
-      border-radius: 50%;
+      content: ""; position: absolute; top: 12%; left: 18%; width: 34%; height: 24%; border-radius: 50%;
       background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.2) 65%, transparent 100%);
-      transform: rotate(-28deg);
-      pointer-events: none;
+      transform: rotate(-28deg); pointer-events: none;
     }
-    .intro-orb svg {
-      width: 68%;
-      height: 68%;
-      position: relative;
-      z-index: 2;
-      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.25));
-    }
+    .intro-orb svg { width: 68%; height: 68%; position: relative; z-index: 2; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.25)); }
     .intro-orb.red { background: radial-gradient(circle at 32% 28%, #ff9a9e 0%, #ef4444 48%, #991b1b 100%); --orb-glow: rgba(239,68,68,0.9); }
     .intro-orb.green { background: radial-gradient(circle at 32% 28%, #bbf7d0 0%, #22c55e 48%, #166534 100%); --orb-glow: rgba(34,197,94,0.9); }
     .intro-orb.blue { background: radial-gradient(circle at 32% 28%, #bfdbfe 0%, #3b82f6 48%, #1e3a8a 100%); --orb-glow: rgba(59,130,246,0.9); }
@@ -302,28 +303,6 @@
       background: rgba(10, 12, 20, 0.85); color: #fef08a; font-size: 13px; font-weight: 900; cursor: pointer;
     }
     .intro-floating-controls button:hover { background: rgba(30, 35, 50, 0.95); }
-
-    /* 手機／平板豎屏旋轉提示遮罩 */
-    #portraitOverlay {
-      display: none;
-    }
-
-    @media (orientation: portrait) and (max-width: 900px) {
-      #portraitOverlay {
-        display: flex;
-      }
-    }
-
-    @keyframes rotatePhone {
-      0%, 20% { transform: rotate(0deg); }
-      50%, 70% { transform: rotate(-90deg); }
-      100% { transform: rotate(0deg); }
-    }
-
-    .rotate-phone-icon {
-      display: inline-block;
-      animation: rotatePhone 2.2s ease-in-out infinite;
-    }
   </style>
 </head>
 <body>
@@ -337,35 +316,8 @@
 
   <audio id="bgmAudio" src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/Trailer.mp3" loop preload="auto"></audio>
 
-  <!-- ==================== 覆蓋視窗 0：純屬娛樂／二創免責聲明（全黑底＋資源預讀） ==================== -->
-  <div id="disclaimerOverlay" class="fixed inset-0 z-[90] bg-black flex flex-col items-center justify-center p-6 gap-6 cursor-wait">
-    <div class="gold-panel rounded-3xl px-6 py-7 sm:px-10 sm:py-8 max-w-xl w-full text-center space-y-4">
-      <h2 class="arcade-title text-lg sm:text-xl font-black tracking-wider">
-        ⚠️ 純屬娛樂／二創免責聲明
-      </h2>
-      <p class="text-amber-100/90 text-xs sm:text-sm font-bold leading-relaxed">
-        本遊戲為非營利二次創作，純屬綜藝娛樂效果，無任何政治立場，不代表任何真實人物言論。
-      </p>
-
-      <!-- 片頭動畫與 BGM 預讀進度條 -->
-      <div class="pt-4 space-y-2 max-w-md mx-auto">
-        <div class="flex justify-between text-[11px] font-bold text-amber-200/80">
-          <span id="preloadStatusText">正在載入片頭動畫與音樂資源...</span>
-          <span id="preloadPercentText" class="tabular-nums">0%</span>
-        </div>
-        <div class="w-full h-3 rounded-full bg-zinc-900 border border-amber-500/50 overflow-hidden p-0.5">
-          <div id="preloadProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 transition-all duration-150" style="width: 0%;"></div>
-        </div>
-      </div>
-
-      <p id="disclaimerEnterHint" class="text-xs font-black text-zinc-500 tracking-widest pt-2">
-        資源讀取中，請稍候...
-      </p>
-    </div>
-  </div>
-
   <div id="stageViewport">
-    <div id="appStage" class="flex flex-col justify-between px-4 py-2.5 gap-2">
+    <div id="appStage" class="relative flex flex-col justify-between px-4 py-2.5 gap-2 overflow-hidden">
       <!-- ==================== 頂部功能列 ==================== -->
       <header class="gold-panel rounded-2xl px-4 py-1.5 flex items-center justify-between gap-2 shrink-0 relative z-40">
         <div class="flex items-center gap-2.5">
@@ -380,21 +332,18 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-          <!-- 音效 -->
           <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-950/90 border border-amber-400/70 text-amber-200">
             <button id="btnMuteSfx" type="button" class="text-[11px] leading-none cursor-pointer">🔔</button>
             <span class="text-[10px] font-black whitespace-nowrap">音效</span>
             <input id="sfxVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" class="w-12 h-1.5 accent-amber-400 cursor-pointer" />
             <span id="sfxVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
           </div>
-          <!-- 語音 -->
           <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-emerald-200">
             <button id="btnMuteVoice" type="button" class="text-[11px] leading-none cursor-pointer">🎙️</button>
             <span class="text-[10px] font-black whitespace-nowrap">語音</span>
             <input id="voiceVolumeSlider" type="range" min="0" max="2" step="0.05" value="1" class="w-12 h-1.5 accent-emerald-400 cursor-pointer" />
             <span id="voiceVolumeLabel" class="text-[10px] font-black w-7 text-right tabular-nums">100%</span>
           </div>
-          <!-- 音樂 -->
           <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-sky-950/90 border border-sky-400/70 text-sky-200">
             <button id="btnMuteBgm" type="button" class="text-[11px] leading-none cursor-pointer">🎵</button>
             <span class="text-[10px] font-black whitespace-nowrap">音樂</span>
@@ -424,7 +373,6 @@
       <main class="grid grid-cols-12 gap-3 items-stretch flex-1 min-h-0 relative z-10">
         <!-- 左側 (col-span-3)：1P 無外框大立繪，下緣緊貼底邊 -->
         <div id="panel1PPortrait" class="col-span-3 flex flex-col justify-between min-h-0 relative pointer-events-none">
-          <!-- 1P 狀態與血條 -->
           <div class="bg-black/55 backdrop-blur-sm rounded-2xl p-2.5 border border-sky-400/50 z-20">
             <div class="flex items-center justify-between gap-1 mb-1">
               <div class="flex items-center gap-1.5 truncate">
@@ -459,7 +407,6 @@
             </div>
           </div>
 
-          <!-- 1P 無外框大立繪容器（統一高度比例＋下緣基線對齊） -->
           <div id="sprite1PWrap" class="relative flex-1 min-h-0 flex items-end justify-center overflow-visible">
             <img
               id="sprite1P"
@@ -476,7 +423,6 @@
 
         <!-- 中央 (col-span-6)：正方形 8x8 玉珠盤面左右居中 -->
         <div id="panel1P" class="col-span-6 gold-panel rounded-2xl p-2.5 flex flex-col items-center justify-between gap-2 min-h-0 relative z-30">
-          <!-- 藍框緊貼 8x8 畫布 -->
           <div id="boardContainer1P" class="relative flex-1 w-full flex items-center justify-center min-h-0 min-w-0">
             <div id="boardFrame1P" class="inline-flex items-center justify-center rounded-xl border-[3px] border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.45)] overflow-hidden">
               <canvas id="canvas1P" class="game-board"></canvas>
@@ -489,7 +435,6 @@
 
         <!-- 右側 (col-span-3)：2P 無外框大立繪，下緣緊貼底邊 + 頭頂動態動作標籤 -->
         <div id="panel2P" class="col-span-3 flex flex-col justify-between min-h-0 relative pointer-events-none">
-          <!-- 2P 狀態與血條 -->
           <div class="bg-black/55 backdrop-blur-sm rounded-2xl p-2.5 border border-emerald-400/50 z-20">
             <div class="flex items-center justify-between gap-1 mb-1">
               <div class="flex items-center gap-1.5 truncate">
@@ -524,11 +469,8 @@
             </div>
           </div>
 
-          <!-- 2P 無外框大立繪容器（頭頂動態動作標籤不遮擋五官 + 下緣緊貼底邊） -->
           <div id="sprite2PWrap" class="relative flex-1 min-h-0 flex items-end justify-center overflow-visible">
-            <!-- 動態連鎖資訊：移至頭頂上方，不壓到五官 -->
             <div id="actionPopupLayer2P" class="pointer-events-none absolute -top-2 inset-x-0 flex flex-col items-center gap-1 z-30"></div>
-
             <img
               id="sprite2P"
               src=""
@@ -536,21 +478,158 @@
               class="block h-[92%] w-auto max-w-full object-contain object-bottom drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
               style="vertical-align: bottom;"
             />
-
-            <!-- 隱藏的 2P AI 運算畫布 -->
             <canvas id="canvas2P" class="hidden"></canvas>
-
             <div class="absolute inset-x-1 bottom-1.5 bg-black/75 backdrop-blur-sm rounded-xl px-2.5 py-1.5 border border-emerald-400/50 text-center z-20">
               <p id="quote2P" class="text-[11px] leading-snug text-amber-100 font-black truncate">「保持冷靜，仔細看清楚每一排的顏色。」</p>
             </div>
           </div>
         </div>
       </main>
+
+      <!-- ==================== 畫面：選角大廳（5欄獨立滾動） ==================== -->
+      <div id="selectOverlay" class="hidden absolute inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="gold-panel rounded-3xl p-5 w-full max-w-[1220px] h-[90%] flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-amber-500/30 pb-2.5">
+            <div>
+              <span class="inline-block px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-red-950 mb-1">
+                STAGE SELECT ・ 明星綜藝對決
+              </span>
+              <h2 class="text-2xl font-black text-amber-100">請選擇出戰角色</h2>
+            </div>
+            <button id="btnReplayIntroFromSelect" type="button" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 border border-amber-400/60 text-amber-200 hover:bg-slate-800 cursor-pointer">
+              🎬 重播片頭
+            </button>
+          </div>
+
+          <div id="characterGridScroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2">
+            <div id="characterGrid" class="grid grid-cols-5 gap-3 pb-1"></div>
+          </div>
+
+          <div class="pt-2.5 border-t border-amber-500/30 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-5 bg-black/45 px-4 py-2 rounded-2xl border border-amber-500/35">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-sky-500 text-slate-950">1P 玩家</span>
+                <span id="preview1PName" class="text-lg font-black text-sky-300">萬安市長</span>
+              </div>
+              <span class="text-xl font-black text-amber-400 italic">VS</span>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-500 text-slate-950">2P 電腦</span>
+                <span id="preview2PName" class="text-lg font-black text-emerald-300">小英總統</span>
+              </div>
+            </div>
+            <button id="btnStartBattle" type="button" class="arcade-btn px-8 py-3 rounded-2xl text-xl tracking-wider cursor-pointer whitespace-nowrap">
+              ⚡ 立刻開戰！
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 覆蓋視窗：開戰倒數 READY -> GO! ==================== -->
+      <div id="countdownOverlay" class="hidden absolute inset-0 z-40 bg-black/65 flex items-center justify-center pointer-events-none">
+        <div id="countdownText" class="arcade-title text-7xl sm:text-8xl font-black tracking-widest animate-bounce">
+          READY
+        </div>
+      </div>
+
+      <!-- ==================== 覆蓋視窗：暫停 ==================== -->
+      <div id="pauseOverlay" class="hidden absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+        <div class="gold-panel rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
+          <div class="text-4xl">⏸️</div>
+          <h3 class="arcade-title text-3xl font-black">遊戲暫停中</h3>
+          <div class="flex flex-col gap-2.5 pt-2">
+            <button id="btnResumeGame" type="button" class="arcade-btn w-full py-3 rounded-2xl text-base cursor-pointer">▶️ 繼續對戰</button>
+            <button id="btnRestartFromPause" type="button" class="w-full py-2.5 rounded-2xl text-sm font-black bg-amber-950/90 border border-amber-400/70 text-amber-200 cursor-pointer">🔁 重新開始</button>
+            <button id="btnLobbyFromPause" type="button" class="w-full py-2.5 rounded-2xl text-sm font-black bg-rose-950/90 border border-rose-400/70 text-rose-200 cursor-pointer">🎭 返回選角</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 覆蓋視窗：戰鬥指南 ==================== -->
+      <div id="guideOverlay" class="hidden absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+        <div class="gold-panel rounded-3xl p-6 max-w-lg w-full space-y-4">
+          <h3 class="arcade-title text-2xl font-black text-center border-b border-amber-500/30 pb-2">🎮 戰鬥指南｜玉珠圖鑑</h3>
+          <ul class="space-y-2 text-sm font-bold text-amber-100 leading-relaxed">
+            <li>🔴 <span class="text-rose-300">紅玉｜攻擊加成</span>：造成傷害並提高增傷百分比（上限 50%）。</li>
+            <li>🟢 <span class="text-emerald-300">綠玉｜回血</span>：回復自身 HP 生命值。</li>
+            <li>🔵 <span class="text-sky-300">藍玉｜護盾</span>：累積藍色護盾，抵擋對手傷害。</li>
+            <li>🟡 <span class="text-amber-300">黃玉｜防禦減傷</span>：提升減傷比例（上限 30%）。</li>
+            <li>🟣 <span class="text-purple-300">紫玉｜穿透／吸血</span>：無視護盾直接扣對手 HP 並回復自己。</li>
+            <li>⚫ <span class="text-slate-300">封印灰珠</span>：2 連鎖以上隨機封印對手 1 顆，消除旁邊彩珠即可解封。</li>
+          </ul>
+          <button id="btnCloseGuide" type="button" class="arcade-btn w-full py-2.5 rounded-2xl text-base cursor-pointer">▶️ 繼續對戰</button>
+        </div>
+      </div>
+
+      <!-- ==================== 覆蓋視窗：勝負結算 ==================== -->
+      <div id="gameOverOverlay" class="hidden absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+        <canvas id="fireworksCanvas" class="pointer-events-none absolute inset-0 w-full h-full z-0"></canvas>
+        <div class="relative z-10 gold-panel rounded-3xl p-6 max-w-md w-full text-center space-y-4">
+          <div class="mx-auto w-56 h-56 rounded-2xl overflow-hidden border-4 border-amber-400 shadow-2xl bg-slate-950/90">
+            <img id="winnerSpriteImg" src="" alt="勝利角色" class="w-full h-full object-cover object-top" />
+          </div>
+          <h3 id="resultTitle" class="arcade-title text-4xl font-black">1P 大獲全勝！</h3>
+          <p id="resultReason" class="text-sm font-bold text-amber-200">對手 HP 已歸零！</p>
+          <div class="bg-black/50 p-3 rounded-2xl border border-amber-500/40">
+            <div class="text-xs text-amber-300 font-bold">⏱️ 本局對戰時間</div>
+            <div id="finalBattleTime" class="text-2xl font-black text-white mt-0.5 tabular-nums">00:00</div>
+          </div>
+          <div class="flex gap-2.5">
+            <button id="btnPlayAgain" type="button" class="arcade-btn flex-1 py-3 rounded-2xl text-base cursor-pointer">🔥 再戰一局</button>
+            <button id="btnReturnSelect" type="button" class="flex-1 py-3 rounded-2xl text-base font-black bg-amber-950/90 border border-amber-400 text-amber-200 cursor-pointer">🎭 更換角色</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 覆蓋視窗：累積四勝隱藏角色劇情對話 ==================== -->
+      <div id="winStreakOverlay" class="hidden absolute inset-0 z-[56] bg-black/85 flex items-center justify-center overflow-hidden">
+        <div class="relative w-full h-full max-w-[1366px] mx-auto flex items-center justify-center gap-16 px-6">
+          <div id="winStreakBox" class="relative z-10 gold-panel rounded-3xl p-6 sm:p-8 w-[540px] shrink-0 space-y-5 shadow-2xl cursor-pointer" title="點擊可立即顯示全部文字">
+            <div class="space-y-3 text-left">
+              <div id="winStreakCharName" class="text-2xl sm:text-3xl font-black text-amber-300 tracking-wider leading-tight"></div>
+              <div id="winStreakText" class="text-lg sm:text-xl font-black text-amber-100 leading-relaxed whitespace-pre-line min-h-[2rem]"></div>
+            </div>
+            <div id="winStreakButtons" class="hidden flex-col gap-2.5 pt-2">
+              <button id="btnWinStreakAction" type="button" class="arcade-btn w-full py-3.5 rounded-2xl text-lg sm:text-xl cursor-pointer">
+                開玩笑，我超勇的！
+              </button>
+            </div>
+          </div>
+          <div class="pointer-events-none flex items-end justify-center h-full w-[420px] shrink-0 overflow-visible z-0">
+            <img id="winStreakSpriteImg" src="" alt="隱藏角色立繪" class="h-[95%] w-auto max-w-none object-bottom drop-shadow-[0_0_28px_rgba(0,0,0,0.85)]" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 覆蓋視窗 0：純屬娛樂／二創免責聲明（全黑底＋資源預讀） ==================== -->
+  <div id="disclaimerOverlay" class="fixed inset-0 z-[95] bg-black flex flex-col items-center justify-center p-6 gap-6 cursor-wait">
+    <div class="gold-panel rounded-3xl px-6 py-7 sm:px-10 sm:py-8 max-w-xl w-full text-center space-y-4">
+      <h2 class="arcade-title text-lg sm:text-xl font-black tracking-wider">
+        ⚠️ 純屬娛樂／二創免責聲明
+      </h2>
+      <p class="text-amber-100/90 text-xs sm:text-sm font-bold leading-relaxed">
+        本遊戲為非營利二次創作，純屬綜藝娛樂效果，無任何政治立場，不代表任何真實人物言論。
+      </p>
+
+      <div class="pt-4 space-y-2 max-w-md mx-auto">
+        <div class="flex justify-between text-[11px] font-bold text-amber-200/80">
+          <span id="preloadStatusText">正在載入片頭動畫與角色立繪資源...</span>
+          <span id="preloadPercentText" class="tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-zinc-900 border border-amber-500/50 overflow-hidden p-0.5">
+          <div id="preloadProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 transition-all duration-150" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <p id="disclaimerEnterHint" class="text-xs font-black text-zinc-500 tracking-widest pt-2">
+        資源讀取中，請稍候...
+      </p>
     </div>
   </div>
 
   <!-- ==================== 畫面：18人6x3街機片頭動畫 ==================== -->
-  <div id="introAnimOverlay" class="cursor-pointer">
+  <div id="introAnimOverlay" class="hidden cursor-pointer">
     <div class="intro-stage-wrapper">
       <div class="intro-stage" id="introStage">
         <div class="intro-scene intro-scene-cutin" id="introSceneCutin">
@@ -645,131 +724,12 @@
     </div>
   </div>
 
-  <!-- ==================== 畫面：選角大廳（5欄獨立滾動） ==================== -->
-  <div id="selectOverlay" class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="gold-panel rounded-3xl p-5 w-full max-w-[1220px] h-[90vh] flex flex-col gap-3">
-      <div class="flex items-center justify-between border-b border-amber-500/30 pb-2.5">
-        <div>
-          <span class="inline-block px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-red-950 mb-1">
-            STAGE SELECT ・ 明星綜藝對決
-          </span>
-          <h2 class="text-2xl font-black text-amber-100">請選擇出戰角色</h2>
-        </div>
-        <button id="btnReplayIntroFromSelect" type="button" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 border border-amber-400/60 text-amber-200 hover:bg-slate-800 cursor-pointer">
-          🎬 重播片頭
-        </button>
-      </div>
-
-      <div id="characterGridScroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2">
-        <div id="characterGrid" class="grid grid-cols-5 gap-3 pb-1"></div>
-      </div>
-
-      <div class="pt-2.5 border-t border-amber-500/30 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-5 bg-black/45 px-4 py-2 rounded-2xl border border-amber-500/35">
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-sky-500 text-slate-950">1P 玩家</span>
-            <span id="preview1PName" class="text-lg font-black text-sky-300">萬安市長</span>
-          </div>
-          <span class="text-xl font-black text-amber-400 italic">VS</span>
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-500 text-slate-950">2P 電腦</span>
-            <span id="preview2PName" class="text-lg font-black text-emerald-300">小英總統</span>
-          </div>
-        </div>
-        <button id="btnStartBattle" type="button" class="arcade-btn px-8 py-3 rounded-2xl text-xl tracking-wider cursor-pointer whitespace-nowrap">
-          ⚡ 立刻開戰！
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 覆蓋視窗：開戰倒數 READY -> GO! ==================== -->
-  <div id="countdownOverlay" class="hidden fixed inset-0 z-40 bg-black/65 flex items-center justify-center pointer-events-none">
-    <div id="countdownText" class="arcade-title text-7xl sm:text-8xl font-black tracking-widest animate-bounce">
-      READY
-    </div>
-  </div>
-
-  <!-- ==================== 覆蓋視窗：暫停 ==================== -->
-  <div id="pauseOverlay" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="gold-panel rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
-      <div class="text-4xl">⏸️</div>
-      <h3 class="arcade-title text-3xl font-black">遊戲暫停中</h3>
-      <div class="flex flex-col gap-2.5 pt-2">
-        <button id="btnResumeGame" type="button" class="arcade-btn w-full py-3 rounded-2xl text-base cursor-pointer">▶️ 繼續對戰</button>
-        <button id="btnRestartFromPause" type="button" class="w-full py-2.5 rounded-2xl text-sm font-black bg-amber-950/90 border border-amber-400/70 text-amber-200 cursor-pointer">🔁 重新開始</button>
-        <button id="btnLobbyFromPause" type="button" class="w-full py-2.5 rounded-2xl text-sm font-black bg-rose-950/90 border border-rose-400/70 text-rose-200 cursor-pointer">🎭 返回選角</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 覆蓋視窗：戰鬥指南 ==================== -->
-  <div id="guideOverlay" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-    <div class="gold-panel rounded-3xl p-6 max-w-lg w-full space-y-4">
-      <h3 class="arcade-title text-2xl font-black text-center border-b border-amber-500/30 pb-2">🎮 戰鬥指南｜玉珠圖鑑</h3>
-      <ul class="space-y-2 text-sm font-bold text-amber-100 leading-relaxed">
-        <li>🔴 <span class="text-rose-300">紅玉｜攻擊加成</span>：造成傷害並提高增傷百分比（上限 50%）。</li>
-        <li>🟢 <span class="text-emerald-300">綠玉｜回血</span>：回復自身 HP 生命值。</li>
-        <li>🔵 <span class="text-sky-300">藍玉｜護盾</span>：累積藍色護盾，抵擋對手傷害。</li>
-        <li>🟡 <span class="text-amber-300">黃玉｜防禦減傷</span>：提升減傷比例（上限 30%）。</li>
-        <li>🟣 <span class="text-purple-300">紫玉｜穿透／吸血</span>：無視護盾直接扣對手 HP 並回復自己。</li>
-        <li>⚫ <span class="text-slate-300">封印灰珠</span>：2 連鎖以上隨機封印對手 1 顆，消除旁邊彩珠即可解封。</li>
-      </ul>
-      <button id="btnCloseGuide" type="button" class="arcade-btn w-full py-2.5 rounded-2xl text-base cursor-pointer">▶️ 繼續對戰</button>
-    </div>
-  </div>
-
-  <!-- ==================== 覆蓋視窗：勝負結算 ==================== -->
-  <div id="gameOverOverlay" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-    <canvas id="fireworksCanvas" class="pointer-events-none fixed inset-0 w-full h-full z-0"></canvas>
-    <div class="relative z-10 gold-panel rounded-3xl p-6 max-w-md w-full text-center space-y-4">
-      <div class="mx-auto w-56 h-56 rounded-2xl overflow-hidden border-4 border-amber-400 shadow-2xl bg-slate-950/90">
-        <img id="winnerSpriteImg" src="" alt="勝利角色" class="w-full h-full object-cover object-top" />
-      </div>
-      <h3 id="resultTitle" class="arcade-title text-4xl font-black">1P 大獲全勝！</h3>
-      <p id="resultReason" class="text-sm font-bold text-amber-200">對手 HP 已歸零！</p>
-      <div class="bg-black/50 p-3 rounded-2xl border border-amber-500/40">
-        <div class="text-xs text-amber-300 font-bold">⏱️ 本局對戰時間</div>
-        <div id="finalBattleTime" class="text-2xl font-black text-white mt-0.5 tabular-nums">00:00</div>
-      </div>
-      <div class="flex gap-2.5">
-        <button id="btnPlayAgain" type="button" class="arcade-btn flex-1 py-3 rounded-2xl text-base cursor-pointer">🔥 再戰一局</button>
-        <button id="btnReturnSelect" type="button" class="flex-1 py-3 rounded-2xl text-base font-black bg-amber-950/90 border border-amber-400 text-amber-200 cursor-pointer">🎭 更換角色</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 覆蓋視窗：連勝四次隱藏角色劇情對話 ==================== -->
-  <div id="winStreakOverlay" class="hidden fixed inset-0 z-[56] bg-black/85 flex items-center justify-center overflow-hidden">
-    <div class="relative w-full h-full max-w-[1366px] mx-auto flex items-center justify-center gap-16 px-6">
-      <!-- 左側：固定寬度對話框（點擊可立即顯示全部文字） -->
-      <div id="winStreakBox" class="relative z-10 gold-panel rounded-3xl p-6 sm:p-8 w-[540px] shrink-0 space-y-5 shadow-2xl cursor-pointer" title="點擊可立即顯示全部文字">
-        <div class="space-y-3 text-left">
-          <div id="winStreakCharName" class="text-2xl sm:text-3xl font-black text-amber-300 tracking-wider leading-tight"></div>
-          <div id="winStreakText" class="text-lg sm:text-xl font-black text-amber-100 leading-relaxed whitespace-pre-line min-h-[2rem]"></div>
-        </div>
-        <div id="winStreakButtons" class="hidden flex-col gap-2.5 pt-2">
-          <button id="btnWinStreakAction" type="button" class="arcade-btn w-full py-3.5 rounded-2xl text-lg sm:text-xl cursor-pointer">
-            開玩笑，我超勇的！
-          </button>
-        </div>
-      </div>
-
-      <!-- 右側：隨機不可選特別角色的無外框頂天立地大立繪 -->
-      <div class="pointer-events-none flex items-end justify-center h-full w-[420px] shrink-0 overflow-visible z-0">
-        <img id="winStreakSpriteImg" src="" alt="隱藏角色立繪" class="h-[98vh] w-auto max-w-none object-bottom drop-shadow-[0_0_28px_rgba(0,0,0,0.85)]" />
-      </div>
-    </div>
-  </div>
-
   <!-- ==================== 覆蓋視窗：手機／平板豎屏旋轉提示遮罩 ==================== -->
   <div id="portraitOverlay" class="fixed inset-0 z-[100] bg-black/95 flex-col items-center justify-center p-6 text-center gap-5">
     <div class="rotate-phone-icon text-7xl">📱</div>
-    <h3 class="arcade-title text-2xl sm:text-3xl font-black">
-      請將手機橫放遊玩
-    </h3>
+    <h3 class="arcade-title text-2xl sm:text-3xl font-black">請將手機橫放遊玩</h3>
     <p class="text-sm text-amber-100/90 font-bold max-w-xs leading-relaxed">
-      橫向螢幕能完整顯示棋盤與角色立繪，對戰時轉為直屏會自動為您暫停，避免誤觸！
+      橫向螢幕能完整顯示雙方立繪與棋盤，對戰時轉為直屏會自動為您暫停，避免誤觸！
     </p>
     <button id="btnOverlayFullscreenLandscape" type="button" class="arcade-btn px-6 py-3 rounded-2xl text-base cursor-pointer">
       ⛶ 一鍵全螢幕鎖定橫屏
@@ -808,16 +768,16 @@
     let battleElapsed = 0;
     let countdownTimers = [];
     let lastWinnerSlot = '1P';
-    let winStreakCount = 0;
+    let winStreakCount = 0; // 改為「累積勝場」（輸了不歸零，觸發劇情後重置）
     let usedOpponents = [];
     let winStreakStep = 0;
     let winStreakTypingTimer = null;
     const WIN_STREAK_SCRIPTS = [
-      { text: '「哎唷，連過四關了欸，你很勇喔？」', btn: '開玩笑，我超勇的！' },
+      { text: '「哎唷，累積贏滿四場了欸，你很勇喔？」', btn: '開玩笑，我超勇的！' },
       { text: '「別以為我有那幾個好對付，後面才是真正的登 dua 郎！」', btn: '來啦，哪次不打！' },
       { text: '「想解鎖隱藏角色？來大都找我吧！」', btn: '前往大都！' }
     ];
-    // 依連勝場數動態調整 AI 難度：第 1 局暖身放水 -> 第 4 局恢復正常對決強度
+
     const STAGE_DIFFICULTIES = [
       { label: '第 1 局・暖身放水', aiInterval: 2.8, aiSmartness: 0.15 },
       { label: '第 2 局・小試身手', aiInterval: 2.2, aiSmartness: 0.35 },
@@ -828,18 +788,26 @@
       const idx = Math.max(0, Math.min(STAGE_DIFFICULTIES.length - 1, winStreakCount));
       return STAGE_DIFFICULTIES[idx];
     }
+
     let currentStageScale = 1;
+    let introAnimActive = false;
+    let introRafId = null;
+    let introAssetsReady = false;
+    let disclaimerDismissed = false;
+
+    let soundEnabled = true;
+    let sfxVolume = 1.0, voiceVolume = 1.0, bgmVolume = 1.0;
+    let lastNonZeroSfx = 1.0, lastNonZeroVoice = 1.0, lastNonZeroBgm = 1.0;
+
+    // 煙火狀態
     let fireworksAnimId = null;
     let fireworksParticles = [];
     let fireworksRockets = [];
     let fireworksSpawnTimer = 0;
     let fireworksLastTime = 0;
-    let introAnimActive = false;
-    let introRafId = null;
 
-    let soundEnabled = true;
-    let sfxVolume = 1.0, voiceVolume = 1.0, bgmVolume = 1.0;
-    let lastNonZeroSfx = 1.0, lastNonZeroVoice = 1.0, lastNonZeroBgm = 1.0;
+    // 立繪 Blob 快取表（解決手機版切換表情閃爍）
+    window.PRELOADED_SPRITE_BLOBS = {};
 
     const PIC_BASE = 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/pics/';
     const VOICE_BASE = 'https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/';
@@ -942,24 +910,14 @@
       chen: ['水扁os-1.mp3', '水扁os-2.mp3', '水扁os-3.mp3', '水扁os-4.mp3'],
       han: ['韓國魚os-1.mp3', '韓國魚os-2.mp3', '韓國魚os-3.mp3', '韓國魚os-4.mp3']
     };
-    // 個別角色語音基礎音量倍率（與原本設定一致）
-    const ROLE_VOICE_GAIN = {
-      chiang: 1.3,
-      shen: 1.1,
-      tsai: 1.0,
-      kao: 1.0,
-      chien: 1.0,
-      chen: 1.0,
-      han: 0.6
-    };
+    const ROLE_VOICE_GAIN = { chiang: 1.3, shen: 1.1, tsai: 1.0, kao: 1.0, chien: 1.0, chen: 1.0, han: 0.6 };
     const roleVoiceBusy = {};
     const roleVoiceStep = {};
     function playRandomRoleVoice(charId) {
       const list = ROLE_VOICES[charId];
       if (!list || !list.length || !soundEnabled || voiceVolume <= 0) return;
       const file = list[Math.floor(Math.random() * list.length)];
-      const gain = ROLE_VOICE_GAIN[charId] ?? 1.0;
-      playVoiceUrl(VOICE_BASE + encodeURIComponent(file), gain);
+      playVoiceUrl(VOICE_BASE + encodeURIComponent(file), ROLE_VOICE_GAIN[charId] ?? 1.0);
     }
     function playRoleChainVoice(charId, chainCount) {
       const list = ROLE_VOICES[charId];
@@ -968,12 +926,11 @@
       const file = list[step % list.length];
       roleVoiceStep[charId] = (step + 1) % list.length;
       roleVoiceBusy[charId] = true;
-      const gain = ROLE_VOICE_GAIN[charId] ?? 1.0;
-      playVoiceUrl(VOICE_BASE + encodeURIComponent(file), gain, () => { roleVoiceBusy[charId] = false; });
+      playVoiceUrl(VOICE_BASE + encodeURIComponent(file), ROLE_VOICE_GAIN[charId] ?? 1.0, () => { roleVoiceBusy[charId] = false; });
     }
 
     // =========================================================================
-    // 3. 角色資料庫（完整 19 位角色，含不可選特別角色川普）
+    // 3. 角色資料庫
     // =========================================================================
     const CHARACTERS = {
       chiang: { id: 'chiang', name: '萬安市長', title: '台北帥哥', desc: '連鎖節奏明快，語音三段連發！', badgeColor: 'bg-sky-500 text-slate-950', file: '蔣Q.gif', sprites: { happy: 'https://drive.google.com/file/d/1OYbTQKCcyHLCoM_1ZD3AygGwYLSDbSYJ/view?usp=drive_link', sad: 'https://drive.google.com/file/d/1oRzJuRM6usjRfn-DMXsRWv1V2y2cpaqh/view?usp=drive_link' }, quotes: { normal: '「準備好迎接連鎖風暴了嗎！」', happy: '「太棒了！繼續保持這個節奏！」', sad: '「哎呀，這波攻勢有點猛！」' } },
@@ -996,25 +953,152 @@
       sun: { id: 'sun', name: '南洋小學生', title: '國父', desc: '天下為公！', badgeColor: 'bg-blue-700 text-white', file: '孫中山待機.gif', unselectable: true, quotes: { normal: '「革命尚未成功！」', happy: '「天下為公！」', sad: '「再接再厲！」' } },
       trump: { id: 'trump', name: '關稅帝君', title: 'MAGA', desc: 'Make Puzzle Great Again！關稅壁壘震撼全場！', badgeColor: 'bg-red-700 text-white', file: '川普待機.gif', unselectable: true, quotes: { normal: '「沒有人比我更懂連鎖！」', happy: '「太棒了！這是一場偉大的勝利！」', sad: '「這一定是假新聞！」' } }
     };
+
     const normalizeDriveImageUrl = url => {
       if (!url) return '';
       const m = url.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || url.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
       return m ? `https://lh3.googleusercontent.com/d/${m[1]}` : url;
     };
-    window.PRELOADED_SPRITE_BLOBS = {};
+
     const getCharSprite = (id, mood = 'normal') => {
       const char = CHARACTERS[id];
       if (!char) return PIC_BASE + encodeURIComponent('蔣Q.gif');
-      if (mood !== 'normal' && char.sprites && char.sprites[mood]) {
-        const normalized = normalizeDriveImageUrl(char.sprites[mood]);
-        return window.PRELOADED_SPRITE_BLOBS[normalized] || normalized;
-      }
-      const normalUrl = PIC_BASE + encodeURIComponent(char.file || '蔣Q.gif');
-      return window.PRELOADED_SPRITE_BLOBS[normalUrl] || normalUrl;
+      const rawUrl = (mood !== 'normal' && char.sprites && char.sprites[mood])
+        ? normalizeDriveImageUrl(char.sprites[mood])
+        : PIC_BASE + encodeURIComponent(char.file || '蔣Q.gif');
+      return window.PRELOADED_SPRITE_BLOBS[rawUrl] || rawUrl;
     };
 
     // =========================================================================
-    // 4. 頭頂動態動作標籤（不壓到五官）
+    // 4. 煙火特效（完整保留原參數）
+    // =========================================================================
+    function stopFireworks() {
+      if (fireworksAnimId) {
+        cancelAnimationFrame(fireworksAnimId);
+        fireworksAnimId = null;
+      }
+      fireworksParticles = [];
+      fireworksRockets = [];
+      const canvas = document.getElementById('fireworksCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function startFireworks() {
+      const canvas = document.getElementById('fireworksCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      stopFireworks();
+
+      const resize = () => {
+        canvas.width = canvas.parentElement ? canvas.parentElement.clientWidth : 1366;
+        canvas.height = canvas.parentElement ? canvas.parentElement.clientHeight : 768;
+      };
+      resize();
+      fireworksParticles = [];
+      fireworksRockets = [];
+      fireworksSpawnTimer = 0;
+      fireworksLastTime = performance.now();
+
+      const palette = ['#fde047', '#f59e0b', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#ffffff'];
+
+      const spawnRocket = () => {
+        const w = canvas.width || 1366;
+        const h = canvas.height || 768;
+        const targetX = w * (0.12 + Math.random() * 0.76);
+        const targetY = h * (0.14 + Math.random() * 0.36);
+        fireworksRockets.push({
+          x: targetX + (Math.random() - 0.5) * 120,
+          y: h + 10,
+          vx: (Math.random() - 0.5) * 50,
+          vy: -(h * (0.75 + Math.random() * 0.25)),
+          targetY,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        });
+      };
+
+      const explode = (x, y, baseColor) => {
+        const count = 42 + Math.floor(Math.random() * 24);
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+          const speed = (75 + Math.random() * 190) * 1.5;
+          fireworksParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: (2 + Math.random() * 2.5) * 1.5,
+            color: Math.random() < 0.7 ? baseColor : palette[Math.floor(Math.random() * palette.length)],
+            life: 0.9 + Math.random() * 0.65,
+            maxLife: 1.55
+          });
+        }
+      };
+
+      spawnRocket();
+      spawnRocket();
+
+      const tick = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - fireworksLastTime) / 1000));
+        fireworksLastTime = now;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        fireworksSpawnTimer -= dt;
+        if (fireworksSpawnTimer <= 0) {
+          spawnRocket();
+          fireworksSpawnTimer = 0.45 + Math.random() * 0.55;
+        }
+
+        for (let i = fireworksRockets.length - 1; i >= 0; i--) {
+          const r = fireworksRockets[i];
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          r.vy += 320 * dt;
+
+          ctx.save();
+          ctx.fillStyle = r.color;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (r.y <= r.targetY || r.vy >= -40) {
+            explode(r.x, r.y, r.color);
+            fireworksRockets.splice(i, 1);
+          }
+        }
+
+        for (let i = fireworksParticles.length - 1; i >= 0; i--) {
+          const p = fireworksParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.pow(0.45, dt);
+          p.vy = p.vy * Math.pow(0.55, dt) + 180 * dt;
+          p.life -= dt;
+
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (p.life <= 0) fireworksParticles.splice(i, 1);
+        }
+
+        fireworksAnimId = requestAnimationFrame(tick);
+      };
+
+      fireworksAnimId = requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 5. 頭頂動態動作標籤
     // =========================================================================
     function showOpponentActionPopup(label, colorClass = 'bg-rose-600 text-white border-rose-200') {
       const layer = document.getElementById('actionPopupLayer2P');
@@ -1028,7 +1112,7 @@
     }
 
     // =========================================================================
-    // 5. 核心棋盤類別（8x8 正圓鎖定）
+    // 6. 核心棋盤類別（8x8 正圓鎖定）
     // =========================================================================
     class PuzzleBoard {
       constructor(slot, canvasId, isAI, charId) {
@@ -1049,7 +1133,6 @@
         this.pendingChainCheck = false;
         this.mood = 'normal';
         this.moodTimer = 0;
-        this.superFlash = 0;
         this.aiTimer = 0;
         this.cursor = { r: 3, c: 3 };
         this.selectedCell = null;
@@ -1070,7 +1153,6 @@
             let color = Math.floor(Math.random() * GEM_COLORS.length);
             let tries = 0;
             while (tries < 30) {
-              // 使用與 checkMatches 相同的四向連通判定，避免開局出現 L 型或折角 3 連
               const visited = new Set([`${r},${c}`]);
               const q = [[r, c]];
               let connected = 0;
@@ -1277,7 +1359,6 @@
           this.grid[r][c] = null;
         }
 
-        // 在 5 消以上的連通區塊中央生成菱形特殊寶石
         for (const sp of jewelSpawns) {
           this.grid[sp.r][sp.c] = {
             color: sp.color, isGarbage: false, isJewel: true,
@@ -1285,7 +1366,6 @@
           };
         }
 
-        // 若消除中包含既有寶石，觸發寶石專屬強力效果
         const jewelTexts = [];
         for (const j of triggeredJewels) {
           if (j.color === 0) { this.attackBonus = 50; jewelTexts.push('紅寶石・增傷滿50%'); }
@@ -1387,8 +1467,6 @@
               const g2 = this.grid[nr][nc];
               if (!g2 || (g1.isGarbage === g2.isGarbage && g1.color === g2.color)) continue;
               allCandidates.push({ r1: r, c1: c, r2: nr, c2: nc });
-
-              // 試交換並評估可消除顆數
               this.grid[r][c] = g2; this.grid[nr][nc] = g1;
               const score = this.evaluateBoardMatches();
               this.grid[r][c] = g1; this.grid[nr][nc] = g2;
@@ -1423,10 +1501,7 @@
                 const nr = cr + dr, nc = cc + dc;
                 if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !visited[nr][nc]) {
                   const n = this.grid[nr][nc];
-                  if (n && !n.isGarbage && n.color === color) {
-                    visited[nr][nc] = true;
-                    q.push([nr, nc]);
-                  }
+                  if (n && !n.isGarbage && n.color === color) { visited[nr][nc] = true; q.push([nr, nc]); }
                 }
               }
             }
@@ -1466,9 +1541,7 @@
             } else if (g.bounceAmp > 0.005) {
               g.bouncePhase = (g.bouncePhase || 0) + dt * 28;
               g.bounceAmp *= Math.pow(0.06, dt);
-              if (g.bounceAmp <= 0.005) {
-                g.bounceAmp = 0;
-              }
+              if (g.bounceAmp <= 0.005) g.bounceAmp = 0;
             }
           }
         }
@@ -1557,12 +1630,10 @@
             ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
             ctx.lineWidth = Math.max(1.5, cs * 0.045); ctx.strokeStyle = g.isGarbage ? '#1e293b' : 'rgba(255,255,255,0.55)'; ctx.stroke();
 
-            // 左上高光橢圓
             ctx.beginPath();
             ctx.ellipse(cx - rad * 0.28, cy - rad * 0.34, rad * 0.26, rad * 0.14, -0.5, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(255,255,255,0.48)'; ctx.fill();
 
-            // 表情（一般笑臉 / 封印灰珠 X 眼）
             ctx.fillStyle = pal.eye; ctx.strokeStyle = pal.eye; ctx.lineWidth = Math.max(1.5, cs * 0.04); ctx.lineCap = 'round';
             const eyeOffX = rad * 0.32, eyeY = cy - rad * 0.06;
             if (g.isGarbage) {
@@ -1642,7 +1713,7 @@
     }
 
     // =========================================================================
-    // 6. UI 更新與流程控制
+    // 7. UI 更新、流程控制與等比縮放
     // =========================================================================
     function updateStageScale() {
       const stage = document.getElementById('appStage');
@@ -1660,11 +1731,8 @@
       const badge = document.getElementById(`moodBadge${slot}`);
       const quote = document.getElementById(`quote${slot}`);
       if (img) {
-        img.src = getCharSprite(charId, mood);
-        // 僅對戰畫面：以人物底部為基線，全人物統一放大 10%
-        // 萬安市長 (chiang) 再放大 20% 後再大 5% -> 1.1 * 1.2 * 1.05 = 1.386
-        // 官田阿扁 (chen) 再放大 20% 後縮小 5% -> 1.1 * 1.2 * 0.95 = 1.254
-        // 扶龍堅哥 (chien) 再放大 50% -> 1.1 * 1.5 = 1.65
+        const nextSrc = getCharSprite(charId, mood);
+        if (img.src !== nextSrc) img.src = nextSrc;
         let scale = 1.1;
         if (charId === 'chiang') scale = 1.1 * 1.2 * 1.05;
         else if (charId === 'chen') scale = 1.1 * 1.2 * 0.95;
@@ -1726,11 +1794,7 @@
               </div>
             </div>
             <div class="w-full h-52 rounded-xl overflow-hidden bg-black/50 border border-amber-500/30 flex items-center justify-center mb-2 ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-300 transition'}" ${isLocked ? '' : `data-avatar="${char.id}" title="點擊試聽 ${char.name} 隨機語音"`}>
-              <img
-                src="${getCharSprite(char.id)}"
-                alt="${char.name}"
-                class="w-full h-full object-contain ${imgScaleClass}"
-              />
+              <img src="${getCharSprite(char.id)}" alt="${char.name}" class="w-full h-full object-contain ${imgScaleClass}" />
             </div>
             <h3 class="text-lg font-black text-amber-200 leading-tight">${char.name}</h3>
             <p class="text-[11px] text-amber-100/80 mt-0.5 leading-snug line-clamp-2">${char.desc}</p>
@@ -1738,19 +1802,13 @@
           <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-amber-500/20">
             ${isLocked
               ? '<div class="col-span-2 py-1.5 rounded-xl text-[11px] font-black bg-slate-900/80 border border-amber-500/30 text-amber-300/70 text-center cursor-not-allowed select-none">🔒 特別角色（不可選）</div>'
-              : `<button type="button" data-pick="1P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">
-                  選為 1P
-                </button>
-                <button type="button" data-pick="2P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
-                  設為 2P
-                </button>`}
+              : `<button type="button" data-pick="1P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">選為 1P</button>
+                 <button type="button" data-pick="2P" data-id="${char.id}" class="py-1.5 rounded-xl text-[11px] font-black bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">設為 2P</button>`}
           </div>`;
         grid.appendChild(card);
       });
 
-      const TOTAL_SLOTS = 25;
-      const existingCount = Object.keys(CHARACTERS).length;
-      const emptySlots = Math.max(0, TOTAL_SLOTS - existingCount);
+      const emptySlots = Math.max(0, 25 - Object.keys(CHARACTERS).length);
       for (let i = 0; i < emptySlots; i++) {
         const placeholder = document.createElement('div');
         placeholder.className = 'char-card-placeholder rounded-2xl p-3 flex flex-col justify-between gap-2 opacity-70';
@@ -1769,19 +1827,14 @@
           <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-amber-500/10">
             <div class="py-1.5 rounded-xl text-[11px] font-black bg-slate-900/60 text-slate-500 text-center">不可選</div>
             <div class="py-1.5 rounded-xl text-[11px] font-black bg-slate-900/60 text-slate-500 text-center">不可選</div>
-          </div>
-        `;
+          </div>`;
         grid.appendChild(placeholder);
       }
 
       document.getElementById('preview1PName').textContent = CHARACTERS[selected1PId].name;
       document.getElementById('preview2PName').textContent = CHARACTERS[selected2PId].name;
       grid.querySelectorAll('[data-avatar]').forEach(el => {
-        el.addEventListener('click', () => {
-          SoundEngine.init();
-          const id = el.getAttribute('data-avatar');
-          if (id) playRandomRoleVoice(id);
-        });
+        el.addEventListener('click', () => { SoundEngine.init(); playRandomRoleVoice(el.getAttribute('data-avatar')); });
       });
       grid.querySelectorAll('[data-pick]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1797,163 +1850,16 @@
 
     function openSelectOverlay() {
       introAnimActive = false;
+      stopFireworks();
       if (introRafId) { cancelAnimationFrame(introRafId); introRafId = null; }
       gameRunning = false; isPaused = false;
       if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
-      stopFireworks();
       const intro = document.getElementById('introAnimOverlay');
       if (intro) { intro.classList.add('hidden'); intro.style.display = 'none'; }
-      const gameOverEl = document.getElementById('gameOverOverlay');
-      if (gameOverEl) { gameOverEl.classList.add('hidden'); gameOverEl.style.display = ''; }
-      document.getElementById('pauseOverlay')?.classList.add('hidden');
-      renderCharacterGrid();
-      document.getElementById('selectOverlay')?.classList.remove('hidden');
-      playSystemVoice('select');
-    }
-
-    function stopFireworks() {
-      if (fireworksAnimId) {
-        cancelAnimationFrame(fireworksAnimId);
-        fireworksAnimId = null;
-      }
-      fireworksParticles = [];
-      fireworksRockets = [];
-      const canvas = document.getElementById('fireworksCanvas');
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    }
-
-    function startFireworks() {
-      const canvas = document.getElementById('fireworksCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      stopFireworks();
-
-      const resize = () => {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-      };
-      resize();
-      fireworksParticles = [];
-      fireworksRockets = [];
-      fireworksSpawnTimer = 0;
-      fireworksLastTime = performance.now();
-
-      const palette = ['#fde047', '#f59e0b', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#ffffff'];
-
-      const spawnRocket = () => {
-        const w = canvas.width || window.innerWidth;
-        const h = canvas.height || window.innerHeight;
-        const targetX = w * (0.12 + Math.random() * 0.76);
-        const targetY = h * (0.14 + Math.random() * 0.36);
-        fireworksRockets.push({
-          x: targetX + (Math.random() - 0.5) * 120,
-          y: h + 10,
-          vx: (Math.random() - 0.5) * 50,
-          vy: -(h * (0.75 + Math.random() * 0.25)),
-          targetY,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      };
-
-      const explode = (x, y, baseColor) => {
-        const count = 42 + Math.floor(Math.random() * 24);
-        for (let i = 0; i < count; i++) {
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-          const speed = (75 + Math.random() * 190) * 1.5;
-          fireworksParticles.push({
-            x,
-            y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            size: (2 + Math.random() * 2.5) * 1.5,
-            color: Math.random() < 0.7 ? baseColor : palette[Math.floor(Math.random() * palette.length)],
-            life: 0.9 + Math.random() * 0.65,
-            maxLife: 1.55
-          });
-        }
-      };
-
-      spawnRocket();
-      spawnRocket();
-
-      const tick = (now) => {
-        const dt = Math.min(0.05, Math.max(0.001, (now - fireworksLastTime) / 1000));
-        fireworksLastTime = now;
-
-        if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
-          resize();
-        }
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        fireworksSpawnTimer -= dt;
-        if (fireworksSpawnTimer <= 0) {
-          spawnRocket();
-          fireworksSpawnTimer = 0.45 + Math.random() * 0.55;
-        }
-
-        for (let i = fireworksRockets.length - 1; i >= 0; i--) {
-          const r = fireworksRockets[i];
-          r.x += r.vx * dt;
-          r.y += r.vy * dt;
-          r.vy += 320 * dt;
-
-          ctx.save();
-          ctx.fillStyle = r.color;
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          if (r.y <= r.targetY || r.vy >= -40) {
-            explode(r.x, r.y, r.color);
-            fireworksRockets.splice(i, 1);
-          }
-        }
-
-        for (let i = fireworksParticles.length - 1; i >= 0; i--) {
-          const p = fireworksParticles[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.vx *= Math.pow(0.45, dt);
-          p.vy = p.vy * Math.pow(0.55, dt) + 180 * dt;
-          p.life -= dt;
-
-          const alpha = Math.max(0, p.life / p.maxLife);
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          if (p.life <= 0) {
-            fireworksParticles.splice(i, 1);
-          }
-        }
-
-        fireworksAnimId = requestAnimationFrame(tick);
-      };
-
-      fireworksAnimId = requestAnimationFrame(tick);
-    }
-
-    function startBattle() {
-      SoundEngine.init();
-      playBGM();
-      countdownTimers.forEach(t => clearTimeout(t));
-      countdownTimers = [];
-      if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
-      stopFireworks();
-      gameRunning = false; isPaused = false; battleElapsed = 0;
-
-      document.getElementById('selectOverlay')?.classList.add('hidden');
-      const gameOverEl = document.getElementById('gameOverOverlay');
-      if (gameOverEl) { gameOverEl.classList.add('hidden'); gameOverEl.style.display = ''; }
+      const ws = document.getElementById('winStreakOverlay');
+      if (ws) { ws.classList.add('hidden'); ws.style.display = 'none'; }
+      const go = document.getElementById('gameOverOverlay');
+      if (go) { go.classList.add('hidden'); go.style.display = ''; }
       document.getElementById('pauseOverlay')?.classList.add('hidden');
       renderCharacterGrid();
       document.getElementById('selectOverlay')?.classList.remove('hidden');
@@ -1962,6 +1868,7 @@
 
     function startBattle() {
       SoundEngine.init();
+      stopFireworks();
       playBGM();
       countdownTimers.forEach(t => clearTimeout(t));
       countdownTimers = [];
@@ -1969,7 +1876,10 @@
       gameRunning = false; isPaused = false; battleElapsed = 0;
 
       document.getElementById('selectOverlay')?.classList.add('hidden');
-      document.getElementById('gameOverOverlay')?.classList.add('hidden');
+      const go = document.getElementById('gameOverOverlay');
+      if (go) { go.classList.add('hidden'); go.style.display = ''; }
+      const ws = document.getElementById('winStreakOverlay');
+      if (ws) { ws.classList.add('hidden'); ws.style.display = 'none'; }
       document.getElementById('pauseOverlay')?.classList.add('hidden');
       document.getElementById('name1P').textContent = CHARACTERS[selected1PId].name;
       document.getElementById('name2P').textContent = CHARACTERS[selected2PId].name;
@@ -2018,9 +1928,10 @@
       const wid = winnerSlot === '1P' ? selected1PId : selected2PId;
       document.getElementById('winnerSpriteImg').src = getCharSprite(wid);
       document.getElementById('resultTitle').textContent = winnerSlot === '1P' ? '1P 大獲全勝！' : '2P 獲勝！';
-      document.getElementById('resultReason').textContent = winnerSlot === '1P'
-        ? `${reason}（目前累積勝場 ${winStreakCount} 場）`
-        : `${reason}（目前累積勝場 ${winStreakCount} 場）`;
+      document.getElementById('resultReason').textContent =
+        winnerSlot === '1P'
+          ? `${reason}（累積勝場：${winStreakCount} / 4）`
+          : reason;
       document.getElementById('finalBattleTime').textContent = `${String(Math.floor(battleElapsed / 60)).padStart(2, '0')}:${String(Math.floor(battleElapsed % 60)).padStart(2, '0')}`;
       const btnPlayAgainEl = document.getElementById('btnPlayAgain');
       if (btnPlayAgainEl) {
@@ -2030,11 +1941,8 @@
           btnPlayAgainEl.textContent = winnerSlot === '1P' ? '🔥 挑戰下一關' : '🔥 再戰一局';
         }
       }
-      const gameOverEl = document.getElementById('gameOverOverlay');
-      if (gameOverEl) {
-        gameOverEl.style.display = '';
-        gameOverEl.classList.remove('hidden');
-      }
+      const goEl = document.getElementById('gameOverOverlay');
+      if (goEl) { goEl.classList.remove('hidden'); goEl.style.display = ''; }
       if (winnerSlot === '1P') { SoundEngine.playWin(); playSystemVoice('win'); } else SoundEngine.playLose();
       startFireworks();
     }
@@ -2051,17 +1959,19 @@
       gameLoopId = requestAnimationFrame(gameLoop);
     }
 
+    // =========================================================================
+    // 8. 片頭動畫與免責聲明預載
+    // =========================================================================
     function startIntroAnimation() {
       const overlay = document.getElementById('introAnimOverlay');
       if (!overlay) return;
-      if (introRafId) {
-        cancelAnimationFrame(introRafId);
-        introRafId = null;
-      }
+      const ws = document.getElementById('winStreakOverlay');
+      if (ws) { ws.classList.add('hidden'); ws.style.display = 'none'; }
+      stopFireworks();
+      if (introRafId) { cancelAnimationFrame(introRafId); introRafId = null; }
       overlay.style.display = 'flex';
       overlay.classList.remove('hidden');
       introAnimActive = true;
-      // 片頭動畫啟動時立即嘗試播放 BGM
       if (bgmVolume > 0) playBGM();
 
       const cast = [
@@ -2069,13 +1979,8 @@
         '王世堅待機.gif', '柯文哲待機.gif', '韓待機.gif', '蘇貞昌待機.gif', '郭台銘待機.gif', '賴清德待機.gif',
         '英Q.gif', '阿扁待機.gif', '馬英九待機.gif', '李登輝待機.gif', '蔣介石待機.gif', '孫中山待機.gif'
       ];
-      const INTRO_ROSTER_SCALE = {
-        '蔣Q.gif': 1.38, '阿扁待機.gif': 1.24, '苗博雅待機.gif': 1.38,
-        '李登輝待機.gif': 1.60, '王世堅待機.gif': 1.67
-      };
-      const INTRO_ROSTER_OFFSET_Y = {
-        '阿扁待機.gif': '-2%', '王世堅待機.gif': '-2%'
-      };
+      const INTRO_ROSTER_SCALE = { '蔣Q.gif': 1.38, '阿扁待機.gif': 1.24, '苗博雅待機.gif': 1.38, '李登輝待機.gif': 1.60, '王世堅待機.gif': 1.67 };
+      const INTRO_ROSTER_OFFSET_Y = { '阿扁待機.gif': '-2%', '王世堅待機.gif': '-2%' };
       const INTRO_CUTIN_SCALE = { '阿扁待機.gif': 1.12 };
       const waveEl = document.getElementById('introCutinWave');
       const rosterEl = document.getElementById('introRosterGrid');
@@ -2116,29 +2021,16 @@
           const gain = SoundEngine.ctx.createGain();
           osc.type = type;
           osc.frequency.setValueAtTime(freqStart, now);
-          if (freqEnd !== freqStart) {
-            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
-          }
+          if (freqEnd !== freqStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
           gain.gain.setValueAtTime(Math.min(0.35, gainPeak * sfxVolume), now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-          osc.connect(gain);
-          gain.connect(SoundEngine.ctx.destination);
-          osc.start(now);
-          osc.stop(now + duration);
+          osc.connect(gain); gain.connect(SoundEngine.ctx.destination);
+          osc.start(now); osc.stop(now + duration);
         } catch (e) {}
       };
-      const introCue = (id, fn) => {
-        if (introSfxCues.has(id)) return;
-        introSfxCues.add(id);
-        fn();
-      };
-
+      const introCue = (id, fn) => { if (introSfxCues.has(id)) return; introSfxCues.add(id); fn(); };
       const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
-      const easeOutBack = (t) => {
-        const c1 = 1.70158;
-        const c3 = c1 + 1;
-        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-      };
+      const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 
       const mountWave = w => {
         waveEl.innerHTML = ''; waveCards = [];
@@ -2150,23 +2042,16 @@
           img.loading = 'eager';
           img.src = PIC_BASE + encodeURIComponent(f);
           img.alt = '';
-          if (INTRO_CUTIN_SCALE[f]) {
-            img.style.transform = `skewX(7deg) translateY(6%) scale(${INTRO_CUTIN_SCALE[f]})`;
-          }
+          if (INTRO_CUTIN_SCALE[f]) img.style.transform = `skewX(7deg) translateY(6%) scale(${INTRO_CUTIN_SCALE[f]})`;
           c.appendChild(img);
           waveEl.appendChild(c); waveCards.push(c);
         });
       };
 
-      // 一啟動立刻先顯示第一幕與第一波容器（卡片預設 pending，隨時間一張一張切入）
-      sCutin.style.display = 'flex';
-      sCutin.style.opacity = '1';
-      sOrbs.style.display = 'none';
-      sOrbs.style.opacity = '0';
-      sRoster.style.display = 'none';
-      sRoster.style.opacity = '0';
-      lastWave = 0;
-      mountWave(0);
+      sCutin.style.display = 'flex'; sCutin.style.opacity = '1';
+      sOrbs.style.display = 'none'; sOrbs.style.opacity = '0';
+      sRoster.style.display = 'none'; sRoster.style.opacity = '0';
+      lastWave = 0; mountWave(0);
 
       const loop = ts => {
         if (!introAnimActive) return;
@@ -2180,28 +2065,20 @@
         let flash = 0;
 
         if (time < 4800) {
-          sCutin.style.display = 'flex';
-          sCutin.style.opacity = '1';
+          sCutin.style.display = 'flex'; sCutin.style.opacity = '1';
           const w = Math.min(2, Math.floor(time / 1600));
           if (w !== lastWave) { lastWave = w; mountWave(w); }
           const wt = time % 1600;
           waveCards.forEach((c, i) => {
             if (wt >= i * 110 && !c.classList.contains('show')) {
-              c.classList.remove('pending');
-              c.classList.add('show');
-              introCue(`wave${w}_c${i}`, () =>
-                introPlayTone('square', 240 + w * 60 + i * 35, 160 + i * 20, 0.08, 0.045)
-              );
+              c.classList.remove('pending'); c.classList.add('show');
+              introCue(`wave${w}_c${i}`, () => introPlayTone('square', 240 + w * 60 + i * 35, 160 + i * 20, 0.08, 0.045));
             }
           });
           if (wt < 110) flash = (1 - wt / 110) * 0.7;
         } else if (time < 6200) {
-          sOrbs.style.display = 'flex';
-          sOrbs.style.opacity = '1';
-          const lt = time - 4800;
-          const p = clamp(lt / 1400);
-          const radius = (1 - p * 0.92) * 145;
-          const spin = p * 540;
+          sOrbs.style.display = 'flex'; sOrbs.style.opacity = '1';
+          const lt = time - 4800, p = clamp(lt / 1400), radius = (1 - p * 0.92) * 145, spin = p * 540;
           ['introOrbRed', 'introOrbGreen', 'introOrbBlue', 'introOrbYellow', 'introOrbPurple'].forEach((id, i) => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -2209,15 +2086,13 @@
             el.style.transform = `rotate(${angle}deg) translate(${radius}px) rotate(${-angle}deg) scale(${0.75 + (1 - p) * 0.35})`;
           });
           const gem = document.getElementById('introDiamondGem');
-          const gemScale = 0.25 + easeOutBack(clamp(lt / 780)) * 1.15;
-          if (gem) gem.style.transform = `rotate(${spin * 0.35}deg) scale(${gemScale})`;
+          if (gem) gem.style.transform = `rotate(${spin * 0.35}deg) scale(${0.25 + easeOutBack(clamp(lt / 780)) * 1.15})`;
           if (lt < 140) flash = (1 - lt / 140) * 0.8;
           if (lt > 1220) flash = clamp((lt - 1220) / 180) * 0.95;
           introCue('orb1', () => introPlayTone('triangle', 440, 660, 0.28, 0.08));
           if (lt > 650) introCue('orb2', () => introPlayTone('sine', 660, 990, 0.32, 0.08));
         } else {
-          sRoster.style.display = 'flex';
-          sRoster.style.opacity = '1';
+          sRoster.style.display = 'flex'; sRoster.style.opacity = '1';
           const lt = time - 6200;
           tiles.forEach((t, i) => {
             if (lt >= i * 70 && !t.classList.contains('show')) {
@@ -2228,9 +2103,8 @@
           if (lt < 180) flash = (1 - lt / 180) * 0.9;
           if (lt >= 2150 && titleOv) {
             const tt = lt - 2150;
-            const drop = easeOutBack(clamp(tt / 320));
             titleOv.style.opacity = '1';
-            titleOv.style.transform = `scale(${Math.max(1, 2.0 - drop)})`;
+            titleOv.style.transform = `scale(${Math.max(1, 2.0 - easeOutBack(clamp(tt / 320)))})`;
             if (tt < 180) flash = (1 - tt / 180) * 0.92;
             if (tt < 360) introStage?.classList.add('intro-shake-heavy');
             introCue('titleSlam', () => {
@@ -2238,95 +2112,40 @@
               setTimeout(() => introPlayTone('triangle', 523, 784, 0.28, 0.08), 110);
               playSystemVoice('title');
             });
-          } else if (titleOv) {
-            titleOv.style.opacity = '0';
-          }
+          } else if (titleOv) titleOv.style.opacity = '0';
         }
         if (flashLayer) flashLayer.style.opacity = String(clamp(flash, 0, 1));
         if (time < 10000) introRafId = requestAnimationFrame(loop);
       };
+      introRafId = requestAnimationFrame(loop);
+    }
 
-      // 首次播放先預載 18 張快閃動圖與 BGM 音檔（最長等 2.5 秒），讓音樂與快閃同步起跑
-      const bgmEl = document.getElementById('bgmAudio');
-      let started = false;
-      const startLoopNow = () => {
-        if (!introAnimActive) return;
-        time = 0;
-        lastTs = null;
-        introRafId = requestAnimationFrame(loop);
-      };
-      const beginLoop = () => {
-        if (started || !introAnimActive) return;
-        started = true;
-        if (bgmVolume > 0 && bgmEl) {
-          bgmEl.volume = Math.max(0, Math.min(1, 0.3 * bgmVolume));
-          if (bgmEl.paused) {
-            const p = bgmEl.play();
-            if (p && typeof p.then === 'function') {
-              p.then(startLoopNow).catch(startLoopNow);
-            } else {
-              startLoopNow();
-            }
-          } else {
-            startLoopNow();
-          }
-        } else {
-          startLoopNow();
+    async function enterFullscreenLandscape() {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
         }
-      };
-
-      const bgmReadyPromise = new Promise(resolve => {
-        if (!bgmEl || bgmEl.readyState >= 2) { resolve(); return; }
-        bgmEl.addEventListener('canplay', resolve, { once: true });
-        bgmEl.addEventListener('error', resolve, { once: true });
-        bgmEl.load();
-      });
-
-      let loaded = 0;
-      let imgsDone = false;
-      let bgmDone = false;
-      const tryBegin = () => {
-        if (imgsDone && bgmDone) {
-          clearTimeout(safetyTimer);
-          beginLoop();
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape').catch(() => {});
         }
-      };
-      const safetyTimer = setTimeout(beginLoop, 2500);
-      bgmReadyPromise.then(() => { bgmDone = true; tryBegin(); });
-      cast.forEach(f => {
-        const preImg = new Image();
-        const done = () => {
-          loaded++;
-          if (loaded >= cast.length) {
-            imgsDone = true;
-            tryBegin();
-          }
-        };
-        preImg.onload = done;
-        preImg.onerror = done;
-        preImg.src = PIC_BASE + encodeURIComponent(f);
-      });
+      } catch (err) {}
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       document.addEventListener('contextmenu', e => e.preventDefault());
-      document.addEventListener('dragstart', e => {
-        if (e.target && e.target.tagName === 'IMG') {
-          e.preventDefault();
-        }
-      });
+      document.addEventListener('dragstart', e => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
 
       updateStageScale();
       renderCharacterGrid();
 
-      // ==================== 免責聲明與資源預讀 ====================
+      // 免責聲明資源預載（含所有角色待機與開心/傷心立繪 Blob 快取 + title.png + BGM）
       const disclaimerOverlay = document.getElementById('disclaimerOverlay');
       const preloadProgressBar = document.getElementById('preloadProgressBar');
       const preloadPercentText = document.getElementById('preloadPercentText');
       const preloadStatusText = document.getElementById('preloadStatusText');
       const disclaimerEnterHint = document.getElementById('disclaimerEnterHint');
-      let introAssetsReady = false;
-      let disclaimerDismissed = false;
 
       const PRELOAD_FILES = [
         'title.png',
@@ -2334,29 +2153,27 @@
         '王世堅待機.gif', '柯文哲待機.gif', '韓待機.gif', '蘇貞昌待機.gif', '郭台銘待機.gif', '賴清德待機.gif',
         '英Q.gif', '阿扁待機.gif', '馬英九待機.gif', '李登輝待機.gif', '蔣介石待機.gif', '孫中山待機.gif'
       ];
-      // 收集所有角色的開心／傷心表情立繪網址，於免責聲明階段一併預載至記憶體快取，避免手機版切換時閃爍
-      const extraSpriteUrlSet = new Set();
-      Object.values(CHARACTERS).forEach((char) => {
-        if (!char || !char.sprites) return;
-        ['happy', 'sad'].forEach((mood) => {
-          if (char.sprites[mood]) {
-            extraSpriteUrlSet.add(normalizeDriveImageUrl(char.sprites[mood]));
-          }
-        });
+      const spriteUrlsSet = new Set(PRELOAD_FILES.map(f => PIC_BASE + encodeURIComponent(f)));
+      Object.values(CHARACTERS).forEach(char => {
+        if (char.sprites) {
+          ['happy', 'sad'].forEach(mood => {
+            if (char.sprites[mood]) spriteUrlsSet.add(normalizeDriveImageUrl(char.sprites[mood]));
+          });
+        }
       });
-      const extraSpriteUrls = Array.from(extraSpriteUrlSet);
-      const totalItems = PRELOAD_FILES.length + extraSpriteUrls.length + 1;
+      const allImageUrls = Array.from(spriteUrlsSet);
+      const totalItems = allImageUrls.length + 1;
       let loadedCount = 0;
 
-      const updatePreloadProgress = (label) => {
+      const updatePreloadProgress = (msg) => {
         loadedCount++;
         const pct = Math.min(100, Math.round((loadedCount / totalItems) * 100));
         if (preloadProgressBar) preloadProgressBar.style.width = `${pct}%`;
         if (preloadPercentText) preloadPercentText.textContent = `${pct}%`;
-        if (preloadStatusText && label) preloadStatusText.textContent = label;
+        if (preloadStatusText && msg) preloadStatusText.textContent = msg;
         if (loadedCount >= totalItems && !introAssetsReady) {
           introAssetsReady = true;
-          if (preloadStatusText) preloadStatusText.textContent = '所有圖片與語音資源讀取完成！';
+          if (preloadStatusText) preloadStatusText.textContent = '資源讀取完成！';
           if (disclaimerOverlay) {
             disclaimerOverlay.classList.remove('cursor-wait');
             disclaimerOverlay.classList.add('cursor-pointer');
@@ -2368,95 +2185,41 @@
         }
       };
 
-      PRELOAD_FILES.forEach((file) => {
-        const url = PIC_BASE + encodeURIComponent(file);
+      allImageUrls.forEach(url => {
         fetch(url)
-          .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status))))
-          .then((blob) => {
-            window.PRELOADED_SPRITE_BLOBS[url] = URL.createObjectURL(blob);
-          })
-          .catch(() => new Promise((resolve) => {
-            const img = new Image();
-            img.onload = resolve;
-            img.onerror = resolve;
-            img.src = url;
-            setTimeout(resolve, 6000);
+          .then(res => { if (!res.ok) throw new Error(); return res.blob(); })
+          .then(blob => { window.PRELOADED_SPRITE_BLOBS[url] = URL.createObjectURL(blob); })
+          .catch(() => new Promise(resolve => {
+            const img = new Image(); img.onload = resolve; img.onerror = resolve; img.src = url;
           }))
-          .finally(() => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`));
+          .finally(() => updatePreloadProgress(`正在預載圖片與立繪 (${loadedCount + 1}/${totalItems})...`));
       });
 
-      extraSpriteUrls.forEach((url) => {
-        fetch(url)
-          .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status))))
-          .then((blob) => {
-            window.PRELOADED_SPRITE_BLOBS[url] = URL.createObjectURL(blob);
-          })
-          .catch(() => new Promise((resolve) => {
-            const img = new Image();
-            img.onload = resolve;
-            img.onerror = resolve;
-            img.src = url;
-            setTimeout(resolve, 6000);
-          }))
-          .finally(() => updatePreloadProgress(`正在預載角色表情立繪 (${loadedCount + 1}/${totalItems})...`));
-      });
-
-      const bgmElForPreload = document.getElementById('bgmAudio');
-      let bgmPreloadDone = false;
-      const finishBgmPreload = () => {
-        if (bgmPreloadDone) return;
-        bgmPreloadDone = true;
-        updatePreloadProgress('音樂資源已就緒！');
-      };
-      if (bgmElForPreload) {
-        if (bgmElForPreload.readyState >= 2) {
-          finishBgmPreload();
-        } else {
-          bgmElForPreload.addEventListener('canplaythrough', finishBgmPreload, { once: true });
-          bgmElForPreload.addEventListener('error', finishBgmPreload, { once: true });
-          bgmElForPreload.load();
-          setTimeout(finishBgmPreload, 4000);
+      const bgmEl = document.getElementById('bgmAudio');
+      let bgmDone = false;
+      const finishBgm = () => { if (!bgmDone) { bgmDone = true; updatePreloadProgress('音樂資源已就緒！'); } };
+      if (bgmEl) {
+        if (bgmEl.readyState >= 2) finishBgm();
+        else {
+          bgmEl.addEventListener('canplay', finishBgm, { once: true });
+          bgmEl.addEventListener('error', finishBgm, { once: true });
+          bgmEl.load();
+          setTimeout(finishBgm, 5000);
         }
-      } else {
-        finishBgmPreload();
-      }
+      } else finishBgm();
 
-      const enterFromDisclaimer = () => {
+      const dismissDisclaimer = () => {
         if (!introAssetsReady || disclaimerDismissed) return;
         disclaimerDismissed = true;
-        if (disclaimerOverlay) {
-          disclaimerOverlay.classList.add('hidden');
-          disclaimerOverlay.style.display = 'none';
-        }
-        // 在玩家點擊免責聲明的瞬間（符合瀏覽器手勢授權），手機／平板自動切換全螢幕並鎖定橫向
-        if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 1024) {
+        SoundEngine.init();
+        SoundEngine.playSwap();
+        if (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
           enterFullscreenLandscape();
         }
-        SoundEngine.init();
-        if (bgmVolume > 0) playBGM();
+        if (disclaimerOverlay) disclaimerOverlay.classList.add('hidden');
         startIntroAnimation();
       };
-      disclaimerOverlay?.addEventListener('click', enterFromDisclaimer);
-      window.addEventListener('keydown', e => {
-        if (!disclaimerDismissed) {
-          if (!introAssetsReady) {
-            e.preventDefault();
-            return;
-          }
-          e.preventDefault();
-          enterFromDisclaimer();
-        }
-      });
-
-      // 若瀏覽器阻擋自動播放，在使用者首次點擊或按鍵時自動解鎖並播放 BGM
-      const unlockBgmOnce = () => {
-        if (bgmVolume > 0) {
-          SoundEngine.init();
-          playBGM();
-        }
-      };
-      window.addEventListener('pointerdown', unlockBgmOnce, { once: true });
-      window.addEventListener('keydown', unlockBgmOnce, { once: true });
+      disclaimerOverlay?.addEventListener('click', dismissDisclaimer);
 
       const dismissIntro = () => {
         if (!introAnimActive) return;
@@ -2464,7 +2227,6 @@
         if (bgmVolume > 0) playBGM();
         openSelectOverlay();
       };
-      // 避免誤點畫面直接跳過三波片頭，改為只有點「跳過 ▶」或片頭結束後點擊才進入選角
       document.getElementById('introSkipBtn')?.addEventListener('click', e => { e.stopPropagation(); dismissIntro(); });
       document.getElementById('introReplayBtn')?.addEventListener('click', e => { e.stopPropagation(); startIntroAnimation(); });
       document.getElementById('btnReplayIntroFromSelect')?.addEventListener('click', () => {
@@ -2477,48 +2239,34 @@
       document.getElementById('btnRestartFromPause')?.addEventListener('click', startBattle);
 
       const finishWinStreakTyping = () => {
-        if (winStreakTypingTimer) {
-          clearInterval(winStreakTypingTimer);
-          winStreakTypingTimer = null;
-        }
+        if (winStreakTypingTimer) { clearInterval(winStreakTypingTimer); winStreakTypingTimer = null; }
         const script = WIN_STREAK_SCRIPTS[winStreakStep];
         const textEl = document.getElementById('winStreakText');
         const btnsEl = document.getElementById('winStreakButtons');
         const actionBtn = document.getElementById('btnWinStreakAction');
         if (textEl && script) textEl.textContent = script.text;
         if (actionBtn && script) actionBtn.textContent = script.btn;
-        if (btnsEl) {
-          btnsEl.classList.remove('hidden');
-          btnsEl.classList.add('flex');
-        }
+        if (btnsEl) { btnsEl.classList.remove('hidden'); btnsEl.classList.add('flex'); }
       };
 
       const startWinStreakTyping = (stepIdx) => {
         winStreakStep = stepIdx;
-        if (winStreakTypingTimer) {
-          clearInterval(winStreakTypingTimer);
-          winStreakTypingTimer = null;
-        }
+        if (winStreakTypingTimer) { clearInterval(winStreakTypingTimer); winStreakTypingTimer = null; }
         const script = WIN_STREAK_SCRIPTS[winStreakStep];
         const textEl = document.getElementById('winStreakText');
         const btnsEl = document.getElementById('winStreakButtons');
         if (textEl) textEl.textContent = '';
-        if (btnsEl) {
-          btnsEl.classList.add('hidden');
-          btnsEl.classList.remove('flex');
-        }
+        if (btnsEl) { btnsEl.classList.add('hidden'); btnsEl.classList.remove('flex'); }
         if (!script) return;
         let idx = 0;
         winStreakTypingTimer = setInterval(() => {
           idx++;
           if (textEl) textEl.textContent = script.text.slice(0, idx);
-          if (idx >= script.text.length) {
-            finishWinStreakTyping();
-          }
+          if (idx >= script.text.length) finishWinStreakTyping();
         }, 42);
       };
 
-      document.getElementById('winStreakBox')?.addEventListener('click', (e) => {
+      document.getElementById('winStreakBox')?.addEventListener('click', e => {
         if (e.target.closest('button')) return;
         if (winStreakTypingTimer) finishWinStreakTyping();
       });
@@ -2527,54 +2275,38 @@
         if (winStreakStep < WIN_STREAK_SCRIPTS.length - 1) {
           startWinStreakTyping(winStreakStep + 1);
         } else {
-          if (winStreakTypingTimer) {
-            clearInterval(winStreakTypingTimer);
-            winStreakTypingTimer = null;
-          }
+          if (winStreakTypingTimer) { clearInterval(winStreakTypingTimer); winStreakTypingTimer = null; }
           winStreakCount = 0;
           usedOpponents = [];
-          const winStreakEl = document.getElementById('winStreakOverlay');
-          if (winStreakEl) {
-            winStreakEl.classList.add('hidden');
-            winStreakEl.style.display = 'none';
-          }
+          const ws = document.getElementById('winStreakOverlay');
+          if (ws) { ws.classList.add('hidden'); ws.style.display = 'none'; }
           document.getElementById('selectOverlay')?.classList.add('hidden');
           startIntroAnimation();
         }
       });
 
       document.getElementById('btnPlayAgain')?.addEventListener('click', () => {
-        if (lastWinnerSlot === '1P' && winStreakCount >= 4) {
-          stopFireworks();
-          const gameOverEl = document.getElementById('gameOverOverlay');
-          const winStreakEl = document.getElementById('winStreakOverlay');
-          if (gameOverEl) {
-            gameOverEl.classList.add('hidden');
-            gameOverEl.style.display = 'none';
-          }
-          const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
-          const pickChar = lockedPool[Math.floor(Math.random() * lockedPool.length)];
-          const streakImg = document.getElementById('winStreakSpriteImg');
-          const streakName = document.getElementById('winStreakCharName');
-          if (streakImg && pickChar) streakImg.src = getCharSprite(pickChar.id);
-          if (streakName && pickChar) streakName.textContent = pickChar.name;
-          if (winStreakEl) {
-            winStreakEl.classList.remove('hidden');
-            winStreakEl.style.display = 'flex';
-          }
-          startWinStreakTyping(0);
-          return;
-        }
         if (lastWinnerSlot === '1P') {
+          if (winStreakCount >= 4) {
+            stopFireworks();
+            const goEl = document.getElementById('gameOverOverlay');
+            if (goEl) { goEl.classList.add('hidden'); goEl.style.display = 'none'; }
+            const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
+            const pickChar = lockedPool[Math.floor(Math.random() * lockedPool.length)];
+            const streakImg = document.getElementById('winStreakSpriteImg');
+            const streakName = document.getElementById('winStreakCharName');
+            if (streakImg && pickChar) streakImg.src = getCharSprite(pickChar.id);
+            if (streakName && pickChar) streakName.textContent = pickChar.name;
+            const winStreakEl = document.getElementById('winStreakOverlay');
+            if (winStreakEl) { winStreakEl.classList.remove('hidden'); winStreakEl.style.display = 'flex'; }
+            startWinStreakTyping(0);
+            return;
+          }
           const candidates = Object.keys(CHARACTERS).filter(
             id => id !== selected1PId && !usedOpponents.includes(id) && !CHARACTERS[id].unselectable
           );
-          if (candidates.length > 0) {
-            selected2PId = candidates[Math.floor(Math.random() * candidates.length)];
-          }
+          if (candidates.length > 0) selected2PId = candidates[Math.floor(Math.random() * candidates.length)];
         }
-        const gameOverEl = document.getElementById('gameOverOverlay');
-        if (gameOverEl) gameOverEl.style.display = '';
         startBattle();
       });
       document.getElementById('btnReturnSelectTop')?.addEventListener('click', openSelectOverlay);
@@ -2592,6 +2324,9 @@
       document.getElementById('btnResumeGame')?.addEventListener('click', () => togglePause(false));
       document.getElementById('btnBattleGuide')?.addEventListener('click', () => { document.getElementById('guideOverlay')?.classList.remove('hidden'); togglePause(true); });
       document.getElementById('btnCloseGuide')?.addEventListener('click', () => { document.getElementById('guideOverlay')?.classList.add('hidden'); togglePause(false); });
+
+      document.getElementById('btnFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
+      document.getElementById('btnOverlayFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
 
       const sfxS = document.getElementById('sfxVolumeSlider'), voiceS = document.getElementById('voiceVolumeSlider'), bgmS = document.getElementById('bgmVolumeSlider');
       const btnMuteSfx = document.getElementById('btnMuteSfx'), btnMuteVoice = document.getElementById('btnMuteVoice'), btnMuteBgm = document.getElementById('btnMuteBgm');
@@ -2614,29 +2349,22 @@
         if (btnMuteBgm) btnMuteBgm.textContent = bgmVolume <= 0 ? '🔇' : '🎵';
         if (bgmVolume > 0) playBGM(); else pauseBGM();
       });
-      btnMuteSfx?.addEventListener('click', () => {
-        const next = sfxVolume > 0 ? 0 : (lastNonZeroSfx || 1.0);
-        sfxS.value = String(next);
-        sfxS.dispatchEvent(new Event('input'));
-      });
-      btnMuteVoice?.addEventListener('click', () => {
-        const next = voiceVolume > 0 ? 0 : (lastNonZeroVoice || 1.0);
-        voiceS.value = String(next);
-        voiceS.dispatchEvent(new Event('input'));
-      });
-      btnMuteBgm?.addEventListener('click', () => {
-        const next = bgmVolume > 0 ? 0 : (lastNonZeroBgm || 1.0);
-        bgmS.value = String(next);
-        bgmS.dispatchEvent(new Event('input'));
-      });
+      btnMuteSfx?.addEventListener('click', () => { const next = sfxVolume > 0 ? 0 : (lastNonZeroSfx || 1.0); sfxS.value = String(next); sfxS.dispatchEvent(new Event('input')); });
+      btnMuteVoice?.addEventListener('click', () => { const next = voiceVolume > 0 ? 0 : (lastNonZeroVoice || 1.0); voiceS.value = String(next); voiceS.dispatchEvent(new Event('input')); });
+      btnMuteBgm?.addEventListener('click', () => { const next = bgmVolume > 0 ? 0 : (lastNonZeroBgm || 1.0); bgmS.value = String(next); bgmS.dispatchEvent(new Event('input')); });
+
+      const checkPortraitAutoPause = () => {
+        const isMobilePortrait = window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
+        if (isMobilePortrait && gameRunning && !isPaused) togglePause(true);
+      };
 
       window.addEventListener('keydown', e => {
+        if (!disclaimerDismissed) {
+          if (introAssetsReady) { e.preventDefault(); dismissDisclaimer(); }
+          return;
+        }
         if (introAnimActive) {
-          // 避免剛進畫面誤觸按鍵就直接關掉片頭
-          if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            dismissIntro();
-          }
+          if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dismissIntro(); }
           return;
         }
         if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (gameRunning) { e.preventDefault(); togglePause(); } }
@@ -2646,41 +2374,9 @@
         if (board1P) { board1P.resizeCanvas(); board1P.render(); }
         checkPortraitAutoPause();
       });
-
-      // 手機／平板一鍵全螢幕並鎖定橫向
-      async function enterFullscreenLandscape() {
-        try {
-          const el = document.documentElement;
-          if (!document.fullscreenElement) {
-            if (el.requestFullscreen) {
-              await el.requestFullscreen();
-            } else if (el.webkitRequestFullscreen) {
-              await el.webkitRequestFullscreen();
-            }
-          }
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            await screen.orientation.lock('landscape').catch(() => {});
-          }
-        } catch (err) {}
-      }
-
-      document.getElementById('btnFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
-      document.getElementById('btnOverlayFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
-
-      function checkPortraitAutoPause() {
-        const isMobilePortrait = window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
-        if (isMobilePortrait && gameRunning && !isPaused) {
-          togglePause(true);
-        }
-      }
-
       window.addEventListener('orientationchange', () => {
-        setTimeout(() => {
-          updateStageScale();
-          checkPortraitAutoPause();
-        }, 150);
+        setTimeout(() => { updateStageScale(); checkPortraitAutoPause(); }, 150);
       });
-      checkPortraitAutoPause();
     });
   </script>
 </body>
