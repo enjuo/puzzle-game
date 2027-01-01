@@ -157,9 +157,11 @@
       scrollbar-width: thin;
       scrollbar-color: rgba(245, 158, 11, 0.75) rgba(0, 0, 0, 0.35);
     }
-    #characterGridScroll::-webkit-scrollbar { width: 8px; }
-    #characterGridScroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.35); border-radius: 9999px; }
-    #characterGridScroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%); border-radius: 9999px; }
+
+    /* 讓舞台內的覆蓋視窗遮罩延伸鋪滿全螢幕（避免寬螢幕左右漏邊） */
+    #pauseOverlay, #guideOverlay, #gameOverOverlay, #winStreakOverlay {
+      box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.82);
+    }
 
     /* 手機／平板豎屏旋轉提示遮罩 */
     #portraitOverlay { display: none; }
@@ -317,7 +319,7 @@
   <audio id="bgmAudio" src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/Trailer.mp3" loop preload="auto"></audio>
 
   <div id="stageViewport">
-    <div id="appStage" class="relative flex flex-col justify-between px-4 py-2.5 gap-2 overflow-hidden">
+    <div id="appStage" class="relative flex flex-col justify-between px-4 py-2.5 gap-2">
       <!-- ==================== 頂部功能列 ==================== -->
       <header class="gold-panel rounded-2xl px-4 py-1.5 flex items-center justify-between gap-2 shrink-0 relative z-40">
         <div class="flex items-center gap-2.5">
@@ -545,37 +547,47 @@
       </div>
 
       <!-- ==================== 覆蓋視窗：戰鬥指南 ==================== -->
-      <div id="guideOverlay" class="hidden absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-        <div class="gold-panel rounded-3xl p-6 max-w-lg w-full space-y-4">
-          <h3 class="arcade-title text-2xl font-black text-center border-b border-amber-500/30 pb-2">🎮 戰鬥指南｜玉珠圖鑑</h3>
-          <ul class="space-y-2 text-sm font-bold text-amber-100 leading-relaxed">
-            <li>🔴 <span class="text-rose-300">紅玉｜攻擊加成</span>：造成傷害並提高增傷百分比（上限 50%）。</li>
-            <li>🟢 <span class="text-emerald-300">綠玉｜回血</span>：回復自身 HP 生命值。</li>
-            <li>🔵 <span class="text-sky-300">藍玉｜護盾</span>：累積藍色護盾，抵擋對手傷害。</li>
-            <li>🟡 <span class="text-amber-300">黃玉｜防禦減傷</span>：提升減傷比例（上限 30%）。</li>
-            <li>🟣 <span class="text-purple-300">紫玉｜穿透／吸血</span>：無視護盾直接扣對手 HP 並回復自己。</li>
-            <li>⚫ <span class="text-slate-300">封印灰珠</span>：2 連鎖以上隨機封印對手 1 顆，消除旁邊彩珠即可解封。</li>
-          </ul>
-          <button id="btnCloseGuide" type="button" class="arcade-btn w-full py-2.5 rounded-2xl text-base cursor-pointer">▶️ 繼續對戰</button>
+      <div id="guideOverlay" class="hidden absolute inset-0 z-[60] bg-black/85 flex items-center justify-center p-4">
+        <div class="relative w-full h-full max-w-[1220px] mx-auto flex items-center justify-center gap-10 px-6">
+          <div class="gold-panel rounded-3xl p-6 max-w-lg w-full space-y-4 z-10">
+            <h3 class="arcade-title text-2xl font-black text-center border-b border-amber-500/30 pb-2">🎮 戰鬥指南｜玉珠圖鑑</h3>
+            <p id="guideTipText" class="text-sm font-black text-amber-300 bg-black/45 px-3 py-2 rounded-xl border border-amber-400/40">
+              「先看好顏色再滑動，一次消 3 顆以上就能發動攻勢！」
+            </p>
+            <ul class="space-y-2 text-sm font-bold text-amber-100 leading-relaxed">
+              <li>🔴 <span class="text-rose-300">紅玉｜攻擊加成</span>：造成傷害並提高增傷百分比（上限 50%）。</li>
+              <li>🟢 <span class="text-emerald-300">綠玉｜回血</span>：回復自身 HP 生命值。</li>
+              <li>🔵 <span class="text-sky-300">藍玉｜護盾</span>：累積藍色護盾，抵擋對手傷害。</li>
+              <li>🟡 <span class="text-amber-300">黃玉｜防禦減傷</span>：提升減傷比例（上限 30%）。</li>
+              <li>🟣 <span class="text-purple-300">紫玉｜穿透／吸血</span>：無視護盾直接扣對手 HP 並回復自己。</li>
+              <li>⚫ <span class="text-slate-300">封印灰珠</span>：2 連鎖以上隨機封印對手 1 顆，消除旁邊彩珠即可解封。</li>
+            </ul>
+            <button id="btnCloseGuide" type="button" class="arcade-btn w-full py-2.5 rounded-2xl text-base cursor-pointer">▶️ 繼續對戰</button>
+          </div>
+          <div class="pointer-events-none flex items-end justify-center h-[88%] w-[360px] shrink-0 overflow-visible z-0">
+            <img id="guideSpriteImg" src="" alt="2P教學立繪" class="h-full w-auto max-w-none object-contain object-bottom drop-shadow-[0_0_28px_rgba(0,0,0,0.85)]" />
+          </div>
         </div>
       </div>
 
-      <!-- ==================== 覆蓋視窗：勝負結算 ==================== -->
-      <div id="gameOverOverlay" class="hidden absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+      <!-- ==================== 覆蓋視窗：獲勝結算畫面（含煙火畫布） ==================== -->
+      <div id="gameOverOverlay" class="hidden absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-hidden">
         <canvas id="fireworksCanvas" class="pointer-events-none absolute inset-0 w-full h-full z-0"></canvas>
-        <div class="relative z-10 gold-panel rounded-3xl p-6 max-w-md w-full text-center space-y-4">
-          <div class="mx-auto w-56 h-56 rounded-2xl overflow-hidden border-4 border-amber-400 shadow-2xl bg-slate-950/90">
-            <img id="winnerSpriteImg" src="" alt="勝利角色" class="w-full h-full object-cover object-top" />
+        <div class="relative z-10 w-full h-full max-w-[1220px] mx-auto flex items-center justify-center gap-10 px-6">
+          <div class="gold-panel rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl">
+            <h3 id="resultTitle" class="arcade-title text-4xl font-black tracking-wider">1P 大獲全勝！</h3>
+            <p id="resultReason" class="text-sm font-bold text-amber-100/90 leading-relaxed"></p>
+            <div class="bg-black/45 rounded-2xl py-2.5 px-4 border border-amber-500/30 flex items-center justify-between text-sm font-black">
+              <span class="text-amber-300">⏱️ 本局戰鬥時間</span>
+              <span id="finalBattleTime" class="text-white tabular-nums tracking-wider">00:00</span>
+            </div>
+            <div class="flex flex-col gap-2.5 pt-2">
+              <button id="btnPlayAgain" type="button" class="arcade-btn w-full py-3 rounded-2xl text-lg cursor-pointer">🔥 挑戰下一關</button>
+              <button id="btnReturnSelect" type="button" class="w-full py-2.5 rounded-2xl text-sm font-black bg-purple-950/90 border border-purple-400/70 text-purple-200 hover:bg-purple-900 transition cursor-pointer">🎭 返回選角</button>
+            </div>
           </div>
-          <h3 id="resultTitle" class="arcade-title text-4xl font-black">1P 大獲全勝！</h3>
-          <p id="resultReason" class="text-sm font-bold text-amber-200">對手 HP 已歸零！</p>
-          <div class="bg-black/50 p-3 rounded-2xl border border-amber-500/40">
-            <div class="text-xs text-amber-300 font-bold">⏱️ 本局對戰時間</div>
-            <div id="finalBattleTime" class="text-2xl font-black text-white mt-0.5 tabular-nums">00:00</div>
-          </div>
-          <div class="flex gap-2.5">
-            <button id="btnPlayAgain" type="button" class="arcade-btn flex-1 py-3 rounded-2xl text-base cursor-pointer">🔥 再戰一局</button>
-            <button id="btnReturnSelect" type="button" class="flex-1 py-3 rounded-2xl text-base font-black bg-amber-950/90 border border-amber-400 text-amber-200 cursor-pointer">🎭 更換角色</button>
+          <div class="pointer-events-none flex items-end justify-center h-[88%] w-[360px] shrink-0 overflow-visible">
+            <img id="winnerSpriteImg" src="" alt="勝者立繪" class="h-full w-auto max-w-none object-contain object-bottom drop-shadow-[0_0_28px_rgba(0,0,0,0.85)]" />
           </div>
         </div>
       </div>
@@ -776,6 +788,7 @@
     let countdownTimers = [];
     let lastWinnerSlot = '1P';
     let winStreakCount = 0; // 改為「累積勝場」（輸了不歸零，觸發劇情後重置）
+    let loseStreakCount = 0; // 1P 連敗次數（達 2 次自動跳出教學畫面）
     let usedOpponents = [];
     let winStreakStep = 0;
     let winStreakTypingTimer = null;
@@ -1937,7 +1950,9 @@
       lastWinnerSlot = winnerSlot;
       if (winnerSlot === '1P') {
         winStreakCount++;
+        loseStreakCount = 0;
       } else {
+        loseStreakCount++;
         usedOpponents = [];
       }
       if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
@@ -1959,6 +1974,15 @@
       }
       const goEl = document.getElementById('gameOverOverlay');
       if (goEl) { goEl.classList.remove('hidden'); goEl.style.display = ''; }
+      if (winnerSlot === '2P' && loseStreakCount >= 2) {
+        loseStreakCount = 0;
+        const guideImg = document.getElementById('guideSpriteImg');
+        const guideTip = document.getElementById('guideTipText');
+        const opp = CHARACTERS[selected2PId];
+        if (guideImg) guideImg.src = getCharSprite(selected2PId, 'normal');
+        if (guideTip && opp) guideTip.textContent = `${opp.name}：「連輸好幾場囉！多消紅玉加攻擊、藍玉補護盾、綠玉回血，再試一次吧！」`;
+        document.getElementById('guideOverlay')?.classList.remove('hidden');
+      }
       if (winnerSlot === '1P') { SoundEngine.playWin(); playSystemVoice('win'); } else SoundEngine.playLose();
       startFireworks();
     }
@@ -2003,18 +2027,18 @@
       const colors = ['#ef4444', '#22c55e', '#eab308', '#3b82f6', '#a855f7'];
       rosterEl.innerHTML = '';
       Array.from({ length: 28 }, (_, i) => cast[i % cast.length]).forEach((f, idx) => {
-        const t = document.createElement('div');
-        t.className = 'intro-roster-tile';
-        t.style.background = colors[idx % colors.length];
+        const tile = document.createElement('div');
+        tile.className = 'intro-roster-tile';
+        tile.style.background = colors[idx % colors.length];
         const img = document.createElement('img');
+        img.loading = 'eager';
         img.src = PIC_BASE + encodeURIComponent(f);
         img.alt = '';
-        const scale = INTRO_ROSTER_SCALE[f] || 1.12;
-        const offsetY = INTRO_ROSTER_OFFSET_Y[f] || '-10%';
-        if (f === '李登輝待機.gif') img.style.transformOrigin = 'center top';
-        img.style.transform = `translateY(${offsetY}) scale(${scale})`;
-        t.appendChild(img);
-        rosterEl.appendChild(t);
+        const sc = INTRO_ROSTER_SCALE[f] || 1.12;
+        const oy = INTRO_ROSTER_OFFSET_Y[f] || '-10%';
+        img.style.transform = `translateY(${oy}) scale(${sc})`;
+        tile.appendChild(img);
+        rosterEl.appendChild(tile);
       });
 
       const introStage = document.getElementById('introStage');
@@ -2338,8 +2362,19 @@
       };
       document.getElementById('btnPauseGame')?.addEventListener('click', () => togglePause());
       document.getElementById('btnResumeGame')?.addEventListener('click', () => togglePause(false));
-      document.getElementById('btnBattleGuide')?.addEventListener('click', () => { document.getElementById('guideOverlay')?.classList.remove('hidden'); togglePause(true); });
-      document.getElementById('btnCloseGuide')?.addEventListener('click', () => { document.getElementById('guideOverlay')?.classList.add('hidden'); togglePause(false); });
+      document.getElementById('btnBattleGuide')?.addEventListener('click', () => {
+        const guideImg = document.getElementById('guideSpriteImg');
+        const guideTip = document.getElementById('guideTipText');
+        const opp = CHARACTERS[selected2PId];
+        if (guideImg) guideImg.src = getCharSprite(selected2PId, 'normal');
+        if (guideTip && opp) guideTip.textContent = `${opp.name}：「先看好顏色再滑動，連續消除就能打出更高傷害喔！」`;
+        togglePause(true);
+        document.getElementById('guideOverlay')?.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseGuide')?.addEventListener('click', () => {
+        document.getElementById('guideOverlay')?.classList.add('hidden');
+        if (gameRunning) togglePause(false);
+      });
 
       document.getElementById('btnFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
       document.getElementById('btnOverlayFullscreenLandscape')?.addEventListener('click', enterFullscreenLandscape);
