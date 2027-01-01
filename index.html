@@ -315,33 +315,6 @@
 
   <audio id="bgmAudio" src="https://raw.githubusercontent.com/enjuo/puzzle-game/main/voices/Trailer.mp3" loop preload="auto"></audio>
 
-  <!-- ==================== 覆蓋視窗 0：純屬娛樂／二創免責聲明（全黑底＋資源預讀） ==================== -->
-  <div id="disclaimerOverlay" class="fixed inset-0 z-[90] bg-black flex flex-col items-center justify-center p-6 gap-6 cursor-wait">
-    <div class="gold-panel rounded-3xl px-6 py-7 sm:px-10 sm:py-8 max-w-xl w-full text-center space-y-4">
-      <h2 class="arcade-title text-lg sm:text-xl font-black tracking-wider">
-        ⚠️ 純屬娛樂／二創免責聲明
-      </h2>
-      <p class="text-amber-100/90 text-xs sm:text-sm font-bold leading-relaxed">
-        本遊戲為非營利二次創作，純屬綜藝娛樂效果，無任何政治立場，不代表任何真實人物言論。
-      </p>
-
-      <!-- 片頭動畫與 BGM 預讀進度條 -->
-      <div class="pt-4 space-y-2 max-w-md mx-auto">
-        <div class="flex justify-between text-[11px] font-bold text-amber-200/80">
-          <span id="preloadStatusText">正在載入片頭動畫與音樂資源...</span>
-          <span id="preloadPercentText" class="tabular-nums">0%</span>
-        </div>
-        <div class="w-full h-3 rounded-full bg-zinc-900 border border-amber-500/50 overflow-hidden p-0.5">
-          <div id="preloadProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 transition-all duration-150" style="width: 0%;"></div>
-        </div>
-      </div>
-
-      <p id="disclaimerEnterHint" class="text-xs font-black text-zinc-500 tracking-widest pt-2">
-        資源讀取中，請稍候...
-      </p>
-    </div>
-  </div>
-
   <div id="stageViewport">
     <div id="appStage" class="flex flex-col justify-between px-4 py-2.5 gap-2">
       <!-- ==================== 頂部功能列 ==================== -->
@@ -1812,15 +1785,14 @@
       if (winnerSlot === '1P') {
         winStreakCount++;
       } else {
+        winStreakCount = 0;
         usedOpponents = [];
       }
       if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
       const wid = winnerSlot === '1P' ? selected1PId : selected2PId;
       document.getElementById('winnerSpriteImg').src = getCharSprite(wid);
       document.getElementById('resultTitle').textContent = winnerSlot === '1P' ? '1P 大獲全勝！' : '2P 獲勝！';
-      document.getElementById('resultReason').textContent = winnerSlot === '1P'
-        ? `${reason}（目前累積勝場 ${winStreakCount} 場）`
-        : `${reason}（目前累積勝場 ${winStreakCount} 場）`;
+      document.getElementById('resultReason').textContent = reason;
       document.getElementById('finalBattleTime').textContent = `${String(Math.floor(battleElapsed / 60)).padStart(2, '0')}:${String(Math.floor(battleElapsed % 60)).padStart(2, '0')}`;
       const btnPlayAgainEl = document.getElementById('btnPlayAgain');
       if (btnPlayAgainEl) {
@@ -2113,94 +2085,7 @@
 
       updateStageScale();
       renderCharacterGrid();
-
-      // ==================== 免責聲明與資源預讀 ====================
-      const disclaimerOverlay = document.getElementById('disclaimerOverlay');
-      const preloadProgressBar = document.getElementById('preloadProgressBar');
-      const preloadPercentText = document.getElementById('preloadPercentText');
-      const preloadStatusText = document.getElementById('preloadStatusText');
-      const disclaimerEnterHint = document.getElementById('disclaimerEnterHint');
-      let introAssetsReady = false;
-      let disclaimerDismissed = false;
-
-      const PRELOAD_FILES = [
-        'title.png',
-        '蔣Q.gif', '沈q.gif', '黃國昌待機.gif', '高加魚待機.gif', '苗博雅待機.gif', '王妃待機.gif',
-        '王世堅待機.gif', '柯文哲待機.gif', '韓待機.gif', '蘇貞昌待機.gif', '郭台銘待機.gif', '賴清德待機.gif',
-        '英Q.gif', '阿扁待機.gif', '馬英九待機.gif', '李登輝待機.gif', '蔣介石待機.gif', '孫中山待機.gif'
-      ];
-      const totalItems = PRELOAD_FILES.length + 1;
-      let loadedCount = 0;
-
-      const updatePreloadProgress = (label) => {
-        loadedCount++;
-        const pct = Math.min(100, Math.round((loadedCount / totalItems) * 100));
-        if (preloadProgressBar) preloadProgressBar.style.width = `${pct}%`;
-        if (preloadPercentText) preloadPercentText.textContent = `${pct}%`;
-        if (preloadStatusText && label) preloadStatusText.textContent = label;
-        if (loadedCount >= totalItems && !introAssetsReady) {
-          introAssetsReady = true;
-          if (preloadStatusText) preloadStatusText.textContent = '所有圖片與語音資源讀取完成！';
-          if (disclaimerOverlay) {
-            disclaimerOverlay.classList.remove('cursor-wait');
-            disclaimerOverlay.classList.add('cursor-pointer');
-          }
-          if (disclaimerEnterHint) {
-            disclaimerEnterHint.textContent = '—— 請按任意鍵或點擊螢幕任意處進入片頭動畫 ——';
-            disclaimerEnterHint.className = 'text-xs font-black text-amber-300 animate-pulse tracking-widest pt-2';
-          }
-        }
-      };
-
-      PRELOAD_FILES.forEach((file) => {
-        const img = new Image();
-        img.onload = () => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`);
-        img.onerror = () => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`);
-        img.src = PIC_BASE + encodeURIComponent(file);
-      });
-
-      const bgmElForPreload = document.getElementById('bgmAudio');
-      let bgmPreloadDone = false;
-      const finishBgmPreload = () => {
-        if (bgmPreloadDone) return;
-        bgmPreloadDone = true;
-        updatePreloadProgress('音樂資源已就緒！');
-      };
-      if (bgmElForPreload) {
-        if (bgmElForPreload.readyState >= 2) {
-          finishBgmPreload();
-        } else {
-          bgmElForPreload.addEventListener('canplaythrough', finishBgmPreload, { once: true });
-          bgmElForPreload.addEventListener('error', finishBgmPreload, { once: true });
-          bgmElForPreload.load();
-          setTimeout(finishBgmPreload, 4000);
-        }
-      } else {
-        finishBgmPreload();
-      }
-
-      const enterFromDisclaimer = () => {
-        if (!introAssetsReady || disclaimerDismissed) return;
-        disclaimerDismissed = true;
-        if (disclaimerOverlay) {
-          disclaimerOverlay.classList.add('hidden');
-          disclaimerOverlay.style.display = 'none';
-        }
-        SoundEngine.init();
-        if (bgmVolume > 0) playBGM();
-        startIntroAnimation();
-      };
-      disclaimerOverlay?.addEventListener('click', enterFromDisclaimer);
-      window.addEventListener('keydown', e => {
-        if (!disclaimerDismissed) {
-          if (!introAssetsReady) {
-            e.preventDefault();
-            return;
-          }
-          e.preventDefault();
-          enterFromDisclaimer();
-        }
-      });
+      startIntroAnimation();
 
       // 若瀏覽器阻擋自動播放，在使用者首次點擊或按鍵時自動解鎖並播放 BGM
       const unlockBgmOnce = () => {
@@ -2287,38 +2172,26 @@
           }
           winStreakCount = 0;
           usedOpponents = [];
-          const winStreakEl = document.getElementById('winStreakOverlay');
-          if (winStreakEl) {
-            winStreakEl.classList.add('hidden');
-            winStreakEl.style.display = 'none';
-          }
+          document.getElementById('winStreakOverlay')?.classList.add('hidden');
           document.getElementById('selectOverlay')?.classList.add('hidden');
           startIntroAnimation();
         }
       });
 
       document.getElementById('btnPlayAgain')?.addEventListener('click', () => {
-        if (lastWinnerSlot === '1P' && winStreakCount >= 4) {
-          const gameOverEl = document.getElementById('gameOverOverlay');
-          const winStreakEl = document.getElementById('winStreakOverlay');
-          if (gameOverEl) {
-            gameOverEl.classList.add('hidden');
-            gameOverEl.style.display = 'none';
-          }
-          const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
-          const pickChar = lockedPool[Math.floor(Math.random() * lockedPool.length)];
-          const streakImg = document.getElementById('winStreakSpriteImg');
-          const streakName = document.getElementById('winStreakCharName');
-          if (streakImg && pickChar) streakImg.src = getCharSprite(pickChar.id);
-          if (streakName && pickChar) streakName.textContent = pickChar.name;
-          if (winStreakEl) {
-            winStreakEl.classList.remove('hidden');
-            winStreakEl.style.display = 'flex';
-          }
-          startWinStreakTyping(0);
-          return;
-        }
         if (lastWinnerSlot === '1P') {
+          if (winStreakCount >= 4) {
+            document.getElementById('gameOverOverlay')?.classList.add('hidden');
+            const lockedPool = Object.values(CHARACTERS).filter(c => c.unselectable);
+            const pickChar = lockedPool[Math.floor(Math.random() * lockedPool.length)];
+            const streakImg = document.getElementById('winStreakSpriteImg');
+            const streakName = document.getElementById('winStreakCharName');
+            if (streakImg && pickChar) streakImg.src = getCharSprite(pickChar.id);
+            if (streakName && pickChar) streakName.textContent = pickChar.name;
+            document.getElementById('winStreakOverlay')?.classList.remove('hidden');
+            startWinStreakTyping(0);
+            return;
+          }
           const candidates = Object.keys(CHARACTERS).filter(
             id => id !== selected1PId && !usedOpponents.includes(id) && !CHARACTERS[id].unselectable
           );
@@ -2326,8 +2199,6 @@
             selected2PId = candidates[Math.floor(Math.random() * candidates.length)];
           }
         }
-        const gameOverEl = document.getElementById('gameOverOverlay');
-        if (gameOverEl) gameOverEl.style.display = '';
         startBattle();
       });
       document.getElementById('btnReturnSelectTop')?.addEventListener('click', openSelectOverlay);
