@@ -1001,13 +1001,16 @@
       const m = url.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || url.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
       return m ? `https://lh3.googleusercontent.com/d/${m[1]}` : url;
     };
+    window.PRELOADED_SPRITE_BLOBS = {};
     const getCharSprite = (id, mood = 'normal') => {
       const char = CHARACTERS[id];
       if (!char) return PIC_BASE + encodeURIComponent('蔣Q.gif');
       if (mood !== 'normal' && char.sprites && char.sprites[mood]) {
-        return normalizeDriveImageUrl(char.sprites[mood]);
+        const normalized = normalizeDriveImageUrl(char.sprites[mood]);
+        return window.PRELOADED_SPRITE_BLOBS[normalized] || normalized;
       }
-      return PIC_BASE + encodeURIComponent(char.file || '蔣Q.gif');
+      const normalUrl = PIC_BASE + encodeURIComponent(char.file || '蔣Q.gif');
+      return window.PRELOADED_SPRITE_BLOBS[normalUrl] || normalUrl;
     };
 
     // =========================================================================
@@ -2331,7 +2334,18 @@
         '王世堅待機.gif', '柯文哲待機.gif', '韓待機.gif', '蘇貞昌待機.gif', '郭台銘待機.gif', '賴清德待機.gif',
         '英Q.gif', '阿扁待機.gif', '馬英九待機.gif', '李登輝待機.gif', '蔣介石待機.gif', '孫中山待機.gif'
       ];
-      const totalItems = PRELOAD_FILES.length + 1;
+      // 收集所有角色的開心／傷心表情立繪網址，於免責聲明階段一併預載至記憶體快取，避免手機版切換時閃爍
+      const extraSpriteUrlSet = new Set();
+      Object.values(CHARACTERS).forEach((char) => {
+        if (!char || !char.sprites) return;
+        ['happy', 'sad'].forEach((mood) => {
+          if (char.sprites[mood]) {
+            extraSpriteUrlSet.add(normalizeDriveImageUrl(char.sprites[mood]));
+          }
+        });
+      });
+      const extraSpriteUrls = Array.from(extraSpriteUrlSet);
+      const totalItems = PRELOAD_FILES.length + extraSpriteUrls.length + 1;
       let loadedCount = 0;
 
       const updatePreloadProgress = (label) => {
@@ -2355,10 +2369,36 @@
       };
 
       PRELOAD_FILES.forEach((file) => {
-        const img = new Image();
-        img.onload = () => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`);
-        img.onerror = () => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`);
-        img.src = PIC_BASE + encodeURIComponent(file);
+        const url = PIC_BASE + encodeURIComponent(file);
+        fetch(url)
+          .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status))))
+          .then((blob) => {
+            window.PRELOADED_SPRITE_BLOBS[url] = URL.createObjectURL(blob);
+          })
+          .catch(() => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = resolve;
+            img.onerror = resolve;
+            img.src = url;
+            setTimeout(resolve, 6000);
+          }))
+          .finally(() => updatePreloadProgress(`已快取片頭動畫資源 (${loadedCount + 1}/${totalItems})...`));
+      });
+
+      extraSpriteUrls.forEach((url) => {
+        fetch(url)
+          .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status))))
+          .then((blob) => {
+            window.PRELOADED_SPRITE_BLOBS[url] = URL.createObjectURL(blob);
+          })
+          .catch(() => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = resolve;
+            img.onerror = resolve;
+            img.src = url;
+            setTimeout(resolve, 6000);
+          }))
+          .finally(() => updatePreloadProgress(`正在預載角色表情立繪 (${loadedCount + 1}/${totalItems})...`));
       });
 
       const bgmElForPreload = document.getElementById('bgmAudio');
