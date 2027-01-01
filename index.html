@@ -487,7 +487,7 @@
       </main>
 
       <!-- ==================== 畫面：選角大廳（5欄獨立滾動） ==================== -->
-      <div id="selectOverlay" class="hidden absolute inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div id="selectOverlay" class="hidden absolute inset-0 z-[80] flex items-center justify-center p-4">
         <div class="gold-panel rounded-3xl p-5 w-full max-w-[1220px] h-[90%] flex flex-col gap-3">
           <div class="flex items-center justify-between border-b border-amber-500/30 pb-2.5">
             <div>
@@ -525,7 +525,7 @@
       </div>
 
       <!-- ==================== 覆蓋視窗：開戰倒數 READY -> GO! ==================== -->
-      <div id="countdownOverlay" class="hidden absolute inset-0 z-40 bg-black/65 flex items-center justify-center pointer-events-none">
+      <div id="countdownOverlay" class="hidden absolute inset-0 z-40 flex items-center justify-center pointer-events-none">
         <div id="countdownText" class="arcade-title text-7xl sm:text-8xl font-black tracking-widest animate-bounce">
           READY
         </div>
@@ -741,11 +741,18 @@
 
   <script>
     // =========================================================================
-    // 1. 基礎常數與全域狀態（8x8 正方形）
+    // 1. 基礎常數與全域狀態（PC/平板 8x8，手機自動 6x6）
     // =========================================================================
-    const ROWS = 8;
-    const COLS = 8;
-    const TOTAL_CELLS = ROWS * COLS;
+    function isMobilePhone() {
+      const ua = navigator.userAgent || '';
+      const isIPad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isIPad) return false;
+      return /iPhone|iPod|Android.*Mobile|Windows Phone|webOS|BlackBerry/i.test(ua);
+    }
+
+    let ROWS = isMobilePhone() ? 6 : 8;
+    let COLS = isMobilePhone() ? 6 : 8;
+    let TOTAL_CELLS = ROWS * COLS;
     const MAX_HP = 1000;
     const MAX_SHIELD_DISPLAY = 1000;
 
@@ -1861,6 +1868,8 @@
       const go = document.getElementById('gameOverOverlay');
       if (go) { go.classList.add('hidden'); go.style.display = ''; }
       document.getElementById('pauseOverlay')?.classList.add('hidden');
+      document.querySelector('#appStage > header')?.classList.add('hidden');
+      document.querySelector('#appStage > main')?.classList.add('hidden');
       renderCharacterGrid();
       document.getElementById('selectOverlay')?.classList.remove('hidden');
       playSystemVoice('select');
@@ -1875,7 +1884,14 @@
       if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
       gameRunning = false; isPaused = false; battleElapsed = 0;
 
+      // 依平台自動切換棋盤大小：手機 6x6，PC/平板 8x8
+      ROWS = isMobilePhone() ? 6 : 8;
+      COLS = isMobilePhone() ? 6 : 8;
+      TOTAL_CELLS = ROWS * COLS;
+
       document.getElementById('selectOverlay')?.classList.add('hidden');
+      document.querySelector('#appStage > header')?.classList.remove('hidden');
+      document.querySelector('#appStage > main')?.classList.remove('hidden');
       const go = document.getElementById('gameOverOverlay');
       if (go) { go.classList.add('hidden'); go.style.display = ''; }
       const ws = document.getElementById('winStreakOverlay');
